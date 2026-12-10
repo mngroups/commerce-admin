@@ -1,0 +1,51 @@
+import type { Order } from "@/features/orders/schema";
+
+export const ORDER: Order = {
+  id: "o1",
+  number: "INV/261210/0001",
+  status: "pending_payment",
+  channel: { id: "ch1", type: "own_store", name: "Toko" },
+  buyer_name: "Budi Santoso",
+  total: 235500,
+  created_at: "2026-12-10T02:00:00Z",
+  external_order_id: null,
+  buyer: { email: "budi@contoh.id", name: "Budi Santoso", phone: "081234567890" },
+  address: {
+    recipient: "Budi Santoso",
+    phone: "0812****7890",
+    line1: "Jl. Mawar 1",
+    district: "Tebet",
+    city: "Jakarta Selatan",
+    province: "DKI Jakarta",
+    postal_code: "12810",
+  },
+  subtotal: 245000,
+  discount_amount: 24500,
+  voucher_code: "HEMAT10",
+  shipping_cost: 15000,
+  tax_amount: 0,
+  payment: { method: "manual_transfer", expires_at: "2026-12-11T02:00:00Z", paid_at: null },
+  shipment: { courier: "Flat", service: "Reguler", tracking_number: null },
+  lines: [
+    {
+      variant_id: "v1",
+      product_name: "Kaos Polos",
+      variant_label: "M",
+      sku: "KAOS-M",
+      unit_price: 75000,
+      qty: 2,
+      line_total: 150000,
+    },
+  ],
+  history: [
+    {
+      from_status: "pending_payment",
+      to_status: "pending_payment",
+      source: "buyer",
+      actor: "budi@contoh.id",
+      note: "Pesanan dibuat",
+      created_at: "2026-12-10T02:00:00Z",
+    },
+  ],
+  ledger: [],
+};

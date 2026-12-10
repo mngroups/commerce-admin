@@ -1,0 +1,75 @@
+"use client";
+
+import { unwrapServerAction } from "@mono/auth";
+import { getErrorMessage } from "@mono/utils";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { shopKey, useShopId } from "@/features/shop/shop-context";
+import { toast } from "@/lib/toast";
+
+import {
+  cancelOrderAction,
+  completeOrderAction,
+  confirmPaymentAction,
+  getOrderAction,
+  listOrdersAction,
+  shipOrderAction,
+} from "../actions/orders.actions";
+import type { CancelBody, OrderListParams, ShipBody } from "../schema";
+
+export const ORDERS_KEY = "orders";
+
+export function useOrders(params: OrderListParams) {
+  const shopId = useShopId();
+  return useQuery({
+    queryKey: shopKey(shopId, ORDERS_KEY, "list", params),
+    queryFn: () => listOrdersAction(params),
+    staleTime: 0,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useOrder(id: string) {
+  const shopId = useShopId();
+  return useQuery({
+    queryKey: shopKey(shopId, ORDERS_KEY, "detail", id),
+    queryFn: () => getOrderAction(id),
+  });
+}
+
+export type OrderActionVars =
+  | { id: string; kind: "confirm" | "complete" }
+  | { id: string; kind: "ship"; body: ShipBody }
+  | { id: string; kind: "cancel"; body: CancelBody };
+
+async function runOrderAction(vars: OrderActionVars) {
+  switch (vars.kind) {
+    case "confirm":
+      return unwrapServerAction(await confirmPaymentAction(vars.id));
+    case "complete":
+      return unwrapServerAction(await completeOrderAction(vars.id));
+    case "ship":
+      return unwrapServerAction(await shipOrderAction(vars.id, vars.body));
+    case "cancel":
+      return unwrapServerAction(await cancelOrderAction(vars.id, vars.body));
+  }
+}
+
+/**
+ * One mutation for every order action, so a page can disable all of them while one runs.
+ * It refetches the order and the dashboard even on a refusal: a 409 usually means the
+ * order moved on (paid elsewhere, stock gone), and the seller should see where it is now.
+ */
+export function useOrderAction() {
+  const shopId = useShopId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: OrderActionVars) => runOrderAction(vars),
+    onError: (error) => toast.error(getErrorMessage(error)),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: shopKey(shopId, ORDERS_KEY) }),
+        qc.invalidateQueries({ queryKey: shopKey(shopId, "dashboard") }),
+      ]),
+  });
+}
