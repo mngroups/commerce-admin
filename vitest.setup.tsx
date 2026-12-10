@@ -81,8 +81,9 @@ vi.mock("next/navigation", async () => {
  * ------------------------------------------------------------------ */
 vi.mock("next/link", () => {
   return {
-    default: ({ href, children }: any) => (
-      <a href={href} data-testid="next-link">
+    // Forwards the rest (aria-label, className, data-testid) so tests can query by them.
+    default: ({ href, children, prefetch: _prefetch, ...rest }: any) => (
+      <a data-testid="next-link" {...rest} href={href}>
         {children}
       </a>
     ),
