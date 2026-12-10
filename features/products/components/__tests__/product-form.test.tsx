@@ -1,0 +1,224 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useRouter } from "next/navigation";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { waitForModalClosed } from "@/test-utils/modal";
+import { fail, ok } from "@/test-utils/query";
+import { renderShop } from "@/test-utils/render-shop";
+
+import type { Product } from "../../schema";
+
+const actions = {
+  createProductAction: vi.fn(),
+  updateProductAction: vi.fn(),
+  replaceVariantsAction: vi.fn(),
+};
+vi.mock("../../actions/products.actions", () => actions);
+vi.mock("@/features/categories/actions/categories.actions", () => ({
+  listCategoriesAction: vi.fn(async () => [
+    { id: "c1", slug: "atasan", name: "Atasan", position: 0 },
+  ]),
+}));
+
+const { ProductForm } = await import("../product-form");
+
+const PRODUCT: Product = {
+  id: "p1",
+  slug: "kaos",
+  name: "Kaos Polos",
+  description: "Katun",
+  category_id: null,
+  status: "active",
+  variants: [
+    {
+      id: "v1",
+      sku: "KAOS-M",
+      options: { Ukuran: "M" },
+      price: 75000,
+      compare_at_price: null,
+      weight_grams: 200,
+      track_stock: true,
+      on_hand: 10,
+      reserved: 2,
+    },
+    {
+      id: "v2",
+      sku: "KAOS-L",
+      options: { Ukuran: "L" },
+      price: 80000,
+      compare_at_price: 90000,
+      weight_grams: 220,
+      track_stock: true,
+      on_hand: 4,
+      reserved: 0,
+    },
+  ],
+  media: [],
+  created_at: "2026-12-10T00:00:00Z",
+  updated_at: "2026-12-10T00:00:00Z",
+};
+
+const user = userEvent.setup({ pointerEventsCheck: 0 });
+const row = (n: number) => within(screen.getByRole("group", { name: `Varian ${n}` }));
+const field = (scope: ReturnType<typeof within> | typeof screen, name: string) =>
+  scope.getByRole("textbox", { name });
+const save = () => screen.getByRole("button", { name: "Simpan" });
+
+async function fillSimple() {
+  await user.type(field(screen, "Nama produk"), "Kaos Polos");
+  await user.type(field(row(1), "SKU"), "KAOS-1");
+  await user.type(field(row(1), "Harga"), "75.000");
+  await user.type(field(row(1), "Berat (gram)"), "200");
+  await user.type(field(row(1), "Stok awal"), "10");
+}
+
+describe("ProductForm (create)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("creates a simple product and opens it", async () => {
+    actions.createProductAction.mockResolvedValue(ok({ ...PRODUCT, id: "p9" }));
+    renderShop(<ProductForm mode="create" />);
+    await fillSimple();
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() =>
+      expect(actions.createProductAction).toHaveBeenCalledWith({
+        name: "Kaos Polos",
+        description: "",
+        category_id: null,
+        status: "draft",
+        variants: [
+          {
+            sku: "KAOS-1",
+            options: {},
+            price: 75000,
+            compare_at_price: null,
+            weight_grams: 200,
+            track_stock: true,
+            initial_stock: 10,
+          },
+        ],
+      })
+    );
+    await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith("/produk/p9"));
+    expect(await screen.findByText("Produk disimpan")).toBeInTheDocument();
+  });
+
+  it("sends option values per variant", async () => {
+    actions.createProductAction.mockResolvedValue(ok({ ...PRODUCT, id: "p9" }));
+    renderShop(<ProductForm mode="create" />);
+    await user.click(screen.getByRole("button", { name: "Tambah opsi" }));
+    await user.type(field(screen, "Nama opsi 1"), "Ukuran");
+    await fillSimple();
+    await user.type(field(row(1), "Ukuran"), "M");
+    await user.click(screen.getByRole("button", { name: "Tambah varian" }));
+    await user.type(field(row(2), "Ukuran"), "L");
+    await user.type(field(row(2), "SKU"), "KAOS-2");
+    await user.type(field(row(2), "Harga"), "80000");
+    await user.type(field(row(2), "Berat (gram)"), "200");
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() => expect(actions.createProductAction).toHaveBeenCalled());
+    const body = actions.createProductAction.mock.calls[0][0];
+    expect(body.variants.map((v: { options: object }) => v.options)).toEqual([
+      { Ukuran: "M" },
+      { Ukuran: "L" },
+    ]);
+    expect(body.variants[1].initial_stock).toBe(0);
+  });
+
+  it("rejects duplicate SKUs", async () => {
+    renderShop(<ProductForm mode="create" />);
+    await fillSimple();
+    await user.click(screen.getByRole("button", { name: "Tambah varian" }));
+    await user.type(field(row(2), "SKU"), "kaos-1");
+    await user.type(field(row(2), "Harga"), "80000");
+    await user.type(field(row(2), "Berat (gram)"), "200");
+    expect(await screen.findByText("SKU tidak boleh sama")).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+  });
+
+  it("rejects a decimal price and keeps Simpan disabled", async () => {
+    renderShop(<ProductForm mode="create" />);
+    await fillSimple();
+    await user.clear(field(row(1), "Harga"));
+    await user.type(field(row(1), "Harga"), "12,5");
+    expect(await screen.findByText("Masukkan angka rupiah")).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+  });
+
+  it("toasts the API's refusal as-is", async () => {
+    actions.createProductAction.mockResolvedValue(fail("SKU KAOS-1 sudah dipakai", 409));
+    renderShop(<ProductForm mode="create" />);
+    await fillSimple();
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    expect(await screen.findByText("SKU KAOS-1 sudah dipakai")).toBeInTheDocument();
+    expect(useRouter().push).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProductForm (edit)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("prefills the product and shows stock read-only", () => {
+    renderShop(<ProductForm mode="edit" product={PRODUCT} />);
+    expect(field(screen, "Nama produk")).toHaveValue("Kaos Polos");
+    expect(field(screen, "Nama opsi 1")).toHaveValue("Ukuran");
+    expect(field(row(1), "Harga")).toHaveValue("75.000");
+    expect(field(row(2), "Harga coret")).toHaveValue("90.000");
+    expect(row(1).getByText("Stok 10 · dipesan 2")).toBeInTheDocument();
+    expect(row(2).getByText("Stok 4")).toBeInTheDocument();
+    expect(row(1).queryByRole("textbox", { name: "Stok awal" })).not.toBeInTheDocument();
+  });
+
+  it("saves a name change without touching the variants", async () => {
+    actions.updateProductAction.mockResolvedValue(ok({ ...PRODUCT, name: "Kaos Premium" }));
+    renderShop(<ProductForm mode="edit" product={PRODUCT} />);
+    await user.clear(field(screen, "Nama produk"));
+    await user.type(field(screen, "Nama produk"), "Kaos Premium");
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() =>
+      expect(actions.updateProductAction).toHaveBeenCalledWith("p1", { name: "Kaos Premium" })
+    );
+    expect(actions.replaceVariantsAction).not.toHaveBeenCalled();
+    expect(await screen.findByText("Produk disimpan")).toBeInTheDocument();
+  });
+
+  it("confirms removing a saved variant, then sends the rest with their ids", async () => {
+    actions.replaceVariantsAction.mockResolvedValue(ok(PRODUCT));
+    renderShop(<ProductForm mode="edit" product={PRODUCT} />);
+    await user.click(screen.getByRole("button", { name: "Hapus varian 2" }));
+    expect(
+      await screen.findByText("Varian ini tidak akan dijual lagi. Lanjutkan?")
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hapus varian" }));
+    await waitForModalClosed();
+    expect(screen.queryByRole("group", { name: "Varian 2", hidden: true })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Simpan", hidden: true }));
+    await waitFor(() =>
+      expect(actions.replaceVariantsAction).toHaveBeenCalledWith("p1", [
+        {
+          id: "v1",
+          sku: "KAOS-M",
+          options: { Ukuran: "M" },
+          price: 75000,
+          compare_at_price: null,
+          weight_grams: 200,
+          track_stock: true,
+        },
+      ])
+    );
+    expect(actions.updateProductAction).not.toHaveBeenCalled();
+  });
+
+  it("keeps a variant when removal is cancelled", async () => {
+    renderShop(<ProductForm mode="edit" product={PRODUCT} />);
+    await user.click(screen.getByRole("button", { name: "Hapus varian 2" }));
+    await user.click(await screen.findByRole("button", { name: "Batal" }));
+    await waitForModalClosed();
+    expect(screen.getByRole("group", { name: "Varian 2", hidden: true })).toBeInTheDocument();
+  });
+});

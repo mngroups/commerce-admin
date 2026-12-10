@@ -4,10 +4,12 @@ import { contractKeys } from "@/test-utils/contract";
 
 import {
   apiProductSchema,
+  NO_CATEGORY,
   productFormSchema,
   productListItemSchema,
   stockLevelSchema,
   stockMovementSchema,
+  toVariantBody,
 } from "../schema";
 
 const keys = (schema: { shape: object }) => Object.keys(schema.shape).sort();
@@ -31,7 +33,7 @@ describe("product schemas mirror the API", () => {
 
 const variant = {
   sku: "KAOS-M",
-  options: {},
+  option_values: [],
   price: "75.000",
   compare_at_price: "",
   weight_grams: "200",
@@ -54,7 +56,7 @@ describe("productFormSchema", () => {
   it("parses typed rupiah and integers", () => {
     expect(productFormSchema.parse(form).variants[0]).toEqual({
       sku: "KAOS-M",
-      options: {},
+      option_values: [],
       price: 75000,
       compare_at_price: null,
       weight_grams: 200,
@@ -87,12 +89,39 @@ describe("productFormSchema", () => {
 
   it("needs a value for every option name", () => {
     expect(
-      messages({ ...form, option_names: ["Ukuran"], variants: [{ ...variant, options: {} }] })
+      messages({
+        ...form,
+        option_names: ["Ukuran"],
+        variants: [{ ...variant, option_values: [" "] }],
+      })
     ).toContain("Isi nilai Ukuran");
   });
 
   it("allows at most two option names", () => {
     expect(messages({ ...form, option_names: ["A", "B", "C"] })).toContain("Maksimal 2 jenis opsi");
+  });
+
+  it("maps the no-category choice to null", () => {
+    expect(productFormSchema.parse({ ...form, category_id: NO_CATEGORY }).category_id).toBeNull();
+    expect(productFormSchema.parse({ ...form, category_id: "c1" }).category_id).toBe("c1");
+  });
+
+  it("builds the API body of a row from the option names", () => {
+    const row = productFormSchema.parse({
+      ...form,
+      option_names: ["Warna", "Ukuran"],
+      variants: [{ ...variant, option_values: [" Hitam ", "M"] }],
+    }).variants[0];
+    expect(toVariantBody(row, ["Warna", "Ukuran"])).toEqual({
+      sku: "KAOS-M",
+      options: { Warna: "Hitam", Ukuran: "M" },
+      price: 75000,
+      compare_at_price: null,
+      weight_grams: 200,
+      track_stock: true,
+      initial_stock: 10,
+    });
+    expect(toVariantBody({ ...row, id: "v1" }, [])).not.toHaveProperty("initial_stock");
   });
 
   it("treats an empty initial stock as zero and keeps a variant id", () => {

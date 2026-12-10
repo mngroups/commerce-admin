@@ -140,10 +140,14 @@ export type ProductPatch = Partial<Omit<CreateProductBody, "variants">>;
 
 // ---- Form ----------------------------------------------------------------
 
+/** The category select's "Tanpa kategori" value (Radix Select can't hold an empty string). */
+export const NO_CATEGORY = "none";
+
 const variantFormSchema = z.object({
   id: z.string().optional(),
   sku: z.string().trim().min(1, "SKU wajib diisi").max(64, "Maksimal 64 karakter"),
-  options: z.record(z.string(), z.string()),
+  /** Values by option position (`option_names[j]` → `option_values[j]`), so renaming an option keeps them. */
+  option_values: z.array(z.string()),
   price: rupiahField,
   compare_at_price: optionalRupiahField,
   weight_grams: intField({ min: 1, max: 1_000_000, message: "Berat minimal 1 gram" }),
@@ -159,7 +163,10 @@ export const productFormSchema = z
   .object({
     name: z.string().trim().min(1, "Nama produk wajib diisi").max(150, "Maksimal 150 karakter"),
     description: z.string().max(5000, "Maksimal 5000 karakter"),
-    category_id: z.string().nullable(),
+    category_id: z
+      .string()
+      .nullable()
+      .transform((v) => (!v || v === NO_CATEGORY ? null : v)),
     status: z.enum(["draft", "active"]),
     option_names: z
       .array(z.string().trim().min(1, "Nama opsi wajib diisi").max(30, "Maksimal 30 karakter"))
@@ -188,15 +195,15 @@ export const productFormSchema = z
           path: ["variants", i, "compare_at_price"],
         });
       }
-      for (const name of values.option_names) {
-        if (!v.options[name]?.trim()) {
+      values.option_names.forEach((name, j) => {
+        if (!v.option_values[j]?.trim()) {
           ctx.addIssue({
             code: "custom",
             message: `Isi nilai ${name}`,
-            path: ["variants", i, "options", name],
+            path: ["variants", i, "option_values", j],
           });
         }
-      }
+      });
     });
   });
 
@@ -212,8 +219,8 @@ export function toVariantBody(
   optionNames: string[]
 ): VariantBody {
   const options = Object.fromEntries(
-    optionNames.map((name) => [name, row.options[name]?.trim() ?? ""])
+    optionNames.map((name, j) => [name.trim(), row.option_values[j]?.trim() ?? ""])
   );
-  const { id, initial_stock, ...rest } = row;
+  const { id, initial_stock, option_values: _values, ...rest } = row;
   return id ? { ...rest, id, options } : { ...rest, options, initial_stock };
 }
