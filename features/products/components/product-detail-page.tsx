@@ -14,7 +14,9 @@ import { useArchiveProduct, useProduct } from "../hooks/use-products";
 import type { Product } from "../schema";
 import { ProductDetailSkeleton } from "./product-detail-skeleton";
 import { ProductForm } from "./product-form";
+import { ProductMedia } from "./product-media";
 import { ProductStatusLabel } from "./products-page";
+import { StockSection } from "./stock-section";
 
 function ArchiveButton({ product }: { product: Product }) {
   const router = useRouter();
@@ -49,7 +51,7 @@ function ArchiveButton({ product }: { product: Product }) {
   );
 }
 
-/** One product: its form (Task 4), media and stock (Task 5). */
+/** One product: photos, stock per variant, then the edit form. */
 export function ProductDetailPage({ id }: { id: string }) {
   const canManage = useCan("shop.product:manage");
   const { data: product, isLoading, isError, refetch } = useProduct(id);
@@ -69,6 +71,8 @@ export function ProductDetailPage({ id }: { id: string }) {
       >
         {canManage && product.status !== "archived" && <ArchiveButton product={product} />}
       </PageHeader>
+      <ProductMedia product={product} />
+      <StockSection product={product} />
       <ProductForm key={product.updated_at} mode="edit" product={product} />
     </div>
   );
