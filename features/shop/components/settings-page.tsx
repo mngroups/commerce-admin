@@ -1,0 +1,52 @@
+"use client";
+
+import { PageHeader, Skeleton } from "@mono/ui";
+import Link from "next/link";
+
+import { ListError } from "@/components/list-states";
+
+import { useShopSettings } from "../hooks/use-shop-settings";
+import { BankSection } from "./bank-section";
+import { OrderSection } from "./order-section";
+import { ProfileSection } from "./profile-section";
+import { StaffSection } from "./staff-section";
+import { StorefrontSection } from "./storefront-section";
+
+/** Shop settings: each section saves on its own. `portalUrl` comes from the server page. */
+export function SettingsPage({ portalUrl }: { portalUrl: string | null }) {
+  const { data: settings, isLoading, isError, refetch } = useShopSettings();
+
+  let body: React.ReactNode;
+  if (isLoading) {
+    body = (
+      <div data-testid="settings-skeleton" className="space-y-6">
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-40 rounded-2xl" />
+      </div>
+    );
+  } else if (isError || !settings) {
+    body = <ListError message="Gagal memuat pengaturan" onRetry={() => refetch()} />;
+  } else {
+    body = (
+      <div className="min-w-0 space-y-6">
+        <ProfileSection settings={settings} />
+        <BankSection settings={settings} />
+        <OrderSection settings={settings} />
+        <StorefrontSection settings={settings} />
+        <StaffSection portalUrl={portalUrl} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl min-w-0 space-y-6 md:space-y-8">
+      <PageHeader
+        title="Pengaturan"
+        subtitle="Profil, pembayaran, dan pengiriman toko"
+        linkComponent={Link}
+      />
+      {body}
+    </div>
+  );
+}

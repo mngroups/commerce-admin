@@ -1,0 +1,16 @@
+import type { ShopSettings } from "@/features/shop/schema";
+
+export const SETTINGS: ShopSettings = {
+  id: "s1",
+  slug: "toko-contoh",
+  name: "Toko Contoh",
+  domain: "toko.contoh.id",
+  status: "active",
+  order_expiry_hours: 24,
+  bank_transfer: { bank: "BCA", account_number: "1234567890", account_name: "PT Contoh" },
+  flat_shipping_cost: 15000,
+  storefront_revalidate_url: "https://toko.contoh.id/api/revalidate",
+  has_revalidate_secret: true,
+  platform_fee_bps: 0,
+  created_at: "2026-12-01T00:00:00Z",
+};
