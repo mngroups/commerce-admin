@@ -25,3 +25,6 @@ npm-debug.log*
 !.env.example
 .npmrc*
 !.npmrc.example
+
+# E2E screenshots (docs/e2e-walkthrough.md lists them)
+/docs/screenshots/

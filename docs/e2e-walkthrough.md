@@ -1,0 +1,73 @@
+# End-to-end walkthrough (admin)
+
+A manual check of the back-office against the real `commerce-api`, Postgres, S3 storage and the dev issuer. It complements `commerce-api/docs/e2e-walkthrough.md`, which covers the buyer side. It was last run on 2026-12-10, and every step passed.
+
+## Start the stack
+
+In `commerce-api` (see its walkthrough for details):
+
+```bash
+docker compose up -d postgres            # and S3 storage: see "Storage" below
+pnpm db:migrate && pnpm seed:demo        # Toko Contoh, slug `contoh`, voucher HEMAT10
+pnpm build
+pnpm dev:issuer &                        # :9000, owner/owner123, staff/staff123, operator/operator123
+node --env-file=.env dist/server.js &    # PORT=8090
+node --env-file=.env dist/jobs/worker.js &
+```
+
+In `commerce-admin`:
+
+```bash
+pnpm build
+API_BASE_URL=http://localhost:8090 AUTH_MODE=credentials AUTH_PORTAL_URL=http://localhost:9000 \
+MEDIA_BASE_URL=http://localhost:9012/monexa-dev SINGLE_SHOP=false pnpm start -p 3100
+```
+
+Ports 8080 and 9002 belong to other apps on the machine this was run on. Stop a server only by its LISTEN pid: `kill $(lsof -tiTCP:3100 -sTCP:LISTEN)`.
+
+### Storage
+
+Product photos upload straight from the browser to S3 with a presigned **POST**, so the bucket needs:
+
+- CORS that allows `POST` from the admin origin;
+- public read on objects, because the admin shows `MEDIA_BASE_URL/<key>`.
+
+`commerce-api`'s compose file publishes MinIO on 9002, and the `minio/minio` image could not be pulled. This run used `rustfs/rustfs` on 9012 instead. The API ran with `S3_ENDPOINT=http://localhost:9012` and `MEDIA_BASE_URL=http://localhost:9012/monexa-dev` set in the shell; environment variables win over `--env-file`. The bucket `monexa-dev` got a public-read policy and CORS for `POST, PUT, GET, HEAD` from `http://localhost:3100`.
+
+## Owner flow
+
+Log in as `owner` / `owner123`.
+
+| #   | Step                                                                                                                                                                                                      | Expected result                                                                                                                                                                                                                                                                                             | Result                     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 1   | Open the dashboard.                                                                                                                                                                                       | The tiles match `GET /v1/dashboard`: orders today, awaiting payment, ready to ship, revenue this month, revenue per channel.                                                                                                                                                                                | Pass                       |
+| 2   | Produk → Produk baru: "Kemeja Flanel Ñandú E2E", status Aktif, option Ukuran with M and L, SKU FLN-M/FLN-L, stock 10 and 5. Save. On the product, upload two photos and click "Jadikan utama" on photo 2. | The product opens at `/produk/<id>`. Both photos show. Photo 2 moves first, and its URL answers 200 `image/png`.                                                                                                                                                                                            | Pass                       |
+| 3   | "Atur stok FLN-M" → Koreksi, −1, note "Barang rusak". Then "Riwayat stok FLN-M".                                                                                                                          | Toast "Stok diperbarui". The history shows "Koreksi −1 · dev-owner · Barang rusak" above "Masuk +10".                                                                                                                                                                                                       | Pass                       |
+| 4   | Place an order through the Store API: steps 2–4 of the API walkthrough, with a new buyer email, because HEMAT10 allows one use per buyer.                                                                 | `INV/<yymmdd>/0001`, total Rp 235.500, `pending_payment`.                                                                                                                                                                                                                                                   | Pass                       |
+| 5   | Click the dashboard tile "Menunggu pembayaran". Open the order with "Lihat detail", click "Konfirmasi pembayaran", then "Konfirmasi".                                                                     | The tile opens `/pesanan?status=pending_payment` with that tab selected. The dialog reads "Pastikan transfer Rp 235.500 sudah masuk". After confirming, the status is Dibayar. The timeline adds "Menjadi Dibayar · Penjual". Pembukuan shows Penjualan Rp 245.000, Diskon −Rp 24.500 and Ongkir Rp 15.000. | Pass (after the fix below) |
+| 6   | "Kirim pesanan": the courier is prefilled. Set JNE / JNE0012345, then click "Selesaikan".                                                                                                                 | Toasts "Pesanan dikirim" and "Pesanan selesai". The status is Selesai, the tracking number shows, and no action button is left.                                                                                                                                                                             | Pass                       |
+| 7   | Voucher → Voucher baru: `natal25`, 25%, maks 50.000, kuota 100.                                                                                                                                           | The list shows NATAL25, "25% maks Rp 50.000", "0 / 100", the period from today to +30 days, and Aktif.                                                                                                                                                                                                      | Pass                       |
+| 8   | Pelanggan: open the buyer, save a note with leading and trailing spaces, reload. Then click "Ekspor CSV".                                                                                                 | The note is kept, trimmed. The download is `pelanggan.csv`, starts with a UTF-8 BOM and has an Indonesian header row (Nama, Email, Telepon, …).                                                                                                                                                             | Pass                       |
+| 9   | Pengaturan: set the bank to Mandiri / 1370012345678 and the payment window to 48 hours, then reload.                                                                                                      | Both values are kept. The staff section links to `AUTH_PORTAL_URL`.                                                                                                                                                                                                                                         | Pass                       |
+| 10  | Log in as `staff` / `staff123`. Open `/pengaturan`, `/voucher`, `/pelanggan` and `/platform/toko` directly.                                                                                               | The menu shows only Dashboard, Penjualan and Katalog & Stok. Each direct URL shows "Akses dibatasi". `/pesanan` opens.                                                                                                                                                                                      | Pass                       |
+| 11  | Restart the admin with `SINGLE_SHOP=true`.                                                                                                                                                                | Pengaturan has no Domain field, and the menu has no "Daftar toko". `/platform/toko` answers 404 for `operator`, who has `platform.shop:manage`; owner and staff get "Akses dibatasi" from the route gate first.                                                                                             | Pass                       |
+
+## Screenshots
+
+`docs/screenshots/` is gitignored. Running `sweep.mjs` (Playwright) regenerates it as `<width>-<name>.png` for widths 390, 1440 and 1920:
+
+- **Pages:** dashboard, pesanan, pesanan-pending, pesanan-selesai, produk, produk-baru, produk-detail, kategori, stok, pelanggan, pelanggan-detail, voucher, pengaturan, platform-toko (as operator).
+- **Modals:** modal-konfirmasi, modal-batal-unpaid, modal-kirim, modal-batal-paid, modal-voucher-baru, modal-voucher-ubah, modal-kategori, modal-stok, modal-arsip, modal-toko-baru.
+
+The sweep checks every screen and modal:
+
+- no horizontal scroll at any width;
+- no visible control outside the 390 px viewport;
+- the content column stays within `max-w-7xl` at 1920 px.
+
+None was found. The only controls outside the viewport were Radix Switch's hidden checkboxes (aria-hidden, opacity 0, no pointer events).
+
+## Findings from the 2026-12-10 run
+
+- **Fixed.** Pembukuan showed a discount as "Rp -24.500", while Ringkasan showed "−Rp 24.500". `formatRupiah` now puts the minus sign before "Rp".
+- **Environment, not app.** Photo upload failed until the bucket's CORS allowed `POST`, which the presigned upload uses.

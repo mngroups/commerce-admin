@@ -24,14 +24,19 @@ pnpm dev           # http://localhost:3000
 
 ## Environment
 
-| Variable          | Purpose                                                                  |
-| ----------------- | ------------------------------------------------------------------------ |
-| `API_BASE_URL`    | `commerce-api` origin (server-only)                                      |
-| `AUTH_MODE`       | `credentials` (in-app form) or `sso` (monexa-auth)                       |
-| `AUTH_PORTAL_URL` | monexa-auth origin: password change and staff management links           |
-| `AUTH_ORG_HINT`   | The client org slug, as on the API                                       |
-| `MEDIA_BASE_URL`  | Public base of product media keys: the same value as the API's           |
-| `SINGLE_SHOP`     | `true` for jual putus: hides the domain field and the platform shop list |
+| Variable           | Purpose                                                                  |
+| ------------------ | ------------------------------------------------------------------------ |
+| `API_BASE_URL`     | `commerce-api` origin (server-only)                                      |
+| `AUTH_MODE`        | `credentials` (in-app form) or `sso` (monexa-auth)                       |
+| `AUTH_PORTAL_URL`  | monexa-auth origin: password change and staff management links           |
+| `AUTH_ORG_HINT`    | The client org slug, as on the API                                       |
+| `MEDIA_BASE_URL`   | Public base of product media keys: the same value as the API's           |
+| `SINGLE_SHOP`      | `true` for jual putus: hides the domain field and the platform shop list |
+| `API_CLIENT_DEBUG` | `true` logs every API request on the server                              |
+
+## Running against a local API
+
+`commerce-api` serves on `:8090` (`PORT=8090`; `:8080` is taken on the dev machine). Log in with the API's dev issuer (`pnpm dev:issuer`, `:9000`) in `credentials` mode: `owner/owner123` (shop owner), `staff/staff123` (limited), `operator/operator123` (platform shop list). The full flow, including S3 storage for product photos, is in [docs/e2e-walkthrough.md](docs/e2e-walkthrough.md).
 
 ## Checks
 
@@ -45,3 +50,8 @@ pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build
   which stay empty until the OMS (project 5). Orders already show and filter by channel.
 - **No buyer status-link button on orders.** Rotating `status-token` needs the storefront URL,
   which arrives with project 3.
+- **Stock history shows no product name.** `GET /v1/stock/movements` returns the variant id only,
+  so the history is opened per variant from the product page.
+- **Voucher codes are letters and digits only.** The API rejects `-` and `_`.
+- **A voucher edit link (`?modal=edit&target=<id>`) works only for a voucher on the current
+  page.** There is no single-voucher read in the UI.

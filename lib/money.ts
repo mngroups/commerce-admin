@@ -1,9 +1,10 @@
 import { formatIndonesianNumber } from "@mono/utils";
 import { z } from "zod";
 
-/** `1250000` → `"Rp 1.250.000"`. Money is integer rupiah everywhere. */
+/** `1250000` → `"Rp 1.250.000"`, `-24500` → `"−Rp 24.500"`. Money is integer rupiah everywhere. */
 export function formatRupiah(amount: number): string {
-  return `Rp ${formatIndonesianNumber(amount)}`;
+  const text = `Rp ${formatIndonesianNumber(Math.abs(amount))}`;
+  return amount < 0 ? `−${text}` : text;
 }
 
 /**

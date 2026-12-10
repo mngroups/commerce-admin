@@ -24,6 +24,9 @@ describe("formatRupiah", () => {
     expect(formatRupiah(1250000)).toBe("Rp 1.250.000");
     expect(formatRupiah(0)).toBe("Rp 0");
   });
+  it("puts the minus sign before Rp (a discount or refund in the ledger)", () => {
+    expect(formatRupiah(-24500)).toBe("−Rp 24.500");
+  });
 });
 
 describe("rupiahField", () => {

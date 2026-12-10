@@ -48,8 +48,16 @@ app/
 features/
 ├── app-shell/               # Sidebar shell, menu items, OrgSwitcher, RestrictedPage
 ├── auth/                    # Login/logout/org actions, useAuth, LoginForm, SsoErrorCard, ProtectedPage
-├── shop/                    # ShopProvider, useShopId, shopKey; settings, channels
-└── <domain>/                # orders, products, customers, vouchers, …
+├── shop/                    # ShopProvider, useShopId, shopKey; settings page (5 sections), channels
+├── dashboard/               # Tiles + revenue per channel (/dashboard, the landing route)
+├── products/                # List, create/edit with variants, media upload, stock adjust (/produk)
+├── categories/              # Category list + modal (/kategori)
+├── stock/                   # Stock history per variant (/stok)
+├── orders/                  # List with status tabs, detail, confirm/ship/complete/cancel (/pesanan)
+├── vouchers/                # List + URL modal form with draft (/voucher)
+├── customers/               # List, detail + note, CSV export via useDownload (/pelanggan)
+└── platform-shops/          # MN operator shop list + create (/platform/toko; hidden when SINGLE_SHOP)
+components/                  # App-wide pieces: list filters/states, detail button, status/channel badges
 lib/
 ├── app-config.ts            # APP_NAME, cookie prefix and names, getAuthMode(), getAuthPortalUrl()
 ├── session.ts               # createSession() + createAuthFlow(): apiClient, token cookies, authFlow
@@ -57,12 +65,13 @@ lib/
 ├── feature-flags/           # Flag registry + server/client readers
 └── query/                   # QueryClient defaults, Provider
 scripts/                     # flag:new / flag:remove (logic in feature-flag-lib.mjs)
-test-utils/                  # renderWithProviders, TestWrapper
+test-utils/                  # renderShop, shopQueryWrapper, contractKeys, waitForModalClosed, fixtures/
 proxy.ts                     # Next 16 proxy (ex-middleware): auth redirects + x-pathname
 docs/guides/                 # development-workflow, feature-flags, file-upload, mobile-responsive
+docs/e2e-walkthrough.md      # Manual check against the real API (screenshots: docs/screenshots/, gitignored)
 ```
 
-Shared UI, hooks and helpers are **not** in this repo: they come from `@mono/ui`, `@mono/hooks` and `@mono/utils`. Session/API/RBAC plumbing comes from `@mono/auth`; the app only supplies config (`lib/session.ts`, `lib/permissions/`). Don't copy a component into the app to tweak it — extend it via props, or change it in the design-system repo. App-specific shared pieces go in `components/` (create it when needed).
+Shared UI, hooks and helpers are **not** in this repo: they come from `@mono/ui`, `@mono/hooks` and `@mono/utils`. Session/API/RBAC plumbing comes from `@mono/auth`; the app only supplies config (`lib/session.ts`, `lib/permissions/`). Don't copy a component into the app to tweak it — extend it via props, or change it in the design-system repo. App-specific shared pieces go in `components/`.
 
 ---
 
