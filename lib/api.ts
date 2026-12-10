@@ -20,5 +20,6 @@ export async function apiData<T extends z.ZodTypeAny>(
 ): Promise<z.infer<T>> {
   const res = await apiClient(path, options, apiEnvelope(dataSchema));
   if (!res.success) throw new ApiError(res.message, res.code, res.code);
-  return res.data;
+  // The envelope's generic `data: T` doesn't survive zod's object output type for an open T.
+  return (res as { data: z.infer<T> }).data;
 }
