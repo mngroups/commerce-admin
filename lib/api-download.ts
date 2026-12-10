@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getAccessToken } from "@/lib/session";
+import { getAccessToken, getRefreshToken, obtainRefreshedToken } from "@/lib/session";
 
 export const SESSION_EXPIRED = "Sesi berakhir, muat ulang halaman";
 
@@ -20,18 +20,41 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
   return fallback;
 }
 
+/** A new access token from the refresh cookie (deduped per session), or none when it is dead. */
+async function refreshed(): Promise<string | undefined> {
+  if (!(await getRefreshToken())) return undefined;
+  try {
+    return await obtainRefreshedToken();
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Streams a file (e.g. the customer CSV) from the API with the session's bearer token. A
  * route handler is the only way a browser can download from the API: Server Actions return
- * JSON, and the token never leaves the server. Errors come back as plain text.
+ * JSON, and the token never leaves the server. The access cookie expires with its token, so
+ * a missing one (or a 401) is refreshed once, as `apiClient` does. Errors come back as plain
+ * text.
  */
 export async function proxyDownload(path: string, fallbackMessage: string): Promise<Response> {
-  const token = await getAccessToken();
+  let token = (await getAccessToken()) ?? (await refreshed());
   if (!token) return text(401, SESSION_EXPIRED);
-  const res = await fetch(`${process.env.API_BASE_URL}${path}`, {
-    headers: { authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
+  const send = (bearer: string) =>
+    fetch(`${process.env.API_BASE_URL}${path}`, {
+      headers: { authorization: `Bearer ${bearer}` },
+      cache: "no-store",
+    });
+  let res: Response;
+  try {
+    res = await send(token);
+    if (res.status === 401) {
+      token = await refreshed();
+      if (token) res = await send(token);
+    }
+  } catch {
+    return text(502, fallbackMessage);
+  }
   if (!res.ok) {
     return text(
       res.status,

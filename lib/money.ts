@@ -13,12 +13,10 @@ export function formatRupiah(amount: number): string {
  * is `null`, so a float or NaN never reaches the API.
  */
 export function parseRupiah(input: string): number | null {
-  const digits = input
-    .replace(/^\s*Rp\s*/i, "")
-    .replace(/\./g, "")
-    .trim();
-  if (!/^\d+$/.test(digits)) return null;
-  const value = Number(digits);
+  const text = input.replace(/^\s*Rp\s*/i, "").trim();
+  // Plain digits, or dots only as thousands separators: "150.00" or "1.5" is not rupiah.
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(text)) return null;
+  const value = Number(text.replace(/\./g, ""));
   return Number.isSafeInteger(value) ? value : null;
 }
 

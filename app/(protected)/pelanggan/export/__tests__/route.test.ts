@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getAccessToken = vi.fn();
-vi.mock("@/lib/session", () => ({ getAccessToken: () => getAccessToken() }));
+vi.mock("@/lib/session", () => ({
+  getAccessToken: () => getAccessToken(),
+  getRefreshToken: async () => undefined,
+  obtainRefreshedToken: async () => "unused",
+}));
 
 const { GET } = await import("../route");
 

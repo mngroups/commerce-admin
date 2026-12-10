@@ -17,15 +17,21 @@ const TYPE_OPTIONS: { value: AdjustableType; label: string }[] = [
   { value: "adjust", label: "Koreksi" },
 ];
 
+/** POST /v1/stock/adjust takes |qty| ≤ 100000 and a note of ≤ 255 characters. */
+const MAX_QTY = 100_000;
+
 export const stockAdjustSchema = z
   .object({
     type: z.enum(["receive", "return", "adjust"]),
     qty: z.string(),
-    note: z.string().max(500, "Maksimal 500 karakter"),
+    note: z.string().max(255, "Maksimal 255 karakter"),
   })
   .superRefine((v, ctx) => {
     const text = v.qty.trim();
     const n = /^-?\d+$/.test(text) ? Number(text) : Number.NaN;
+    if (Number.isSafeInteger(n) && Math.abs(n) > MAX_QTY) {
+      ctx.addIssue({ code: "custom", message: "Jumlah maksimal 100.000", path: ["qty"] });
+    }
     if (v.type === "adjust") {
       if (!Number.isSafeInteger(n) || n === 0) {
         ctx.addIssue({ code: "custom", message: "Jumlah tidak boleh 0", path: ["qty"] });

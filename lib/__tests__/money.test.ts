@@ -19,6 +19,19 @@ describe("parseRupiah", () => {
   });
 });
 
+describe("parseRupiah rejects misplaced thousands dots", () => {
+  it.each(["150.00", "1.5", "1.50.000", ".500", "1500.", "Rp 12.34"])("%s → null", (input) => {
+    expect(parseRupiah(input)).toBeNull();
+  });
+  it.each([
+    ["150", 150],
+    ["1.500", 1500],
+    ["12.500.000", 12500000],
+  ])("%s → %d", (input, out) => {
+    expect(parseRupiah(input)).toBe(out);
+  });
+});
+
 describe("formatRupiah", () => {
   it("formats with dot thousands", () => {
     expect(formatRupiah(1250000)).toBe("Rp 1.250.000");

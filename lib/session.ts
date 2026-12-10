@@ -24,6 +24,7 @@ export const {
   apiClient,
   getAccessToken,
   getRefreshToken,
+  obtainRefreshedToken,
   hasSession,
   setAuthCookies,
   clearAuthCookies,

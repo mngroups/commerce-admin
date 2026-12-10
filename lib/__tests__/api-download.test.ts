@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getAccessToken = vi.fn();
-vi.mock("@/lib/session", () => ({ getAccessToken: () => getAccessToken() }));
+const getRefreshToken = vi.fn();
+const obtainRefreshedToken = vi.fn();
+vi.mock("@/lib/session", () => ({
+  getAccessToken: () => getAccessToken(),
+  getRefreshToken: () => getRefreshToken(),
+  obtainRefreshedToken: () => obtainRefreshedToken(),
+}));
 
 const { proxyDownload } = await import("../api-download");
 
@@ -11,6 +17,7 @@ describe("proxyDownload", () => {
     vi.stubGlobal("fetch", fetchMock);
     vi.stubEnv("API_BASE_URL", "http://api.test");
     getAccessToken.mockResolvedValue("tok");
+    getRefreshToken.mockResolvedValue(undefined);
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -75,5 +82,50 @@ describe("proxyDownload", () => {
     const res = await proxyDownload("/x", "Gagal");
     expect(res.headers.get("content-type")).toBe("application/octet-stream");
     expect(res.headers.get("content-disposition")).toBeNull();
+  });
+
+  describe("an expired access token with a live refresh token", () => {
+    const csv = () => new Response("a,b", { status: 200, headers: { "content-type": "text/csv" } });
+    const authOf = (call: number) =>
+      (fetchMock.mock.calls[call][1] as { headers: Record<string, string> }).headers.authorization;
+
+    it("refreshes first when the access cookie is gone", async () => {
+      getAccessToken.mockResolvedValue(undefined);
+      getRefreshToken.mockResolvedValue("rt");
+      obtainRefreshedToken.mockResolvedValue("fresh");
+      fetchMock.mockResolvedValue(csv());
+      const res = await proxyDownload("/v1/customers/export", "Gagal");
+      expect(res.status).toBe(200);
+      expect(authOf(0)).toBe("Bearer fresh");
+    });
+
+    it("refreshes and retries once after a 401", async () => {
+      getRefreshToken.mockResolvedValue("rt");
+      obtainRefreshedToken.mockResolvedValue("fresh");
+      fetchMock
+        .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+        .mockResolvedValueOnce(csv());
+      const res = await proxyDownload("/v1/customers/export", "Gagal");
+      expect(res.status).toBe(200);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(authOf(1)).toBe("Bearer fresh");
+    });
+
+    it("reports the session as ended when the refresh is refused", async () => {
+      getAccessToken.mockResolvedValue(undefined);
+      getRefreshToken.mockResolvedValue("rt");
+      obtainRefreshedToken.mockRejectedValue(new Error("refresh rejected"));
+      const res = await proxyDownload("/v1/customers/export", "Gagal");
+      expect(res.status).toBe(401);
+      expect(await res.text()).toBe("Sesi berakhir, muat ulang halaman");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
+  it("answers 502 with the fallback when the API is unreachable", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    const res = await proxyDownload("/v1/customers/export", "Gagal mengekspor pelanggan");
+    expect(res.status).toBe(502);
+    expect(await res.text()).toBe("Gagal mengekspor pelanggan");
   });
 });
