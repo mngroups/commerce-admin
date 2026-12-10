@@ -38,3 +38,10 @@ pnpm dev           # http://localhost:3000
 ```bash
 pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build
 ```
+
+## Known gaps
+
+- **No channel column on the product list.** A product's channels come from `channel_listings`,
+  which stay empty until the OMS (project 5). Orders already show and filter by channel.
+- **No buyer status-link button on orders.** Rotating `status-token` needs the storefront URL,
+  which arrives with project 3.

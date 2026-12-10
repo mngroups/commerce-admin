@@ -32,3 +32,14 @@ export const rupiahField = z.string().transform((value, ctx) => {
   }
   return parsed;
 });
+
+/** Like `rupiahField`, but an empty input means "none" (`null`), e.g. a compare-at price. */
+export const optionalRupiahField = z.string().transform((value, ctx) => {
+  if (value.trim() === "") return null;
+  const parsed = parseRupiah(value);
+  if (parsed === null) {
+    ctx.addIssue({ code: "custom", message: RUPIAH_MESSAGE });
+    return z.NEVER;
+  }
+  return parsed;
+});
