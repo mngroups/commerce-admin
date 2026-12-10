@@ -5,7 +5,9 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/features/app-shell/components/app-shell";
 import { RestrictedPage } from "@/features/app-shell/components/restricted-page";
 import ProtectedPage from "@/features/auth/components/protected-page";
+import { ShopProvider } from "@/features/shop/shop-context";
 import { COOKIES } from "@/lib/app-config";
+import { isSingleShop } from "@/lib/env";
 import { ROUTE_PERMISSIONS } from "@/lib/permissions/routes";
 import {
   canAccessRoute,
@@ -34,12 +36,14 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   const { org, orgCount } = await getActiveOrg();
 
   return (
-    <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
-      <AppShell defaultOpen={defaultOpen} userName={userName} org={org} orgCount={orgCount}>
-        <ProtectedPage>
-          {allowed ? children : <RestrictedPage variant={hasAnyMenu ? "route" : "account"} />}
-        </ProtectedPage>
-      </AppShell>
-    </PermissionsProvider>
+    <ShopProvider shopId={org?.id ?? null} singleShop={isSingleShop()}>
+      <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
+        <AppShell defaultOpen={defaultOpen} userName={userName} org={org} orgCount={orgCount}>
+          <ProtectedPage>
+            {allowed ? children : <RestrictedPage variant={hasAnyMenu ? "route" : "account"} />}
+          </ProtectedPage>
+        </AppShell>
+      </PermissionsProvider>
+    </ShopProvider>
   );
 }

@@ -32,7 +32,7 @@ describe("AuthLayout + AuthCard", () => {
       </AuthLayout>
     );
     const card = screen.getByRole("heading", { name: "Keluar" }).parentElement as HTMLElement;
-    expect(card).toHaveTextContent("Monexa App");
+    expect(card).toHaveTextContent("Monexa Commerce");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 

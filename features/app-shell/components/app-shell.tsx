@@ -1,15 +1,16 @@
 "use client";
 
 import { usePermissions } from "@mono/auth/react";
-import { type AppShellItem, filterAppShellMenu, AppShell as MonoAppShell } from "@mono/ui";
+import { filterAppShellMenu, AppShell as MonoAppShell } from "@mono/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import type { Org } from "@/features/auth/schema";
+import { useSingleShop } from "@/features/shop/shop-context";
 import { APP_NAME, COOKIES } from "@/lib/app-config";
 
-import { MENU_ITEMS } from "../constants/menu-items";
+import { BOTTOM_NAV_ITEMS, MENU_ITEMS, PLATFORM_SHOPS_HREF } from "../constants/menu-items";
 import { OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
@@ -29,10 +30,11 @@ export function AppShell({
   const pathname = usePathname();
   const { canAccessRoute } = usePermissions();
   const { logout } = useAuth();
-  const menu = filterAppShellMenu(MENU_ITEMS, canAccessRoute);
-  const bottomNav = menu
-    .filter((item): item is AppShellItem => !("children" in item))
-    .map(({ href, label, icon }) => ({ href, label, icon }));
+  const singleShop = useSingleShop();
+  const canOpen = (href: string) =>
+    !(singleShop && href === PLATFORM_SHOPS_HREF) && canAccessRoute(href);
+  const menu = filterAppShellMenu(MENU_ITEMS, canOpen);
+  const bottomNav = BOTTOM_NAV_ITEMS.filter((item) => canOpen(item.href));
 
   return (
     <MonoAppShell
@@ -48,7 +50,9 @@ export function AppShell({
         document.cookie = `${COOKIES.sidebarState}=${open}; path=/; max-age=31536000; samesite=lax`;
       }}
     >
-      <div className="p-4 pb-[calc(1rem+var(--safe-bottom))] md:p-6">{children}</div>
+      <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-[calc(1rem+var(--safe-bottom))] md:px-8 md:py-8 xl:px-12">
+        {children}
+      </div>
     </MonoAppShell>
   );
 }

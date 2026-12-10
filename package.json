@@ -1,5 +1,5 @@
 {
-  "name": "monexa-app-template",
+  "name": "commerce-admin",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.33.0",
@@ -32,9 +32,10 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
-    "@mono/auth": "^0.3.0",
+    "@mono/auth": "^0.4.0",
+    "@mono/commerce": "file:../.local-packages/mono-commerce-0.1.1.tgz",
     "@mono/hooks": "^0.2.1",
-    "@mono/ui": "^0.3.1",
+    "@mono/ui": "^0.3.6",
     "@mono/utils": "^0.2.0",
     "@tanstack/react-query": "^5.108.3",
     "lucide-react": "^0.562.0",

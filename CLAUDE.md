@@ -1,8 +1,8 @@
-# Monexa App — Agent Instruction Guide
+# Commerce Admin — Agent Instruction Guide
 
 ## Project Overview
 
-Next.js 16 (App Router, Turbopack) frontend created from the Monexa app template. React 19, TypeScript, Tailwind CSS v4, [Biome](https://biomejs.dev) for lint + format, the **MoNo design system** (`@mono/ui`, shadcn/ui + Radix + Tailwind v4), `@mono/hooks`, `@mono/utils`, `@mono/auth` (session, API client, RBAC), [TanStack Query](https://tanstack.com/query) v5 for server state, [Zustand](https://github.com/pmndrs/zustand) for client state, [Zod](https://zod.dev) v4, [react-hook-form](https://react-hook-form.com), [Vitest](https://vitest.dev) + React Testing Library.
+The seller back-office of the Monexa commerce platform, on the `commerce-api` seller API (`/v1`). Design: `../docs/superpowers/specs/2026-12-09-commerce-platform-design.md` ("Seller back-office"). Next.js 16 (App Router, Turbopack) frontend created from the Monexa app template. React 19, TypeScript, Tailwind CSS v4, [Biome](https://biomejs.dev) for lint + format, the **MoNo design system** (`@mono/ui`, shadcn/ui + Radix + Tailwind v4), `@mono/hooks`, `@mono/utils`, `@mono/auth` (session, API client, RBAC), [TanStack Query](https://tanstack.com/query) v5 for server state, [Zustand](https://github.com/pmndrs/zustand) for client state, [Zod](https://zod.dev) v4, [react-hook-form](https://react-hook-form.com), [Vitest](https://vitest.dev) + React Testing Library.
 
 **Package manager:** `pnpm@10.33.0` (lockfile committed; do **not** mix in npm/yarn).
 **Node:** 24.22.1 (`.nvmrc`, `engines`, the Dockerfile and CI via `node-version-file`; bump all of them together).
@@ -18,6 +18,17 @@ Next.js 16 (App Router, Turbopack) frontend created from the Monexa app template
 | `pnpm typecheck`                       | `tsc --noEmit` (Biome is not type-aware)  |
 | `pnpm flag:new` / `pnpm flag:remove`   | Add / remove a feature flag               |
 
+### Commerce rules (override the template)
+
+- **Coverage is 80%** (the design's threshold for app repos); the template keeps 100%.
+- **Org = shop.** Every React Query key for shop data is `shopKey(useShopId(), ...)` from `features/shop/shop-context.tsx`, so an org switch can never serve another shop's cached data.
+- **API contract:** `contract/openapi.json` is a copy of `commerce-api/openapi/openapi.json`. Each feature's response schemas mirror it field for field, and a test compares them with `contractKeys()` (`test-utils/contract.ts`). Recopy it whenever the API changes. Never change the API from here.
+- **Money** is integer rupiah: show it with `formatRupiah`, read inputs with `rupiahField` / `parseRupiah` (`lib/money.ts`). Enums (`ORDER_STATUSES`, `CHANNEL_TYPES`, …) come from `@mono/commerce`.
+- **Tables** open a record through an "Aksi" column "Lihat detail" button (desktop table and mobile card alike), not a name link.
+- **Content column:** the shell bounds pages to `max-w-7xl`; check new screens at 390, 1440 and 1920 px.
+- **Downloads** (customer CSV) stream through a route handler with `proxyDownload` (`lib/api-download.ts`).
+- `SINGLE_SHOP=true` (jual putus) hides SaaS-only UI: the domain field and the platform shop list.
+
 ---
 
 ## Directory Structure
@@ -28,7 +39,7 @@ app/
 ├── auth/start, auth/callback/  # SSO route handlers (sso mode only; 404 otherwise)
 ├── (protected)/             # Requires a session; layout mounts the shell + route gate
 │   ├── layout.tsx
-│   └── example/page.tsx     # Thin shell → features/example
+│   └── <route>/page.tsx     # Thin shells → features/<domain>
 ├── logout/                  # Confirmation page + POST /logout/confirm (revokes, clears cookies, central sign-out)
 ├── health/, version/
 ├── layout.tsx               # Root layout: theme script, <Providers>
@@ -37,7 +48,8 @@ app/
 features/
 ├── app-shell/               # Sidebar shell, menu items, OrgSwitcher, RestrictedPage
 ├── auth/                    # Login/logout/org actions, useAuth, LoginForm, SsoErrorCard, ProtectedPage
-└── example/                 # Reference feature — copy its shape
+├── shop/                    # ShopProvider, useShopId, shopKey; settings, channels
+└── <domain>/                # orders, products, customers, vouchers, …
 lib/
 ├── app-config.ts            # APP_NAME, cookie prefix and names, getAuthMode(), getAuthPortalUrl()
 ├── session.ts               # createSession() + createAuthFlow(): apiClient, token cookies, authFlow
@@ -155,7 +167,7 @@ Built by `createSession()` from `@mono/auth/server` with this app's cookie names
 
 ## React Query Conventions
 
-One `use-<domain>.ts` per feature with a top-level `<DOMAIN>_KEY` const (see `features/example/hooks/use-example.ts`).
+One `use-<domain>.ts` per feature with a top-level `<DOMAIN>_KEY` const (see `features/vouchers/hooks/use-vouchers.ts`).
 
 - `staleTime: 30_000` for snapshot/dashboard data; `0` for paged lists.
 - `placeholderData: (prev) => prev` on paginated queries (no table flicker).
@@ -207,7 +219,7 @@ const form = useForm<MyValues>({
 - `mode: "onChange"` so submit can disable on `!isValid || !isDirty`.
 - `.min(1)` on every required string — `z.string()` alone accepts `""`.
 - **`DynamicModal` close: wire it once.** Pass the close handler to `onOpenChange` only; never also `onCancel={close}`. Its × and Batal call `onCancel` _then_ `onOpenChange(false)`, so wiring both closes twice (with a URL modal: two `history.back()` → leaves the page). `onCancel` is only for extra work on cancel, never the close itself. One close control: don't add a footer "Tutup" button next to the header ×.
-- Modal forms open through the URL with `useModalToggle`/`useModalParam` (`@mono/hooks/next`) and keep a draft with `useFormDraft` (`@mono/hooks/form-draft`), called **after** any reset-on-open effect. `clearDraft()` on Batal/success; `clearAllFormDrafts()` on logout. Never draft passwords. See `features/example/components/create-example-modal.tsx`.
+- Modal forms open through the URL with `useModalToggle`/`useModalParam` (`@mono/hooks/next`) and keep a draft with `useFormDraft` (`@mono/hooks/form-draft`), called **after** any reset-on-open effect. `clearDraft()` on Batal/success; `clearAllFormDrafts()` on logout. Never draft passwords. See `features/vouchers/components/voucher-form-modal.tsx`.
 
 ---
 
@@ -256,7 +268,7 @@ Trunk-based: unfinished user-facing work ships behind a flag (default `false`). 
 - `vitest.setup.tsx` mocks `next/navigation` (search params follow `window.location`), `next/headers`, `next/link`, `next/image`, `matchMedia` (desktop). For the mobile branch, mock `@mono/hooks` partially (`importOriginal`) with `useIsMobile: () => true`.
 - `server.deps.inline: [/@mono(xa)?\//]` makes `vi.mock("next/navigation")` reach the DS packages — keep it.
 - Prefer ARIA queries over positional ones.
-- **Coverage is 100% and enforced.** Unreachable branch → delete it, or keep a genuine defensive guard with `/* v8 ignore next -- @preserve <reason> */`. Thin route shells are excluded automatically (`vitest.config.ts`).
+- **Coverage is 80% and enforced** (see Commerce rules). Unreachable branch → delete it, or keep a genuine defensive guard with `/* v8 ignore next -- @preserve <reason> */`. Thin route shells are excluded automatically (`vitest.config.ts`).
 
 ---
 
@@ -275,7 +287,7 @@ Before pushing: `pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build
 
 ## Adding a New Feature — Recipe
 
-1. `features/<domain>/` with `actions/`, `components/`, `hooks/`, `schema.ts` (copy `features/example/`).
+1. `features/<domain>/` with `actions/`, `components/`, `hooks/`, `schema.ts` (copy the shape of `features/vouchers/`).
 2. Schemas: request params + `apiEnvelope(...)` responses; export inferred types.
 3. Server Actions in `actions/<domain>.actions.ts`.
 4. React Query hooks in `hooks/use-<domain>.ts` with a `<DOMAIN>_KEY`.

@@ -24,18 +24,19 @@ describe("permissions/server", () => {
     hasSession.mockResolvedValue(true);
   });
 
-  it("gates routes and picks the landing route from /v1/auth/check", async () => {
-    getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["example.item:view"] });
-    expect(await getPermissions()).toEqual(["example.item:view"]);
-    expect(await canAccessRoute("/example")).toBe(true);
-    expect(await can("example.item:create")).toBe(false);
-    expect(await resolveLandingRoute()).toBe("/example");
+  it("gates routes and lands everyone on the dashboard", async () => {
+    getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["shop.order:view"] });
+    expect(await getPermissions()).toEqual(["shop.order:view"]);
+    expect(await canAccessRoute("/pesanan")).toBe(true);
+    expect(await canAccessRoute("/pesanan/o1")).toBe(true);
+    expect(await can("shop.order:manage")).toBe(false);
+    expect(await resolveLandingRoute()).toBe("/dashboard");
   });
 
   it("blocks a mapped route without its permission", async () => {
     getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: [] });
-    expect(await canAccessRoute("/example")).toBe(false);
-    expect(await resolveLandingRoute()).toBeNull();
+    expect(await canAccessRoute("/produk")).toBe(false);
+    expect(await canAccessRoute("/dashboard")).toBe(true);
   });
 
   it("skips the check when signed out", async () => {

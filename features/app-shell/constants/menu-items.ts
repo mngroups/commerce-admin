@@ -1,10 +1,73 @@
-import type { AppShellItem } from "@mono/ui";
-import { LayoutList } from "lucide-react";
+import type { AppShellEntry, AppShellNavItem } from "@mono/ui";
+import {
+  Boxes,
+  LayoutDashboard,
+  Megaphone,
+  Package,
+  Settings,
+  ShoppingBag,
+  Users,
+} from "lucide-react";
+
+/** The platform (MN operator) shop list: hidden in a single-shop deployment. */
+export const PLATFORM_SHOPS_HREF = "/platform/toko";
 
 /**
- * Sidebar entries, top to bottom. The order is also the post-login landing
- * order: "/" sends the user to the first entry they may open (see
- * `resolveLandingRoute`). The same entries appear in the mobile bottom nav.
- * Gate an entry by adding its route to `lib/permissions/routes.ts::ROUTE_PERMISSIONS`.
+ * Sidebar entries, top to bottom, grouped by module so project 5 can add a "Channel" group
+ * without reshaping the menu. The order is also the post-login landing order: "/" sends the
+ * user to the first entry they may open (see `resolveLandingRoute`). Gate an entry by adding
+ * its route to `lib/permissions/routes.ts::ROUTE_PERMISSIONS`.
  */
-export const MENU_ITEMS: AppShellItem[] = [{ label: "Contoh", href: "/example", icon: LayoutList }];
+export const MENU_ITEMS: AppShellEntry[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  {
+    kind: "group",
+    id: "penjualan",
+    label: "Penjualan",
+    icon: ShoppingBag,
+    children: [{ label: "Pesanan", href: "/pesanan" }],
+  },
+  {
+    kind: "group",
+    id: "katalog",
+    label: "Katalog & Stok",
+    icon: Boxes,
+    children: [
+      { label: "Produk", href: "/produk" },
+      { label: "Kategori", href: "/kategori" },
+      { label: "Riwayat stok", href: "/stok" },
+    ],
+  },
+  {
+    kind: "group",
+    id: "pelanggan",
+    label: "Pelanggan",
+    icon: Users,
+    children: [{ label: "Pelanggan", href: "/pelanggan" }],
+  },
+  {
+    kind: "group",
+    id: "pemasaran",
+    label: "Pemasaran",
+    icon: Megaphone,
+    children: [{ label: "Voucher", href: "/voucher" }],
+  },
+  {
+    kind: "group",
+    id: "pengaturan",
+    label: "Pengaturan",
+    icon: Settings,
+    children: [
+      { label: "Toko", href: "/pengaturan" },
+      { label: "Daftar toko", href: PLATFORM_SHOPS_HREF },
+    ],
+  },
+];
+
+/** Mobile bottom-nav tabs: the pages a seller opens every day. */
+export const BOTTOM_NAV_ITEMS: AppShellNavItem[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Pesanan", href: "/pesanan", icon: ShoppingBag },
+  { label: "Produk", href: "/produk", icon: Package },
+  { label: "Pelanggan", href: "/pelanggan", icon: Users },
+];

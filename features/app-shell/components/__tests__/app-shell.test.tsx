@@ -3,13 +3,14 @@ import type { AppShellProps } from "@mono/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ShopProvider } from "@/features/shop/shop-context";
 import { ROUTE_PERMISSIONS } from "@/lib/permissions/routes";
 
 const logout = vi.fn();
 vi.mock("@/features/auth/hooks/use-auth", () => ({
   useAuth: () => ({ login: vi.fn(), isLoggingIn: false, logout, isLoggingOut: false }),
 }));
-let pathname = "/example";
+let pathname = "/pesanan";
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   usePathname: () => pathname,
@@ -21,9 +22,17 @@ vi.mock("@mono/ui", async (importOriginal) => {
     AppShell: ({ menu, bottomNav, onLogout, onOpenChange, pathname, children }: AppShellProps) => (
       <div data-pathname={pathname}>
         <nav aria-label="Menu">
-          {menu.map((item) => (
-            <span key={item.label}>{item.label}</span>
-          ))}
+          {menu.map((item) =>
+            "children" in item ? (
+              <div key={item.label} role="group" aria-label={item.label}>
+                {item.children.map((child) => (
+                  <span key={child.href}>{child.label}</span>
+                ))}
+              </div>
+            ) : (
+              <span key={item.label}>{item.label}</span>
+            )
+          )}
         </nav>
         <nav aria-label="Navigasi mobile">
           {bottomNav?.map((item) => (
@@ -44,41 +53,77 @@ vi.mock("@mono/ui", async (importOriginal) => {
 
 const { AppShell } = await import("../app-shell");
 
-function renderShell(permissions: string[] | null) {
+const ALL = [
+  "shop.product:manage",
+  "shop.order:view",
+  "shop.customer:view",
+  "shop.voucher:manage",
+  "shop.settings:manage",
+  "platform.shop:manage",
+];
+
+function renderShell(permissions: string[] | null, singleShop = false) {
   return render(
-    <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
-      <AppShell defaultOpen userName="budi">
-        <p>page</p>
-      </AppShell>
-    </PermissionsProvider>
+    <ShopProvider shopId="s1" singleShop={singleShop}>
+      <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
+        <AppShell defaultOpen userName="budi">
+          <p>page</p>
+        </AppShell>
+      </PermissionsProvider>
+    </ShopProvider>
   );
 }
+
+const group = (name: string) => within(screen.getByRole("group", { name }));
+const mobileTabs = () =>
+  within(screen.getByRole("navigation", { name: "Navigasi mobile" }))
+    .getAllByText(/./)
+    .map((el) => el.textContent);
 
 describe("AppShell", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    pathname = "/example";
+    pathname = "/pesanan";
     document.cookie = "sidebar_state=; max-age=0";
   });
 
-  it("renders the accessible menu, mobile tab and page", () => {
-    renderShell(["example.item:view"]);
+  it("groups the menu by module", () => {
+    renderShell(ALL);
     expect(screen.getByText("page")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("navigation", { name: "Menu" })).getByText("Contoh")
+      within(screen.getByRole("navigation", { name: "Menu" })).getByText("Dashboard")
     ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("navigation", { name: "Navigasi mobile" })).getByText("Contoh")
-    ).toBeInTheDocument();
+    expect(group("Penjualan").getByText("Pesanan")).toBeInTheDocument();
+    expect(group("Katalog & Stok").getByText("Produk")).toBeInTheDocument();
+    expect(group("Katalog & Stok").getByText("Kategori")).toBeInTheDocument();
+    expect(group("Katalog & Stok").getByText("Riwayat stok")).toBeInTheDocument();
+    expect(group("Pelanggan").getByText("Pelanggan")).toBeInTheDocument();
+    expect(group("Pemasaran").getByText("Voucher")).toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Daftar toko")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Menu" }).parentElement).toHaveAttribute(
       "data-pathname",
-      "/example"
+      "/pesanan"
     );
   });
 
-  it("hides entries the user can't open", () => {
-    renderShell([]);
-    expect(screen.queryByText("Contoh")).not.toBeInTheDocument();
+  it("puts the daily pages in the mobile bottom nav", () => {
+    renderShell(ALL);
+    expect(mobileTabs()).toEqual(["Dashboard", "Pesanan", "Produk", "Pelanggan"]);
+  });
+
+  it("hides entries and tabs the user can't open", () => {
+    renderShell(["shop.order:view"]);
+    expect(screen.queryByText("Produk")).not.toBeInTheDocument();
+    expect(screen.queryByText("Daftar toko")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Pengaturan" })).not.toBeInTheDocument();
+    expect(mobileTabs()).toEqual(["Dashboard", "Pesanan"]);
+  });
+
+  it("drops the platform shop list in a single-shop deployment", () => {
+    renderShell(ALL, true);
+    expect(screen.queryByText("Daftar toko")).not.toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
   });
 
   it("logs out", () => {

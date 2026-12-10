@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const getAccessToken = vi.fn();
+vi.mock("@/lib/session", () => ({ getAccessToken: () => getAccessToken() }));
+
+const { proxyDownload } = await import("../api-download");
+
+describe("proxyDownload", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("API_BASE_URL", "http://api.test");
+    getAccessToken.mockResolvedValue("tok");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
+  });
+
+  it("answers 401 without a session token", async () => {
+    getAccessToken.mockResolvedValue(undefined);
+    const res = await proxyDownload("/v1/customers/export", "Gagal");
+    expect(res.status).toBe(401);
+    expect(await res.text()).toBe("Sesi berakhir, muat ulang halaman");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("passes the API's message through on an error", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ message: "Akses ditolak" }), { status: 403 })
+    );
+    const res = await proxyDownload("/v1/customers/export", "Gagal mengekspor");
+    expect(res.status).toBe(403);
+    expect(await res.text()).toBe("Akses ditolak");
+  });
+
+  it("falls back to the given message when the error is not JSON", async () => {
+    fetchMock.mockResolvedValue(new Response("boom", { status: 500 }));
+    const res = await proxyDownload("/x", "Gagal mengekspor");
+    expect(await res.text()).toBe("Gagal mengekspor");
+  });
+
+  it("reports an upstream 401 as an expired session", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 401 }));
+    const res = await proxyDownload("/x", "Gagal");
+    expect(res.status).toBe(401);
+    expect(await res.text()).toBe("Sesi berakhir, muat ulang halaman");
+  });
+
+  it("streams the body with the bearer token and keeps the download headers", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("a,b\n", {
+        status: 200,
+        headers: {
+          "content-type": "text/csv; charset=utf-8",
+          "content-disposition": 'attachment; filename="pelanggan.csv"',
+        },
+      })
+    );
+    const res = await proxyDownload("/v1/customers/export", "Gagal");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://api.test/v1/customers/export",
+      expect.objectContaining({ headers: { authorization: "Bearer tok" }, cache: "no-store" })
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(res.headers.get("content-disposition")).toBe('attachment; filename="pelanggan.csv"');
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(await res.text()).toBe("a,b\n");
+  });
+
+  it("defaults the content type and omits a missing disposition", async () => {
+    fetchMock.mockResolvedValue(new Response(new Uint8Array([120]), { status: 200 }));
+    const res = await proxyDownload("/x", "Gagal");
+    expect(res.headers.get("content-type")).toBe("application/octet-stream");
+    expect(res.headers.get("content-disposition")).toBeNull();
+  });
+});

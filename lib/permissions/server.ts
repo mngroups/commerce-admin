@@ -18,8 +18,10 @@ const getAuthCheck = cache(getAuthCheckAction);
 // failing open when the check is unreachable (the BE still authorizes).
 export const { getPermissions, can, canAccessRoute, resolveLandingRoute } = createPermissionGate({
   routes: ROUTE_PERMISSIONS,
-  // Menu order is the landing order.
-  landingRoutes: MENU_ITEMS.map((item) => item.href),
+  // Menu order is the landing order; a group contributes its pages in order.
+  landingRoutes: MENU_ITEMS.flatMap((entry) =>
+    "children" in entry ? entry.children.map((child) => child.href) : [entry.href]
+  ),
   hasSession,
   fetchPermissions: async () => (await getAuthCheck()).permissions,
 });

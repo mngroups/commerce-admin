@@ -32,12 +32,12 @@ describe("proxy", () => {
   });
 
   it("sends a signed-in user away from /login", () => {
-    proxy(request("/login", { app_refresh_token: "r" }));
+    proxy(request("/login", { mc_refresh_token: "r" }));
     expect(NextResponse.redirect).toHaveBeenCalledWith(new URL("http://localhost/"));
   });
 
   it("passes the pathname on to the layouts", () => {
-    proxy(request("/example", { app_access_token: "a" }));
+    proxy(request("/example", { mc_access_token: "a" }));
     const init = next.mock.calls[0][0] as { request: { headers: Headers } };
     expect(init.request.headers.get("x-pathname")).toBe("/example");
     expect(NextResponse.redirect).not.toHaveBeenCalled();
@@ -53,7 +53,7 @@ describe("proxy", () => {
     "lets %s through both signed in and signed out",
     (path) => {
       proxy(request(path));
-      proxy(request(path, { app_refresh_token: "r" }));
+      proxy(request(path, { mc_refresh_token: "r" }));
       expect(NextResponse.redirect).not.toHaveBeenCalled();
       expect(next).toHaveBeenCalledTimes(2);
     }
@@ -61,7 +61,7 @@ describe("proxy", () => {
 
   describe("content security policy", () => {
     it("keeps forms on this origin in credentials mode", () => {
-      expect(csp(proxy(request("/example", { app_access_token: "a" })))).toBe(
+      expect(csp(proxy(request("/example", { mc_access_token: "a" })))).toBe(
         "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'"
       );
     });

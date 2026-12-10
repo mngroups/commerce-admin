@@ -14,6 +14,23 @@ const server = {
   getActiveOrg: vi.fn(),
 };
 vi.mock("@/lib/permissions/server", () => server);
+const env = { isSingleShop: vi.fn(() => false) };
+vi.mock("@/lib/env", () => env);
+vi.mock("@/features/shop/shop-context", () => ({
+  ShopProvider: ({
+    children,
+    shopId,
+    singleShop,
+  }: {
+    children: React.ReactNode;
+    shopId: string | null;
+    singleShop: boolean;
+  }) => (
+    <div data-testid="shop" data-shop-id={shopId ?? ""} data-single-shop={String(singleShop)}>
+      {children}
+    </div>
+  ),
+}));
 vi.mock("@/features/auth/components/protected-page", () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -45,8 +62,8 @@ const { default: ProtectedLayout } = await import("../layout");
 describe("protected layout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    server.getPermissions.mockResolvedValue(["example.item:view"]);
-    server.resolveLandingRoute.mockResolvedValue("/example");
+    server.getPermissions.mockResolvedValue(["shop.order:view"]);
+    server.resolveLandingRoute.mockResolvedValue("/pesanan");
     server.getActiveOrg.mockResolvedValue({ org: { id: "o1", name: "PT A" }, orgCount: 2 });
   });
 
@@ -58,9 +75,25 @@ describe("protected layout", () => {
     expect(shell).toHaveAttribute("data-org-count", "2");
   });
 
+  it("provides the active shop and the deployment mode", async () => {
+    headersGet.mockReturnValue(null);
+    env.isSingleShop.mockReturnValue(true);
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    const shop = screen.getByTestId("shop");
+    expect(shop).toHaveAttribute("data-shop-id", "o1");
+    expect(shop).toHaveAttribute("data-single-shop", "true");
+  });
+
+  it("provides no shop without an active org", async () => {
+    headersGet.mockReturnValue(null);
+    server.getActiveOrg.mockResolvedValue({ org: null, orgCount: 0 });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "");
+  });
+
   it("renders an allowed page", async () => {
     cookieGet.mockReturnValue({ value: "false" });
-    headersGet.mockReturnValue("/example");
+    headersGet.mockReturnValue("/pesanan");
     server.canAccessRoute.mockResolvedValue(true);
     render(await ProtectedLayout({ children: <p>page</p> }));
     expect(screen.getByText("page")).toBeInTheDocument();
@@ -81,14 +114,14 @@ describe("protected layout", () => {
   });
 
   it("shows the restricted page for a blocked route", async () => {
-    headersGet.mockReturnValue("/example");
+    headersGet.mockReturnValue("/pesanan");
     server.canAccessRoute.mockResolvedValue(false);
     render(await ProtectedLayout({ children: <p>page</p> }));
     expect(screen.getByText("Anda tidak memiliki akses ke halaman ini.")).toBeInTheDocument();
   });
 
   it("offers logout when no menu is reachable at all", async () => {
-    headersGet.mockReturnValue("/example");
+    headersGet.mockReturnValue("/pesanan");
     server.canAccessRoute.mockResolvedValue(false);
     server.resolveLandingRoute.mockResolvedValue(null);
     render(await ProtectedLayout({ children: <p>page</p> }));

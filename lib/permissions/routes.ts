@@ -2,10 +2,17 @@ import type { RoutePermissions } from "@mono/auth";
 
 /**
  * Route → permissions required to reach it (OR: any one grants access).
- * Routes absent from this map are open to every authenticated user.
+ * Routes absent from this map (e.g. /dashboard) are open to every authenticated user.
  * Single source for the server-side route gate, menu visibility and the
- * post-login landing route. Reference leaf permissions here.
+ * post-login landing route. The strings are commerce-api's (`src/permissions.ts`).
  */
 export const ROUTE_PERMISSIONS: RoutePermissions = {
-  "/example": ["example.item:view"],
+  "/pesanan": ["shop.order:view"],
+  "/produk": ["shop.product:manage"],
+  "/kategori": ["shop.product:manage"],
+  "/stok": ["shop.product:manage"],
+  "/pelanggan": ["shop.customer:view"],
+  "/voucher": ["shop.voucher:manage"],
+  "/pengaturan": ["shop.settings:manage"],
+  "/platform/toko": ["platform.shop:manage"],
 };
