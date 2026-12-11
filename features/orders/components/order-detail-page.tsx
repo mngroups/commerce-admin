@@ -30,7 +30,11 @@ const LEDGER_LABEL: Record<LedgerType, string> = {
   channel_payout: "Pencairan channel",
 };
 
-const PAYMENT_LABEL: Record<string, string> = { manual_transfer: "Transfer manual" };
+const PAYMENT_LABEL: Record<string, string> = {
+  manual_transfer: "Transfer manual",
+  xendit: "Xendit",
+  marketplace: "Marketplace",
+};
 
 function Section({
   id,

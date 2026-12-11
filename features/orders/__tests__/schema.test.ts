@@ -46,6 +46,21 @@ describe("availableActions", () => {
   });
 });
 
+describe("availableActions for a Xendit order", () => {
+  const xendit = (status: (typeof ORDER)["status"]) =>
+    availableActions({ ...ORDER, status, payment: { ...ORDER.payment, method: "xendit" } });
+
+  it("pending order offers check and cancel, not confirm", () => {
+    expect(xendit("pending_payment")).toEqual(["check", "cancel"]);
+    expect(xendit("expired")).toEqual(["check"]);
+    expect(xendit("paid")).toEqual(["ship", "cancel"]);
+  });
+
+  it("manual pending order still offers confirm", () => {
+    expect(availableActions(ORDER)).toEqual(["confirm", "cancel"]);
+  });
+});
+
 describe("formatAddress", () => {
   it("lists the known parts in order and skips missing ones", () => {
     expect(formatAddress(ORDER.address)).toEqual([

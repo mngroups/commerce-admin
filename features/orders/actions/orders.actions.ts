@@ -37,6 +37,11 @@ export async function confirmPaymentAction(id: string) {
   return post(id, "confirm-payment");
 }
 
+/** Asks the gateway (Xendit) whether the order was paid; a paid order is confirmed. */
+export async function checkPaymentAction(id: string) {
+  return post(id, "payment/check");
+}
+
 export async function shipOrderAction(id: string, body: ShipBody) {
   return post(id, "ship", body);
 }

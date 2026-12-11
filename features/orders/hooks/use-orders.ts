@@ -9,6 +9,7 @@ import { toast } from "@/lib/toast";
 
 import {
   cancelOrderAction,
+  checkPaymentAction,
   completeOrderAction,
   confirmPaymentAction,
   getOrderAction,
@@ -38,7 +39,7 @@ export function useOrder(id: string) {
 }
 
 export type OrderActionVars =
-  | { id: string; kind: "confirm" | "complete" }
+  | { id: string; kind: "confirm" | "check" | "complete" }
   | { id: string; kind: "ship"; body: ShipBody }
   | { id: string; kind: "cancel"; body: CancelBody };
 
@@ -46,6 +47,8 @@ async function runOrderAction(vars: OrderActionVars) {
   switch (vars.kind) {
     case "confirm":
       return unwrapServerAction(await confirmPaymentAction(vars.id));
+    case "check":
+      return unwrapServerAction(await checkPaymentAction(vars.id));
     case "complete":
       return unwrapServerAction(await completeOrderAction(vars.id));
     case "ship":

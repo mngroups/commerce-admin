@@ -83,7 +83,7 @@ export type OrderListParams = {
 export type ShipBody = { courier?: string; tracking_number: string };
 export type CancelBody = { reason: string; refunded: boolean };
 
-export type OrderActionKind = "confirm" | "ship" | "complete" | "cancel";
+export type OrderActionKind = "confirm" | "check" | "ship" | "complete" | "cancel";
 
 const DIRECT_CHANNELS = new Set<string>(["own_store", "mall"]);
 
@@ -92,13 +92,17 @@ const DIRECT_CHANNELS = new Set<string>(["own_store", "mall"]);
  * A marketplace order is paid and finished on the marketplace; the seller only ships it.
  * The API still decides, so a refusal is shown as-is.
  */
-export function availableActions(order: Pick<Order, "status" | "channel">): OrderActionKind[] {
+export function availableActions(
+  order: Pick<Order, "status" | "channel" | "payment">
+): OrderActionKind[] {
   const direct = DIRECT_CHANNELS.has(order.channel.type);
+  // A gateway order is confirmed by the gateway; the seller can only ask it again.
+  const pay: OrderActionKind = order.payment.method === "manual_transfer" ? "confirm" : "check";
   switch (order.status) {
     case "pending_payment":
-      return direct ? ["confirm", "cancel"] : [];
+      return direct ? [pay, "cancel"] : [];
     case "expired":
-      return direct ? ["confirm"] : [];
+      return direct ? [pay] : [];
     case "paid":
     case "processing":
       return direct ? ["ship", "cancel"] : ["ship"];

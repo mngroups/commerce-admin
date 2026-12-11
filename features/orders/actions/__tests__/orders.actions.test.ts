@@ -37,6 +37,7 @@ describe("order actions", () => {
       { courier: "JNE", tracking_number: "JP123" },
     ],
     ["complete", () => actions.completeOrderAction("o1"), "/v1/orders/o1/complete", undefined],
+    ["check", () => actions.checkPaymentAction("o1"), "/v1/orders/o1/payment/check", undefined],
     [
       "cancel",
       () => actions.cancelOrderAction("o1", { reason: "Stok habis", refunded: true }),

@@ -15,6 +15,7 @@ const actions = {
   shipOrderAction: vi.fn(),
   completeOrderAction: vi.fn(),
   cancelOrderAction: vi.fn(),
+  checkPaymentAction: vi.fn(),
 };
 vi.mock("../../actions/orders.actions", () => actions);
 let mobile = false;
@@ -80,6 +81,34 @@ describe("OrderDetailPage", () => {
     await waitFor(() => expect(actions.confirmPaymentAction).toHaveBeenCalledWith("o1"));
     expect(await screen.findByText("Pembayaran dikonfirmasi")).toBeInTheDocument();
     await waitFor(() => expect(actions.getOrderAction).toHaveBeenCalledTimes(2));
+  });
+
+  it("check marks a Xendit order paid", async () => {
+    const xendit = { ...ORDER, payment: { ...ORDER.payment, method: "xendit" } };
+    actions.getOrderAction.mockResolvedValue(xendit);
+    actions.checkPaymentAction.mockResolvedValue(ok({ ...xendit, status: "paid" }));
+    renderShop(<OrderDetailPage id="o1" />);
+    expect(await screen.findByText("Xendit")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Konfirmasi pembayaran" })).not.toBeInTheDocument();
+    await user().click(screen.getByRole("button", { name: "Periksa pembayaran" }));
+    await waitFor(() => expect(actions.checkPaymentAction).toHaveBeenCalledWith("o1"));
+    expect(await screen.findByText("Pembayaran diterima")).toBeInTheDocument();
+    await waitFor(() => expect(actions.getOrderAction).toHaveBeenCalledTimes(2));
+  });
+
+  it("check with no payment toasts Belum ada pembayaran masuk", async () => {
+    const xendit = { ...ORDER, payment: { ...ORDER.payment, method: "xendit" } };
+    actions.getOrderAction.mockResolvedValue(xendit);
+    actions.checkPaymentAction.mockResolvedValue(ok(xendit));
+    renderShop(<OrderDetailPage id="o1" />);
+    await user().click(await screen.findByRole("button", { name: "Periksa pembayaran" }));
+    expect(await screen.findByText("Belum ada pembayaran masuk")).toBeInTheDocument();
+  });
+
+  it("detail shows the payment method label", async () => {
+    renderShop(<OrderDetailPage id="o1" />);
+    const pay = await screen.findByRole("region", { name: "Pembayaran & pengiriman" });
+    expect(within(pay).getByText("Transfer manual")).toBeInTheDocument();
   });
 
   it("shows the API's refusal as-is and reloads the order", async () => {

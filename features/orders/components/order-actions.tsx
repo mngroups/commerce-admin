@@ -30,6 +30,25 @@ function OrderActionButtons({ order }: { order: Order }) {
           Konfirmasi pembayaran
         </Button>
       )}
+      {kinds.includes("check") && (
+        <Button
+          className="min-h-10"
+          disabled={busy}
+          onClick={() =>
+            action.mutate(
+              { id: order.id, kind: "check" },
+              {
+                onSuccess: (next) =>
+                  next.status === order.status
+                    ? toast.info("Belum ada pembayaran masuk")
+                    : toast.success("Pembayaran diterima"),
+              }
+            )
+          }
+        >
+          Periksa pembayaran
+        </Button>
+      )}
       {kinds.includes("ship") && (
         <Button className="min-h-10" disabled={busy} onClick={() => setDialog("ship")}>
           Kirim pesanan
