@@ -4,6 +4,7 @@ import { PageHeader, Skeleton } from "@mono/ui";
 import Link from "next/link";
 
 import { ListError } from "@/components/list-states";
+import { PoweredBy } from "@/features/brand/components/brand";
 
 import { useShopSettings } from "../hooks/use-shop-settings";
 import { BankSection } from "./bank-section";
@@ -13,7 +14,10 @@ import { ProfileSection } from "./profile-section";
 import { StaffSection } from "./staff-section";
 import { StorefrontSection } from "./storefront-section";
 
-/** Shop settings: each section saves on its own. `portalUrl` comes from the server page. */
+/**
+ * Shop settings: each section saves on its own, then the Monexa credit (as on the login
+ * card). `portalUrl` comes from the server page.
+ */
 export function SettingsPage({ portalUrl }: { portalUrl: string | null }) {
   const { data: settings, isLoading, isError, refetch } = useShopSettings();
 
@@ -49,6 +53,7 @@ export function SettingsPage({ portalUrl }: { portalUrl: string | null }) {
         linkComponent={Link}
       />
       {body}
+      <PoweredBy className="pt-2 pb-4" />
     </div>
   );
 }

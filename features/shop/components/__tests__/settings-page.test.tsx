@@ -33,6 +33,14 @@ describe("SettingsPage", () => {
     );
   });
 
+  it("ends with the powered-by-Monexa credit, below every section", async () => {
+    renderShop(<SettingsPage portalUrl="https://auth.monexa.id" />);
+    const staff = await section("Staf");
+    const credit = screen.getByText("powered by").parentElement as HTMLElement;
+    expect(credit).toHaveTextContent(/powered by\s*Monexa\s*·\s*v/);
+    expect(staff.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("saves only the changed profile field", async () => {
     renderShop(<SettingsPage portalUrl="https://auth.monexa.id" />);
     const profile = await section("Profil toko");
