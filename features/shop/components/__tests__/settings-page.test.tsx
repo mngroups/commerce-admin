@@ -12,6 +12,11 @@ const actions = {
   listChannelsAction: vi.fn(),
 };
 vi.mock("../../actions/shop.actions", () => actions);
+vi.mock("../../actions/payment-account.actions", () => ({
+  getPaymentAccountAction: vi.fn().mockResolvedValue({ available: true, account: null }),
+  connectPaymentAccountAction: vi.fn(),
+  disconnectPaymentAccountAction: vi.fn(),
+}));
 
 const { SettingsPage } = await import("../settings-page");
 
@@ -166,5 +171,10 @@ describe("SettingsPage", () => {
     renderShop(<SettingsPage portalUrl={null} />);
     await userEvent.click(await screen.findByRole("button", { name: "Coba lagi" }));
     expect(await section("Profil toko")).toBeInTheDocument();
+  });
+
+  it("shows the online payment card", async () => {
+    renderShop(<SettingsPage portalUrl={null} />);
+    expect(await section("Pembayaran online")).toBeInTheDocument();
   });
 });

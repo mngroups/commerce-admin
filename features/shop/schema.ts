@@ -94,3 +94,26 @@ export const storefrontFormSchema = z.object({
     .transform((u) => (u === "" ? null : u)),
   secret: z.string().max(200, "Maksimal 200 karakter"),
 });
+
+/** `GET /v1/shop/payment-account`: the shop's own Xendit account, or null. Secrets never come back. */
+export const paymentAccountSchema = z
+  .object({
+    provider: z.literal("xendit"),
+    status: z.literal("active"),
+    connected_at: z.string(),
+    last_webhook_at: z.string().nullable(),
+    webhook_url: z.string(),
+  })
+  .nullable();
+export type PaymentAccount = NonNullable<z.infer<typeof paymentAccountSchema>>;
+
+/** Online payment is off (no `PAYMENT_CREDENTIALS_KEY` on the API) or the account, if any. */
+export type PaymentAccountState =
+  | { available: false }
+  | { available: true; account: PaymentAccount | null };
+
+export const paymentAccountFormSchema = z.object({
+  secret_key: z.string().trim().min(1, "Wajib diisi").max(200),
+  callback_token: z.string().trim().min(1, "Wajib diisi").max(200),
+});
+export type PaymentAccountForm = z.infer<typeof paymentAccountFormSchema>;

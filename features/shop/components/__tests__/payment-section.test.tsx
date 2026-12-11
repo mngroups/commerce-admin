@@ -1,0 +1,162 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PAYMENT_ACCOUNT } from "@/test-utils/fixtures/shop";
+import { waitForModalClosed } from "@/test-utils/modal";
+import { fail, ok } from "@/test-utils/query";
+import { OWNER, renderShop } from "@/test-utils/render-shop";
+
+const actions = {
+  getPaymentAccountAction: vi.fn(),
+  connectPaymentAccountAction: vi.fn(),
+  disconnectPaymentAccountAction: vi.fn(),
+};
+vi.mock("../../actions/payment-account.actions", () => actions);
+
+const { PaymentSection } = await import("../payment-section");
+
+/** The card once its data has loaded (the skeleton is gone). */
+async function card() {
+  const region = await screen.findByRole("region", { name: "Pembayaran online" });
+  await waitFor(() =>
+    expect(within(region).queryByTestId("payment-skeleton")).not.toBeInTheDocument()
+  );
+  return region;
+}
+
+describe("PaymentSection", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    actions.getPaymentAccountAction.mockResolvedValue({ available: true, account: null });
+    actions.connectPaymentAccountAction.mockResolvedValue(ok(PAYMENT_ACCOUNT));
+    actions.disconnectPaymentAccountAction.mockResolvedValue(ok(null));
+  });
+
+  it("shows the connect form when no account is connected", async () => {
+    renderShop(<PaymentSection />);
+    const region = await card();
+    expect(within(region).getByText(/QRIS, virtual account, atau e-wallet/)).toBeInTheDocument();
+    expect(within(region).getByLabelText("Secret API Key")).toHaveAttribute("type", "password");
+    expect(within(region).getByLabelText("Callback Verification Token")).toHaveAttribute(
+      "type",
+      "password"
+    );
+  });
+
+  it("validates both fields", async () => {
+    renderShop(<PaymentSection />);
+    const region = await card();
+    const connect = within(region).getByRole("button", { name: "Hubungkan Xendit" });
+    expect(connect).toBeDisabled();
+    await userEvent.type(within(region).getByLabelText("Secret API Key"), "x");
+    await userEvent.clear(within(region).getByLabelText("Secret API Key"));
+    expect(await within(region).findByText("Wajib diisi")).toBeInTheDocument();
+  });
+
+  it("connects and shows the webhook url", async () => {
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await userEvent.type(within(region).getByLabelText("Secret API Key"), "xnd_dev_1");
+    await userEvent.type(within(region).getByLabelText("Callback Verification Token"), "cb-1");
+    await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Xendit" }));
+    await waitFor(() =>
+      expect(actions.connectPaymentAccountAction).toHaveBeenCalledWith({
+        secret_key: "xnd_dev_1",
+        callback_token: "cb-1",
+      })
+    );
+    expect(await screen.findByText("Xendit terhubung")).toBeInTheDocument();
+    expect(await within(region).findByText(PAYMENT_ACCOUNT.webhook_url)).toBeInTheDocument();
+    expect(within(region).queryByLabelText("Secret API Key")).not.toBeInTheDocument();
+  });
+
+  it("shows the API's 422 message", async () => {
+    actions.connectPaymentAccountAction.mockResolvedValue(fail("Kunci API Xendit tidak valid"));
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await userEvent.type(within(region).getByLabelText("Secret API Key"), "xnd_bad");
+    await userEvent.type(within(region).getByLabelText("Callback Verification Token"), "cb");
+    await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Xendit" }));
+    expect(await screen.findByText("Kunci API Xendit tidak valid")).toBeInTheDocument();
+  });
+
+  it("shows the connected state and copies the webhook url", async () => {
+    actions.getPaymentAccountAction.mockResolvedValue({
+      available: true,
+      account: PAYMENT_ACCOUNT,
+    });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderShop(<PaymentSection />);
+    const region = await card();
+    expect(within(region).getByText(/Terhubung sejak 11 Des 2026/)).toBeInTheDocument();
+    expect(
+      within(region).getByText(/Webhook terakhir diterima: 11 Des 2026, 11.30/)
+    ).toBeInTheDocument();
+    expect(within(region).getByText(/Invoices paid/)).toBeInTheDocument();
+    await userEvent.click(within(region).getByRole("button", { name: "Salin URL" }));
+    expect(writeText).toHaveBeenCalledWith(PAYMENT_ACCOUNT.webhook_url);
+    expect(await screen.findByText("URL disalin")).toBeInTheDocument();
+  });
+
+  it("warns when no webhook has arrived", async () => {
+    actions.getPaymentAccountAction.mockResolvedValue({
+      available: true,
+      account: { ...PAYMENT_ACCOUNT, last_webhook_at: null },
+    });
+    renderShop(<PaymentSection />);
+    const region = await card();
+    expect(within(region).getByText("Belum ada webhook masuk")).toBeInTheDocument();
+  });
+
+  it("replaces the keys with Ganti kunci", async () => {
+    actions.getPaymentAccountAction.mockResolvedValue({
+      available: true,
+      account: PAYMENT_ACCOUNT,
+    });
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await userEvent.click(within(region).getByRole("button", { name: "Ganti kunci" }));
+    expect(within(region).getByLabelText("Secret API Key")).toBeInTheDocument();
+    await userEvent.click(within(region).getByRole("button", { name: "Batal" }));
+    expect(within(region).queryByLabelText("Secret API Key")).not.toBeInTheDocument();
+  });
+
+  it("disconnects after confirming", async () => {
+    actions.getPaymentAccountAction.mockResolvedValue({
+      available: true,
+      account: PAYMENT_ACCOUNT,
+    });
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await userEvent.click(within(region).getByRole("button", { name: "Putuskan" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(
+        "Kunci disimpan sampai pesanan yang menunggu pembayaran selesai, lalu dihapus."
+      )
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Putuskan" }));
+    await waitFor(() => expect(actions.disconnectPaymentAccountAction).toHaveBeenCalled());
+    await waitForModalClosed();
+    expect(await screen.findByText("Xendit diputuskan")).toBeInTheDocument();
+    expect(await within(region).findByLabelText("Secret API Key")).toBeInTheDocument();
+  });
+
+  it("shows the unavailable state on 503", async () => {
+    actions.getPaymentAccountAction.mockResolvedValue({ available: false });
+    renderShop(<PaymentSection />);
+    const region = await card();
+    expect(within(region).getByText("Pembayaran online belum tersedia")).toBeInTheDocument();
+    expect(within(region).queryByLabelText("Secret API Key")).not.toBeInTheDocument();
+  });
+
+  it("hides the card without shop.settings:manage", async () => {
+    renderShop(<PaymentSection />, {
+      permissions: OWNER.filter((p) => p !== "shop.settings:manage"),
+    });
+    await waitFor(() => expect(actions.getPaymentAccountAction).not.toHaveBeenCalled());
+    expect(screen.queryByRole("region", { name: "Pembayaran online" })).not.toBeInTheDocument();
+  });
+});

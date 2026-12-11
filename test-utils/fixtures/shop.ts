@@ -14,3 +14,11 @@ export const SETTINGS: ShopSettings = {
   platform_fee_bps: 0,
   created_at: "2026-12-01T00:00:00Z",
 };
+
+export const PAYMENT_ACCOUNT = {
+  provider: "xendit" as const,
+  status: "active" as const,
+  connected_at: "2026-12-11T02:00:00.000Z",
+  last_webhook_at: "2026-12-11T03:30:00.000Z",
+  webhook_url: "https://api.toko.test/store/v1/payments/webhook/xendit/acc-1",
+};

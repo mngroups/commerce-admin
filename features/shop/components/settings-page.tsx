@@ -8,6 +8,7 @@ import { ListError } from "@/components/list-states";
 import { useShopSettings } from "../hooks/use-shop-settings";
 import { BankSection } from "./bank-section";
 import { OrderSection } from "./order-section";
+import { PaymentSection } from "./payment-section";
 import { ProfileSection } from "./profile-section";
 import { StaffSection } from "./staff-section";
 import { StorefrontSection } from "./storefront-section";
@@ -32,6 +33,7 @@ export function SettingsPage({ portalUrl }: { portalUrl: string | null }) {
       <div className="min-w-0 space-y-6">
         <ProfileSection settings={settings} />
         <BankSection settings={settings} />
+        <PaymentSection />
         <OrderSection settings={settings} />
         <StorefrontSection settings={settings} />
         <StaffSection portalUrl={portalUrl} />
