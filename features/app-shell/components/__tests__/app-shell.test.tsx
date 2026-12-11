@@ -96,6 +96,7 @@ describe("AppShell", () => {
     expect(group("Penjualan").getByText("Pesanan")).toBeInTheDocument();
     expect(group("Katalog & Stok").getByText("Produk")).toBeInTheDocument();
     expect(group("Katalog & Stok").getByText("Kategori")).toBeInTheDocument();
+    expect(group("Katalog & Stok").getByText("Stok")).toBeInTheDocument();
     expect(group("Katalog & Stok").getByText("Riwayat stok")).toBeInTheDocument();
     expect(group("Pelanggan").getByText("Pelanggan")).toBeInTheDocument();
     expect(group("Pemasaran").getByText("Voucher")).toBeInTheDocument();

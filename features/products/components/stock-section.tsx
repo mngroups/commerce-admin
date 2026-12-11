@@ -6,13 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatCount } from "@/lib/format";
 import type { Product, Variant } from "../schema";
+import { variantLabel } from "../variant-label";
 import { StockAdjustModal } from "./stock-adjust-modal";
-
-/** "Ukuran: M · Warna: Hitam", or "Standar" for a product without options. */
-export function variantLabel(variant: Variant): string {
-  const parts = Object.entries(variant.options).map(([name, value]) => `${name}: ${value}`);
-  return parts.length > 0 ? parts.join(" · ") : "Standar";
-}
 
 /** Each variant's stock with "Atur stok" and a link to its movement history. */
 export function StockSection({ product }: { product: Product }) {

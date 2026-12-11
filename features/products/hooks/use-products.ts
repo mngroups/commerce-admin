@@ -106,4 +106,4 @@ export const useDeleteMedia = () =>
   );
 
 export const useAdjustStock = () =>
-  useCatalogMutation((body: AdjustStockBody) => adjustStockAction(body), ["movements"]);
+  useCatalogMutation((body: AdjustStockBody) => adjustStockAction(body), ["movements", "stock"]);

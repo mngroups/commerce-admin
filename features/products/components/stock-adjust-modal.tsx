@@ -47,11 +47,14 @@ type Values = z.infer<typeof stockAdjustSchema>;
 const EMPTY: Values = { type: "receive", qty: "", note: "" };
 
 /** "Atur stok" for one variant: goods in, a return, or a correction (signed, with a reason). */
+/** What the modal needs of a variant: the Stok page passes a stock row, the form a variant. */
+export type AdjustTarget = Pick<Variant, "id" | "sku" | "on_hand">;
+
 export function StockAdjustModal({
   variant,
   onClose,
 }: {
-  variant: Variant | null;
+  variant: AdjustTarget | null;
   onClose: () => void;
 }) {
   const adjust = useAdjustStock();

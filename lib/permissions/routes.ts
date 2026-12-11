@@ -11,6 +11,7 @@ export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/produk": ["shop.product:manage"],
   "/kategori": ["shop.product:manage"],
   "/stok": ["shop.product:manage"],
+  "/riwayat-stok": ["shop.product:manage"],
   "/pelanggan": ["shop.customer:view"],
   "/voucher": ["shop.voucher:manage"],
   "/pengaturan": ["shop.settings:manage"],

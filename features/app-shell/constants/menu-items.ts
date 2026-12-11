@@ -34,8 +34,9 @@ export const MENU_ITEMS: AppShellEntry[] = [
     icon: Boxes,
     children: [
       { label: "Produk", href: "/produk" },
+      { label: "Stok", href: "/stok" },
       { label: "Kategori", href: "/kategori" },
-      { label: "Riwayat stok", href: "/stok" },
+      { label: "Riwayat stok", href: "/riwayat-stok" },
     ],
   },
   {

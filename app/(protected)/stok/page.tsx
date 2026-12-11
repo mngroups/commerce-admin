@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { StockHistoryPage } from "@/features/stock/components/stock-history-page";
+import { StockPage } from "@/features/stock/components/stock-page";
 
-export const metadata: Metadata = { title: "Riwayat stok" };
+export const metadata: Metadata = { title: "Stok" };
 
 export default function Page() {
-  return <StockHistoryPage />;
+  return <StockPage />;
 }
