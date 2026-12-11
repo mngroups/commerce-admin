@@ -1,3 +1,4 @@
+import { refreshInProxy } from "@mono/auth/proxy";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -9,12 +10,53 @@ function withCsp<T extends { headers: Headers }>(response: T): T {
   return response;
 }
 
+/** Paths that must never spend a refresh token: the SSO hand-off and logout. */
+const NO_REFRESH = ["/auth/", "/logout"];
+
+type CookieCarrier = {
+  cookies: { getAll(): { name: string; value: string }[]; set(...args: never[]): unknown };
+};
+const copyCookies = (from: CookieCarrier, to: CookieCarrier) => {
+  for (const cookie of from.cookies.getAll()) (to.cookies.set as (c: unknown) => void)(cookie);
+};
+
 /**
- * Cheap cookie-based routing only (Next 16 proxy, ex-middleware). Auth itself is
- * enforced by ProtectedPage, and the BE re-checks every request.
+ * Cookie-based routing (Next 16 proxy, ex-middleware) plus the session refresh.
+ *
+ * The refresh lives here because proxy is the only server layer that can write cookies
+ * before a Server Component renders. Without it, an expired access token made every
+ * render's `/v1/auth/check` answer 401 with no refresh, so the shop context had no
+ * active shop and the page crashed instead of renewing the session.
+ * Auth itself is still enforced by ProtectedPage, and the BE re-checks every request.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Refresh first, so the redirects below and the render see the new tokens.
+  const refreshed = NextResponse.next();
+  let expired = false;
+  if (!NO_REFRESH.some((prefix) => pathname.startsWith(prefix))) {
+    const { status } = await refreshInProxy({
+      request,
+      response: refreshed,
+      cookieNames: {
+        accessToken: COOKIES.accessToken,
+        refreshToken: COOKIES.refreshToken,
+        extra: [COOKIES.username],
+      },
+      apiBaseUrl: process.env.API_BASE_URL,
+    });
+    expired = status === "expired";
+  }
+
+  if (expired && !pathname.startsWith("/login")) {
+    const url = new URL("/login", request.url);
+    if (pathname !== "/") url.searchParams.set("next", pathname);
+    const redirect = NextResponse.redirect(url);
+    copyCookies(refreshed, redirect);
+    return withCsp(redirect);
+  }
+
   const isAuth =
     Boolean(request.cookies.get(COOKIES.accessToken)?.value) ||
     Boolean(request.cookies.get(COOKIES.refreshToken)?.value);
@@ -30,9 +72,12 @@ export function proxy(request: NextRequest) {
   }
 
   // Layouts can't read the pathname; the protected layout needs it for the route gate.
+  // Built after the refresh: `request.cookies.set` updated the Cookie header we forward.
   const headers = new Headers(request.headers);
   headers.set("x-pathname", pathname);
-  return withCsp(NextResponse.next({ request: { headers } }));
+  const response = NextResponse.next({ request: { headers } });
+  copyCookies(refreshed, response);
+  return withCsp(response);
 }
 
 export const config = {

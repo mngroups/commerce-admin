@@ -1,11 +1,25 @@
 import { NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const next = vi.fn((init: unknown) => ({ kind: "next", init, headers: new Headers() }));
+type Jar = { name: string; value: string }[];
+const jar = (cookies: Jar = []) => ({
+  getAll: () => cookies,
+  set: (c: { name: string; value: string }) => cookies.push(c),
+});
+
+const next = vi.fn((init?: unknown) => ({
+  kind: "next",
+  init,
+  headers: new Headers(),
+  cookies: jar(),
+}));
 Object.assign(NextResponse, { next });
 vi.mocked(NextResponse.redirect).mockImplementation(
-  () => ({ kind: "redirect", headers: new Headers() }) as never
+  (url) => ({ kind: "redirect", url, headers: new Headers(), cookies: jar() }) as never
 );
+
+const refreshInProxy = vi.fn();
+vi.mock("@mono/auth/proxy", () => ({ refreshInProxy }));
 
 const { proxy } = await import("../proxy");
 
@@ -24,60 +38,123 @@ describe("proxy", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
+    refreshInProxy.mockResolvedValue({ status: "fresh" });
   });
 
-  it("sends a signed-out visitor from / to /login", () => {
-    proxy(request("/"));
+  it("sends a signed-out visitor from / to /login", async () => {
+    await proxy(request("/"));
     expect(NextResponse.redirect).toHaveBeenCalledWith(new URL("http://localhost/login"));
   });
 
-  it("sends a signed-in user away from /login", () => {
-    proxy(request("/login", { mc_refresh_token: "r" }));
+  it("sends a signed-in user away from /login", async () => {
+    await proxy(request("/login", { mc_refresh_token: "r" }));
     expect(NextResponse.redirect).toHaveBeenCalledWith(new URL("http://localhost/"));
   });
 
-  it("passes the pathname on to the layouts", () => {
-    proxy(request("/example", { mc_access_token: "a" }));
-    const init = next.mock.calls[0][0] as { request: { headers: Headers } };
+  it("passes the pathname on to the layouts", async () => {
+    await proxy(request("/example", { mc_access_token: "a" }));
+    const init = next.mock.calls.at(-1)?.[0] as { request: { headers: Headers } };
     expect(init.request.headers.get("x-pathname")).toBe("/example");
     expect(NextResponse.redirect).not.toHaveBeenCalled();
   });
 
-  it("lets a signed-out visitor reach /login", () => {
-    proxy(request("/login"));
+  it("lets a signed-out visitor reach /login", async () => {
+    await proxy(request("/login"));
     expect(NextResponse.redirect).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalled();
   });
 
   it.each(["/auth/start", "/auth/callback"])(
-    "lets %s through both signed in and signed out",
-    (path) => {
-      proxy(request(path));
-      proxy(request(path, { mc_refresh_token: "r" }));
+    "lets %s through both signed in and signed out, without refreshing",
+    async (path) => {
+      const out = await proxy(request(path));
+      const signedIn = await proxy(request(path, { mc_refresh_token: "r" }));
       expect(NextResponse.redirect).not.toHaveBeenCalled();
-      expect(next).toHaveBeenCalledTimes(2);
+      expect(refreshInProxy).not.toHaveBeenCalled();
+      expect(csp(out)).toContain("form-action 'self'");
+      expect(csp(signedIn)).toContain("form-action 'self'");
     }
   );
 
+  describe("session refresh", () => {
+    it("refreshes before rendering and forwards the new cookies", async () => {
+      refreshInProxy.mockImplementation(async ({ response }) => {
+        response.cookies.set({ name: "mc_access_token", value: "new" });
+        return { status: "refreshed" };
+      });
+      const res = (await proxy(request("/dashboard", { mc_refresh_token: "r" }))) as {
+        cookies: { getAll(): Jar };
+      };
+      expect(refreshInProxy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cookieNames: {
+            accessToken: "mc_access_token",
+            refreshToken: "mc_refresh_token",
+            extra: ["mc_username"],
+          },
+        })
+      );
+      expect(res.cookies.getAll()).toContainEqual({ name: "mc_access_token", value: "new" });
+      expect(NextResponse.redirect).not.toHaveBeenCalled();
+    });
+
+    it("sends an expired session to /login with next, carrying the cleared cookies", async () => {
+      refreshInProxy.mockImplementation(async ({ response }) => {
+        response.cookies.set({ name: "mc_refresh_token", value: "" });
+        return { status: "expired" };
+      });
+      const res = (await proxy(request("/produk/p1", { mc_refresh_token: "r" }))) as unknown as {
+        url: URL;
+        cookies: { getAll(): Jar };
+      };
+      expect(res.url.toString()).toBe("http://localhost/login?next=%2Fproduk%2Fp1");
+      expect(res.cookies.getAll()).toContainEqual({ name: "mc_refresh_token", value: "" });
+    });
+
+    it("does not add next for / and lets /login render when expired", async () => {
+      refreshInProxy.mockResolvedValue({ status: "expired" });
+      const home = (await proxy(request("/", { mc_refresh_token: "r" }))) as unknown as {
+        url: URL;
+      };
+      expect(home.url.toString()).toBe("http://localhost/login");
+      vi.mocked(NextResponse.redirect).mockClear();
+      await proxy(request("/login"));
+      expect(NextResponse.redirect).not.toHaveBeenCalled();
+    });
+
+    it("keeps the session on a transient refresh error", async () => {
+      refreshInProxy.mockResolvedValue({ status: "error" });
+      await proxy(request("/dashboard", { mc_refresh_token: "r" }));
+      expect(NextResponse.redirect).not.toHaveBeenCalled();
+    });
+
+    it.each(["/logout", "/auth/start", "/auth/callback"])("never refreshes on %s", async (path) => {
+      await proxy(request(path, { mc_refresh_token: "r" }));
+      expect(refreshInProxy).not.toHaveBeenCalled();
+    });
+  });
+
   describe("content security policy", () => {
-    it("keeps forms on this origin in credentials mode", () => {
-      expect(csp(proxy(request("/example", { mc_access_token: "a" })))).toBe(
+    it("keeps forms on this origin in credentials mode", async () => {
+      expect(csp(await proxy(request("/example", { mc_access_token: "a" })))).toBe(
         "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'"
       );
     });
 
-    it("lets sso form redirects reach the auth portal (logout → /login → /auth/start → portal)", () => {
+    it("lets sso form redirects reach the auth portal (logout → /login → /auth/start → portal)", async () => {
       vi.stubEnv("AUTH_MODE", "sso");
       vi.stubEnv("AUTH_PORTAL_URL", "http://localhost:9000/");
-      expect(csp(proxy(request("/logout")))).toContain("form-action 'self' http://localhost:9000;");
+      expect(csp(await proxy(request("/logout")))).toContain(
+        "form-action 'self' http://localhost:9000;"
+      );
       // Redirects carry it too.
-      expect(csp(proxy(request("/")))).toContain("form-action 'self' http://localhost:9000;");
+      expect(csp(await proxy(request("/")))).toContain("form-action 'self' http://localhost:9000;");
     });
 
-    it("ignores a portal URL that isn't a valid URL", () => {
+    it("ignores a portal URL that isn't a valid URL", async () => {
       vi.stubEnv("AUTH_MODE", "sso");
       vi.stubEnv("AUTH_PORTAL_URL", "not a url");
-      expect(csp(proxy(request("/logout")))).toContain("form-action 'self';");
+      expect(csp(await proxy(request("/logout")))).toContain("form-action 'self';");
     });
   });
 });
