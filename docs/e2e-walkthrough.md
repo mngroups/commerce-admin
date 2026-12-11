@@ -71,3 +71,43 @@ None was found. The only controls outside the viewport were Radix Switch's hidde
 
 - **Fixed.** Pembukuan showed a discount as "Rp -24.500", while Ringkasan showed "−Rp 24.500". `formatRupiah` now puts the minus sign before "Rp".
 - **Environment, not app.** Photo upload failed until the bucket's CORS allowed `POST`, which the presigned upload uses.
+
+## Payment gateway (Xendit)
+
+Run on 2026-12-11 against a local fake Xendit, not the real sandbox. Extra setup on top of [Start the stack](#start-the-stack):
+
+- In `commerce-api`, run `pnpm dev:fake-xendit`. It listens on port 9020. Every key works except `xnd_bad`.
+- Start the API with these variables:
+  - `PAYMENT_CREDENTIALS_KEY`: 32 random bytes, base64. Generate it with `openssl rand -base64 32`.
+  - `XENDIT_BASE_URL=http://localhost:9020`
+  - `PUBLIC_API_URL=http://localhost:8090`
+- After connecting, point the fake at the webhook URL shown on the card:
+
+  ```sh
+  curl -X POST localhost:9020/_fake/config \
+    -H 'content-type: application/json' \
+    -d '{"webhook_url":"<URL webhook>","callback_token":"cb-e2e"}'
+  ```
+
+The store checkouts go through the Store API (`/store/v1`): cart, add item, `shipping/quote`, then checkout with `shop_id`.
+
+| #   | Step                                                                                                                                                                | Expected                                                                                                                                                                                                                                 | Result                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| 1   | Pengaturan → Pembayaran online: connect with secret key `xnd_bad`.                                                                                                  | Toast "Kunci API Xendit tidak valid". Nothing is saved.                                                                                                                                                                                  | Pass                                      |
+| 2   | Connect with any other key and token `cb-e2e`.                                                                                                                      | Toast "Xendit terhubung". The card shows "Terhubung sejak", the webhook URL `…/store/v1/payments/webhook/xendit/<account id>` with "Salin URL", and the amber "Belum ada webhook masuk" box.                                             | Pass                                      |
+| 3   | Check out one item from Toko Contoh.                                                                                                                                | `payment.method` is `xendit` and `payment.url` points to the fake's pay page.                                                                                                                                                            | Pass                                      |
+| 4   | Open the URL and press "Bayar (simulasi)", with the callback box checked.                                                                                           | The fake shows "callback → 200". In the admin, the order is Dibayar and its history reads "Sistem · xendit". Pembukuan lists Penjualan, Ongkir and "Biaya payment gateway −Rp 3.300". The card now reads "Webhook terakhir diterima: …". | Pass                                      |
+| 5   | Stop the fake by its LISTEN pid, then check out.                                                                                                                    | The checkout still succeeds (201), with `payment.url: null`.                                                                                                                                                                             | Pass                                      |
+| 6   | Restart the fake, configure it again, then call `POST /store/v1/orders/<status_token>/pay`.                                                                         | 200, with a new `payment.url` for the same order.                                                                                                                                                                                        | Pass                                      |
+| 7   | Pay that link with the callback box unchecked. Open the order (Menunggu pembayaran) and press "Periksa pembayaran".                                                 | Toast "Pembayaran diterima". The order is Dibayar.                                                                                                                                                                                       | Pass                                      |
+| 8   | Pengaturan → Putuskan, then confirm. Check out again.                                                                                                               | The modal reads "Putuskan Xendit? Kunci disimpan sampai pesanan yang menunggu pembayaran selesai, lalu dihapus." Toast "Xendit diputuskan". The next checkout is `manual_transfer`, with the bank instructions.                          | Pass                                      |
+| 9   | **Pending: real Xendit sandbox.** Connect a sandbox key, set the callback URL in the Xendit dashboard (Settings → Callbacks → Invoices paid), then pay one invoice. | The order turns Dibayar from the real callback. The `gateway_fee` amount matches Xendit's fee: the adapter reads `fees_paid_amount`, else the sum of `fees[].value`. If it does not match, fix the adapter before going live.            | Not run yet; it does not block the merge. |
+
+Screenshots (`pg-<name>-<width>.png`, at widths 390, 1440 and 1920):
+
+- `card-empty`: the card before connecting;
+- `card-connected`: the card after connecting;
+- `disconnect-modal`: the Putuskan confirmation modal;
+- `order-xendit`: a paid Xendit order.
+
+At every width there was no horizontal scroll, and every card and modal button was inside the viewport.
