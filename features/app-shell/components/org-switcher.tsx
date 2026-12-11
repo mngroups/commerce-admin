@@ -19,25 +19,25 @@ import { toast } from "@/lib/toast";
 export const ORGS_KEY = ["orgs"] as const;
 
 /**
- * The shell's brand: the active org (with the app name beneath), and a menu to
- * switch org when the user has more than one. Lives in the AppShell `brand` slot,
- * so desktop sidebar and mobile top bar share it.
+ * The shell's brand: the logo with the active org beneath, and a menu to switch org
+ * when the user has more than one. Lives in the AppShell `brand` slot, so desktop
+ * sidebar and mobile top bar share it.
  */
 export function OrgSwitcher({
   org,
   orgCount,
-  appName,
+  logo,
 }: {
   org: Org | null;
   orgCount: number;
-  appName: string;
+  logo: ReactNode;
 }) {
-  if (!org) return <span className="truncate font-semibold">{appName}</span>;
+  if (!org) return <span className="flex min-w-0 items-center">{logo}</span>;
 
   const label = (
-    <span className="flex min-w-0 flex-col text-left leading-tight">
-      <span className="truncate font-semibold">{org.name}</span>
-      <span className="truncate text-xs text-muted-foreground">{appName}</span>
+    <span className="flex min-w-0 flex-col items-start gap-1 text-left leading-tight">
+      {logo}
+      <span className="max-w-full truncate text-sm font-semibold">{org.name}</span>
     </span>
   );
   if (orgCount <= 1) return label;

@@ -42,3 +42,13 @@ export function getAuthPortalUrl(): string | null {
 export function getAuthOrgHint(): string | null {
   return process.env.AUTH_ORG_HINT || null;
 }
+
+/**
+ * Server-only. The client company's logo, served publicly by monexa-auth for the org hint;
+ * null without a portal or a hint. A 404 (no logo uploaded) falls back to the Omza logo.
+ */
+export function getCompanyLogoUrl(): string | null {
+  const portal = getAuthPortalUrl();
+  const hint = getAuthOrgHint();
+  return portal && hint ? `${portal}/branding/orgs/${encodeURIComponent(hint)}/logo` : null;
+}

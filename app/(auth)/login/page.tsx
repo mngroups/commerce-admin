@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import LoginForm from "@/features/auth/components/login-form";
 import { SsoErrorCard } from "@/features/auth/components/sso-error-card";
-import { getAuthMode, getAuthOrgHint, getAuthPortalUrl } from "@/lib/app-config";
+import { getAuthMode, getAuthPortalUrl, getCompanyLogoUrl } from "@/lib/app-config";
 
 export const metadata: Metadata = { title: "Masuk" };
 
@@ -19,10 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const portal = getAuthPortalUrl();
   const passwordChangeUrl = portal ? `${portal}${ACCOUNT_PASSWORD_PATH}` : null;
-  const hint = getAuthOrgHint();
-  // monexa-auth serves each org's login logo publicly; a 404 (no logo) falls back to the name.
-  const logoUrl =
-    portal && hint ? `${portal}/branding/orgs/${encodeURIComponent(hint)}/logo` : null;
+  const logoUrl = getCompanyLogoUrl();
 
   if (getAuthMode() === "sso") {
     const error = first(params.error);

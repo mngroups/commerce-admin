@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { OMZA_LOGO } from "@/features/brand/components/app-logo";
+
 import { AuthCard, AuthCardTitle, AuthLayout } from "../auth-card";
 
 const LOGO = "https://auth.test/branding/orgs/pt/logo";
@@ -25,7 +27,7 @@ describe("AuthLayout + AuthCard", () => {
     expect(container.firstElementChild?.children).toHaveLength(1);
   });
 
-  it("shows the app name in the card without a logo", () => {
+  it("shows the Omza logo in the card without a company logo", () => {
     render(
       <AuthLayout>
         <AuthCard>
@@ -34,8 +36,7 @@ describe("AuthLayout + AuthCard", () => {
       </AuthLayout>
     );
     const card = screen.getByRole("heading", { name: "Keluar" }).parentElement as HTMLElement;
-    expect(card).toHaveTextContent("Omza");
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(card.querySelector(`img[src="${OMZA_LOGO}"]`)).toHaveAttribute("alt", "Omza");
   });
 
   it("uses theme tokens instead of hard-coded colors", () => {

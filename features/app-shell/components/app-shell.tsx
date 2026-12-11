@@ -8,9 +8,10 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import type { Org } from "@/features/auth/schema";
 import { appVersion } from "@/features/brand/app-version";
+import { AppLogo } from "@/features/brand/components/app-logo";
 import { MonexaEgg } from "@/features/brand/components/brand";
 import { useSingleShop } from "@/features/shop/shop-context";
-import { APP_NAME, COOKIES } from "@/lib/app-config";
+import { COOKIES } from "@/lib/app-config";
 
 import { BOTTOM_NAV_ITEMS, MENU_ITEMS, PLATFORM_SHOPS_HREF } from "../constants/menu-items";
 import { OrgSwitcher } from "./org-switcher";
@@ -21,6 +22,7 @@ export function AppShell({
   userName,
   org = null,
   orgCount = 0,
+  companyLogoUrl = null,
 }: {
   children: ReactNode;
   defaultOpen: boolean;
@@ -28,6 +30,8 @@ export function AppShell({
   /** The token's active org; null shows the app name. */
   org?: Org | null;
   orgCount?: number;
+  /** The client company's logo; null (or a failed load) shows the Omza logo. */
+  companyLogoUrl?: string | null;
 }) {
   const pathname = usePathname();
   const { canAccessRoute } = usePermissions();
@@ -44,7 +48,18 @@ export function AppShell({
       bottomNav={bottomNav}
       pathname={pathname}
       linkComponent={Link}
-      brand={<OrgSwitcher org={org} orgCount={orgCount} appName={APP_NAME} />}
+      brand={
+        <OrgSwitcher
+          org={org}
+          orgCount={orgCount}
+          logo={
+            <AppLogo
+              companyLogoUrl={companyLogoUrl}
+              className="h-11 w-auto max-w-44 object-contain object-left"
+            />
+          }
+        />
+      }
       user={{ name: userName }}
       onLogout={logout}
       appVersion={appVersion()}

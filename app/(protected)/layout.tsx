@@ -6,7 +6,7 @@ import { AppShell } from "@/features/app-shell/components/app-shell";
 import { RestrictedPage } from "@/features/app-shell/components/restricted-page";
 import ProtectedPage from "@/features/auth/components/protected-page";
 import { ShopProvider } from "@/features/shop/shop-context";
-import { COOKIES } from "@/lib/app-config";
+import { COOKIES, getCompanyLogoUrl } from "@/lib/app-config";
 import { isSingleShop } from "@/lib/env";
 import { ROUTE_PERMISSIONS } from "@/lib/permissions/routes";
 import {
@@ -38,7 +38,13 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   return (
     <ShopProvider shopId={org?.id ?? null} singleShop={isSingleShop()}>
       <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
-        <AppShell defaultOpen={defaultOpen} userName={userName} org={org} orgCount={orgCount}>
+        <AppShell
+          defaultOpen={defaultOpen}
+          userName={userName}
+          org={org}
+          orgCount={orgCount}
+          companyLogoUrl={getCompanyLogoUrl()}
+        >
           <ProtectedPage>
             {allowed ? children : <RestrictedPage variant={hasAnyMenu ? "route" : "account"} />}
           </ProtectedPage>
