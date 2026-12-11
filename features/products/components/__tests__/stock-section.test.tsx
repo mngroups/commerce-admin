@@ -92,10 +92,15 @@ describe("StockSection", () => {
   it("receives goods without a note and toasts the API's refusal as-is", async () => {
     adjustStockAction.mockResolvedValue(fail("Stok tidak boleh di bawah jumlah dipesan", 409));
     const dialog = within(await openAdjust());
-    await user.type(dialog.getByRole("textbox", { name: "Jumlah" }), "5");
+    await user.type(dialog.getByRole("textbox", { name: "Jumlah" }), "1500");
+    expect(dialog.getByRole("textbox", { name: "Jumlah" })).toHaveValue("1.500");
     await user.click(dialog.getByRole("button", { name: "Simpan" }));
     await waitFor(() =>
-      expect(adjustStockAction).toHaveBeenCalledWith({ variant_id: "v1", type: "receive", qty: 5 })
+      expect(adjustStockAction).toHaveBeenCalledWith({
+        variant_id: "v1",
+        type: "receive",
+        qty: 1500,
+      })
     );
     expect(await screen.findByText("Stok tidak boleh di bawah jumlah dipesan")).toBeInTheDocument();
   });

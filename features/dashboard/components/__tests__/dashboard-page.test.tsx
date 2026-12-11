@@ -11,14 +11,34 @@ vi.mock("../../hooks/use-dashboard", () => ({ useDashboard }));
 
 const { DashboardPage } = await import("../dashboard-page");
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const days = Array.from({ length: 30 }, (_, i) => ({
+  date: new Date(Date.UTC(2026, 10, 12) + i * DAY_MS).toISOString().slice(0, 10),
+  amount: 0,
+}));
 const DATA: Dashboard = {
   orders_today: 4,
   awaiting_payment: 2,
   ready_to_ship: 3,
   revenue_month: 2350000,
+  revenue_prev_month: 2000000,
+  orders_month: 1250,
+  orders_prev_month: 1000,
+  revenue_daily: [...days.slice(0, 29), { date: "2026-12-11", amount: 150000 }],
   revenue_by_channel: [
     { channel_type: "own_store", amount: 2000000 },
     { channel_type: "shopee", amount: 350000 },
+  ],
+  low_stock: [{ product_id: "p1", product_name: "Kaos Polos", sku: "KAOS-M", available: 2 }],
+  recent_orders: [
+    {
+      id: "o1",
+      number: "INV/261211/0001",
+      status: "paid",
+      total: 165000,
+      buyer_name: "Budi",
+      created_at: "2026-12-11T02:00:00Z",
+    },
   ],
 };
 
@@ -38,26 +58,77 @@ describe("DashboardPage", () => {
     state = { data: DATA, isLoading: false, isError: false };
   });
 
-  it("shows today's numbers and this month's revenue", () => {
+  it("puts what needs doing first, each linked to its list", () => {
     renderPage();
-    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
-    expect(tile("orders_today").getByText("4")).toBeInTheDocument();
-    expect(tile("orders_today").getByText("Pesanan hari ini")).toBeInTheDocument();
-    expect(tile("awaiting_payment").getByText("2")).toBeInTheDocument();
-    expect(tile("ready_to_ship").getByText("3")).toBeInTheDocument();
-    expect(tile("revenue_month").getByText("Rp 2.350.000")).toBeInTheDocument();
-  });
-
-  it("links the to-do tiles to the filtered order list", () => {
-    renderPage();
-    expect(screen.getByRole("link", { name: /Menunggu pembayaran/ })).toHaveAttribute(
+    const todo = within(screen.getByRole("region", { name: "Perlu diproses" }));
+    expect(todo.getByRole("link", { name: /Menunggu pembayaran/ })).toHaveAttribute(
       "href",
       "/pesanan?status=pending_payment"
     );
-    expect(screen.getByRole("link", { name: /Siap dikirim/ })).toHaveAttribute(
+    expect(todo.getByRole("link", { name: /Siap dikirim/ })).toHaveAttribute(
       "href",
       "/pesanan?status=paid"
     );
+    expect(tile("awaiting_payment").getByText("2")).toBeInTheDocument();
+    expect(tile("ready_to_ship").getByText("3")).toBeInTheDocument();
+    expect(tile("low_stock").getByText("1")).toBeInTheDocument();
+  });
+
+  it("says all is done when nothing waits", () => {
+    state.data = { ...DATA, awaiting_payment: 0, ready_to_ship: 0, low_stock: [] };
+    renderPage();
+    expect(screen.getByText("Semua beres, tidak ada yang perlu diproses")).toBeInTheDocument();
+  });
+
+  it("compares this month with the same days of last month", () => {
+    renderPage();
+    expect(tile("revenue_month").getByText("Rp 2.350.000")).toBeInTheDocument();
+    expect(tile("revenue_month").getByText("+17,5%")).toBeInTheDocument();
+    expect(tile("orders_month").getByText("1.250")).toBeInTheDocument();
+    expect(tile("orders_month").getByText("+25%")).toBeInTheDocument();
+    expect(tile("orders_today").getByText("4")).toBeInTheDocument();
+  });
+
+  it("shows a fall in red and no comparison without last month's data", () => {
+    state.data = { ...DATA, revenue_prev_month: 4700000, orders_prev_month: 0 };
+    renderPage();
+    expect(tile("revenue_month").getByText("−50%")).toBeInTheDocument();
+    expect(tile("orders_month").getByText("Belum ada pembanding")).toBeInTheDocument();
+  });
+
+  it("charts 30 days of revenue with the period's total", () => {
+    renderPage();
+    const chart = within(screen.getByRole("region", { name: "Pendapatan 30 hari" }));
+    expect(chart.getByText("Rp 150.000")).toBeInTheDocument();
+  });
+
+  it("lists the newest orders and the stock running low, each linked", () => {
+    renderPage();
+    const recent = within(screen.getByRole("region", { name: "Pesanan terbaru" }));
+    expect(recent.getByText("INV/261211/0001")).toBeInTheDocument();
+    expect(recent.getByText(/^Budi · 11 Des 2026/)).toBeInTheDocument();
+    expect(recent.getByText("Dibayar")).toBeInTheDocument();
+    expect(recent.getByText("Rp 165.000")).toBeInTheDocument();
+    expect(recent.getByRole("link", { name: /INV\/261211\/0001/ })).toHaveAttribute(
+      "href",
+      "/pesanan/o1"
+    );
+    expect(recent.getByRole("link", { name: "Lihat semua pesanan" })).toHaveAttribute(
+      "href",
+      "/pesanan"
+    );
+    const low = within(screen.getByRole("region", { name: "Stok menipis" }));
+    expect(low.getByText("Kaos Polos")).toBeInTheDocument();
+    expect(low.getByText("KAOS-M")).toBeInTheDocument();
+    expect(low.getByText("Sisa 2")).toBeInTheDocument();
+    expect(low.getByRole("link", { name: /Kaos Polos/ })).toHaveAttribute("href", "/produk/p1");
+  });
+
+  it("says so when there are no orders and no low stock", () => {
+    state.data = { ...DATA, recent_orders: [], low_stock: [] };
+    renderPage();
+    expect(screen.getByText("Belum ada pesanan")).toBeInTheDocument();
+    expect(screen.getByText("Semua stok aman")).toBeInTheDocument();
   });
 
   it("breaks revenue down by channel", () => {

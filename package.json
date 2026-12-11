@@ -35,7 +35,7 @@
     "@mono/auth": "^0.4.0",
     "@mono/commerce": "file:../.local-packages/mono-commerce-0.2.0.tgz",
     "@mono/hooks": "^0.2.1",
-    "@mono/ui": "^0.3.6",
+    "@mono/ui": "file:../.local-packages/mono-ui-0.3.6-thousands.tgz",
     "@mono/utils": "^0.2.0",
     "@tanstack/react-query": "^5.108.3",
     "lucide-react": "^0.562.0",
@@ -43,6 +43,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.92.0",
+    "recharts": "^2.15.4",
     "sonner": "^2.0.8",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"

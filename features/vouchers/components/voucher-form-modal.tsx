@@ -145,23 +145,18 @@ export function VoucherFormModal({
               control={form.control}
               name="value"
               label={percent ? "Nilai diskon (%)" : "Nilai diskon (Rp)"}
-              inputMode="numeric"
+              thousands
             />
             {percent && (
               <FloatingInput
                 control={form.control}
                 name="max_discount"
                 label="Maks. diskon"
-                inputMode="numeric"
+                thousands
               />
             )}
-            <FloatingInput
-              control={form.control}
-              name="min_spend"
-              label="Min. belanja"
-              inputMode="numeric"
-            />
-            <FloatingInput control={form.control} name="quota" label="Kuota" inputMode="numeric" />
+            <FloatingInput control={form.control} name="min_spend" label="Min. belanja" thousands />
+            <FloatingInput control={form.control} name="quota" label="Kuota" thousands />
             <FloatingInput
               control={form.control}
               name="per_buyer_limit"

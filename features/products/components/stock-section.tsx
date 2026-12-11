@@ -4,7 +4,7 @@ import { Button } from "@mono/ui";
 import { History, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-
+import { formatCount } from "@/lib/format";
 import type { Product, Variant } from "../schema";
 import { StockAdjustModal } from "./stock-adjust-modal";
 
@@ -31,7 +31,7 @@ export function StockSection({ product }: { product: Product }) {
               <p className="font-medium break-words">{variantLabel(v)}</p>
               <p className="font-mono text-xs break-all text-muted-foreground">{v.sku}</p>
               <p className="text-sm text-muted-foreground">
-                {`Stok ${v.on_hand} · dipesan ${v.reserved} · tersedia ${v.on_hand - v.reserved}`}
+                {`Stok ${formatCount(v.on_hand)} · dipesan ${formatCount(v.reserved)} · tersedia ${formatCount(v.on_hand - v.reserved)}`}
               </p>
             </div>
             <div className="flex shrink-0 gap-2">

@@ -25,6 +25,7 @@ export const productListItemSchema = z.object({
   price_min: z.number(),
   price_max: z.number(),
   stock_total: z.number(),
+  cover_s3_key: z.string().nullable(),
   updated_at: z.string(),
 });
 export const productListSchema = z.object({
@@ -91,8 +92,9 @@ export const stockMovementListSchema = z.object({
   total: z.number(),
 });
 
-export type ProductListItem = z.infer<typeof productListItemSchema>;
-export type ProductList = z.infer<typeof productListSchema>;
+/** A list item with its cover's public URL (added server-side from `MEDIA_BASE_URL`). */
+export type ProductListItem = z.infer<typeof productListItemSchema> & { cover_url: string | null };
+export type ProductList = { items: ProductListItem[]; total: number };
 export type Variant = z.infer<typeof variantSchema>;
 export type ApiProduct = z.infer<typeof apiProductSchema>;
 /** A media item with its public URL (added server-side from `MEDIA_BASE_URL`). */

@@ -19,7 +19,7 @@ import { useCallback } from "react";
 import { DetailButton } from "@/components/detail-button";
 import { ListFilters } from "@/components/list-filters";
 import { ListEmpty, ListError } from "@/components/list-states";
-import { formatDate } from "@/lib/format";
+import { formatCount, formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
 
@@ -56,7 +56,12 @@ const COLUMNS: TableColumn<Customer>[] = [
     cell: (c) => <span className="break-all">{c.email}</span>,
   },
   { id: "phone", header: "Telepon", cell: (c) => c.phone ?? "—" },
-  { id: "orders", header: "Pesanan", horizontalAlign: "right", cell: (c) => c.order_count },
+  {
+    id: "orders",
+    header: "Pesanan",
+    horizontalAlign: "right",
+    cell: (c) => formatCount(c.order_count),
+  },
   {
     id: "spent",
     header: "Total belanja",
@@ -77,7 +82,7 @@ function CustomerCard({ customer: c }: { customer: Customer }) {
         </div>
         <p className="min-w-0 text-sm break-all text-muted-foreground">{c.email}</p>
         <p className="text-sm">
-          {c.order_count} pesanan · {formatRupiah(c.total_spent)}
+          {formatCount(c.order_count)} pesanan · {formatRupiah(c.total_spent)}
         </p>
         <p className="text-xs text-muted-foreground">Terakhir {formatDate(c.last_order_at)}</p>
       </div>

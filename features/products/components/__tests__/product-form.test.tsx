@@ -139,13 +139,29 @@ describe("ProductForm (create)", () => {
     expect(save()).toBeDisabled();
   });
 
-  it("rejects a decimal price and keeps Simpan disabled", async () => {
+  it("guides the seller through three labelled steps", () => {
     renderShop(<ProductForm mode="create" />);
-    await fillSimple();
-    await user.clear(field(row(1), "Harga"));
-    await user.type(field(row(1), "Harga"), "12,5");
-    expect(await screen.findByText("Masukkan angka rupiah")).toBeInTheDocument();
-    expect(save()).toBeDisabled();
+    for (const name of ["Informasi produk", "Opsi varian", "Harga, berat & stok"]) {
+      expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    }
+    expect(
+      screen.getByText("Nama dan deskripsi yang dilihat pembeli di toko.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Harga coret opsional, tampil dicoret di toko. Berat dipakai untuk ongkir.")
+    ).toBeInTheDocument();
+  });
+
+  it("groups thousands as the seller types; a decimal cannot be typed", async () => {
+    renderShop(<ProductForm mode="create" />);
+    await user.type(field(row(1), "Harga"), "150000");
+    expect(field(row(1), "Harga")).toHaveValue("150.000");
+    await user.type(field(row(1), "Harga coret"), "12,5");
+    expect(field(row(1), "Harga coret")).toHaveValue("125");
+    await user.type(field(row(1), "Berat (gram)"), "1200");
+    expect(field(row(1), "Berat (gram)")).toHaveValue("1.200");
+    await user.type(field(row(1), "Stok awal"), "1500");
+    expect(field(row(1), "Stok awal")).toHaveValue("1.500");
   });
 
   it("toasts the API's refusal as-is", async () => {

@@ -1,6 +1,8 @@
 import type { StatusTone } from "@mono/ui";
 import { z } from "zod";
 
+import { parseWholeNumber } from "@/lib/form-fields";
+import { formatCount } from "@/lib/format";
 import { formatRupiah, parseRupiah, RUPIAH_MESSAGE } from "@/lib/money";
 
 export const VOUCHER_KINDS = ["percent", "fixed"] as const;
@@ -42,7 +44,7 @@ export function discountText(v: Pick<Voucher, "kind" | "value" | "max_discount">
 
 /** "3 / 100", or "3 / ∞" without a quota. */
 export function usageText(v: Pick<Voucher, "used_count" | "quota">): string {
-  return `${v.used_count} / ${v.quota ?? "∞"}`;
+  return `${formatCount(v.used_count)} / ${v.quota === null ? "∞" : formatCount(v.quota)}`;
 }
 
 /** Where the voucher stands now. An ended voucher reads "Berakhir" even when switched off. */
@@ -93,9 +95,10 @@ export function defaultPeriod(days = 30, now = Date.now()): Period {
 
 // ── Form ───────────────────────────────────────────────────────────────────
 
+/** A non-negative whole number, separators allowed. */
 const intOf = (text: string) => {
-  const t = text.trim();
-  return /^\d+$/.test(t) ? Number(t) : Number.NaN;
+  const n = parseWholeNumber(text);
+  return n < 0 ? Number.NaN : n;
 };
 const inRange = (n: number, min: number, max: number) =>
   Number.isSafeInteger(n) && n >= min && n <= max;

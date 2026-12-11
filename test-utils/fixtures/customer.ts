@@ -5,7 +5,7 @@ export const CUSTOMER: CustomerDetail = {
   name: "Budi Santoso",
   email: "budi@contoh.id",
   phone: "081234567890",
-  order_count: 2,
+  order_count: 1200,
   total_spent: 470000,
   last_order_at: "2026-12-10T02:00:00Z",
   marketing_consent: true,

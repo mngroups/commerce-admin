@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { ChannelBadge } from "@/components/channel-badge";
 import { ListError } from "@/components/list-states";
 import { OrderStatusLabel } from "@/components/order-status-label";
-import { formatDateTime } from "@/lib/format";
+import { formatCount, formatDateTime } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 
 import { useOrder } from "../hooks/use-orders";
@@ -81,7 +81,7 @@ function Lines({ order }: { order: Order }) {
               <span className="break-all">{l.sku}</span>
             </p>
             <p className="text-xs text-muted-foreground">
-              {l.qty} × {formatRupiah(l.unit_price)}
+              {formatCount(l.qty)} × {formatRupiah(l.unit_price)}
             </p>
           </div>
           <p className="shrink-0 text-sm font-medium">{formatRupiah(l.line_total)}</p>

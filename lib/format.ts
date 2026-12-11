@@ -1,6 +1,11 @@
-import { formatWitaLocale } from "@mono/utils";
+import { formatIndonesianNumber, formatWitaLocale } from "@mono/utils";
 
 import { formatRupiah } from "./money";
+
+/** A count (stock, orders, quota) with thousands separators: `1500` → "1.500". */
+export function formatCount(n: number): string {
+  return n < 0 ? `-${formatIndonesianNumber(-n)}` : formatIndonesianNumber(n);
+}
 
 /** "Rp 50.000 – Rp 75.000", or one price when the range is a single value. */
 export function formatPriceRange(min: number, max: number): string {

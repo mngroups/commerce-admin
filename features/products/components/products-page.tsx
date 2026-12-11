@@ -20,7 +20,7 @@ import { DetailButton } from "@/components/detail-button";
 import { ListFilters } from "@/components/list-filters";
 import { ListEmpty, ListError } from "@/components/list-states";
 import { useCategories } from "@/features/categories/hooks/use-categories";
-import { formatDate, formatPriceRange } from "@/lib/format";
+import { formatCount, formatDate, formatPriceRange } from "@/lib/format";
 import { readPage, writeParams } from "@/lib/url-params";
 
 import { useProducts } from "../hooks/use-products";
@@ -32,6 +32,7 @@ import {
   productStatusSchema,
 } from "../schema";
 import { ProductListSkeleton } from "./product-list-skeleton";
+import { ProductThumb } from "./product-thumb";
 
 const PAGE_SIZE = 20;
 
@@ -46,20 +47,33 @@ export function ProductStatusLabel({ status }: { status: ProductStatus }) {
 }
 
 const Name = ({ product }: { product: ProductListItem }) => (
-  <span className="min-w-0 font-medium break-words text-foreground">{product.name}</span>
+  <span className="flex min-w-0 items-center gap-3">
+    <ProductThumb url={product.cover_url} />
+    <span className="min-w-0 font-medium break-words text-foreground">{product.name}</span>
+  </span>
 );
 
 const COLUMNS: TableColumn<ProductListItem>[] = [
   { id: "name", header: "Nama", minWidth: 220, width: 320, cell: (p) => <Name product={p} /> },
   { id: "status", header: "Status", cell: (p) => <ProductStatusLabel status={p.status} /> },
-  { id: "variants", header: "Varian", horizontalAlign: "right", cell: (p) => p.variant_count },
+  {
+    id: "variants",
+    header: "Varian",
+    horizontalAlign: "right",
+    cell: (p) => formatCount(p.variant_count),
+  },
   {
     id: "price",
     header: "Harga",
     minWidth: 180,
     cell: (p) => formatPriceRange(p.price_min, p.price_max),
   },
-  { id: "stock", header: "Stok", horizontalAlign: "right", cell: (p) => p.stock_total },
+  {
+    id: "stock",
+    header: "Stok",
+    horizontalAlign: "right",
+    cell: (p) => formatCount(p.stock_total),
+  },
   { id: "updated", header: "Diperbarui", cell: (p) => formatDate(p.updated_at) },
   {
     id: "actions",
@@ -72,15 +86,18 @@ const COLUMNS: TableColumn<ProductListItem>[] = [
 function ProductCard({ product: p }: { product: ProductListItem }) {
   return (
     <article className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-xs">
-      <div className="min-w-0 space-y-2 p-4">
-        <p className="min-w-0 text-base leading-snug font-semibold break-words">{p.name}</p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <ProductStatusLabel status={p.status} />
-          <span className="text-xs text-muted-foreground">
-            {p.variant_count} varian · stok {p.stock_total}
-          </span>
+      <div className="flex min-w-0 gap-3 p-4">
+        <ProductThumb url={p.cover_url} className="size-16" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="min-w-0 text-base leading-snug font-semibold break-words">{p.name}</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ProductStatusLabel status={p.status} />
+            <span className="text-xs text-muted-foreground">
+              {`${formatCount(p.variant_count)} varian · stok ${formatCount(p.stock_total)}`}
+            </span>
+          </div>
+          <p className="text-sm font-medium">{formatPriceRange(p.price_min, p.price_max)}</p>
         </div>
-        <p className="text-sm font-medium">{formatPriceRange(p.price_min, p.price_max)}</p>
       </div>
       <div className="flex justify-end border-t bg-muted/30 px-4 py-2.5">
         <DetailButton href={`/produk/${p.id}`} label={p.name} />

@@ -5,9 +5,9 @@ import { DynamicModal, FloatingInput, FloatingSelect, Form } from "@mono/ui";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-
+import { parseWholeNumber } from "@/lib/form-fields";
+import { formatCount } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
 import { useAdjustStock } from "../hooks/use-products";
 import type { AdjustableType, Variant } from "../schema";
 
@@ -27,8 +27,7 @@ export const stockAdjustSchema = z
     note: z.string().max(255, "Maksimal 255 karakter"),
   })
   .superRefine((v, ctx) => {
-    const text = v.qty.trim();
-    const n = /^-?\d+$/.test(text) ? Number(text) : Number.NaN;
+    const n = parseWholeNumber(v.qty);
     if (Number.isSafeInteger(n) && Math.abs(n) > MAX_QTY) {
       ctx.addIssue({ code: "custom", message: "Jumlah maksimal 100.000", path: ["qty"] });
     }
@@ -79,7 +78,7 @@ export function StockAdjustModal({
       {
         variant_id: variant.id,
         type: values.type,
-        qty: Number(values.qty.trim()),
+        qty: parseWholeNumber(values.qty),
         ...(note && { note }),
       },
       {
@@ -98,7 +97,7 @@ export function StockAdjustModal({
       open={variant !== null}
       onOpenChange={onClose}
       title="Atur stok"
-      description={variant ? `${variant.sku} · stok ${variant.on_hand}` : undefined}
+      description={variant ? `${variant.sku} · stok ${formatCount(variant.on_hand)}` : undefined}
       confirmLabel="Simpan"
       cancelLabel="Batal"
       onConfirm={submit}
@@ -112,7 +111,8 @@ export function StockAdjustModal({
             control={form.control}
             name="qty"
             label="Jumlah"
-            inputMode={type === "adjust" ? "text" : "numeric"}
+            // A correction is signed (−2), so it stays plain text; the rest are counts.
+            thousands={type !== "adjust"}
           />
           <FloatingInput control={form.control} name="note" label="Catatan" />
           {type === "adjust" && (

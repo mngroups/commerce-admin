@@ -6,10 +6,16 @@ describe("contractKeys", () => {
   it("reads the data keys of a response", () => {
     expect(contractKeys("/v1/dashboard", "get")).toEqual([
       "awaiting_payment",
+      "low_stock",
+      "orders_month",
+      "orders_prev_month",
       "orders_today",
       "ready_to_ship",
+      "recent_orders",
       "revenue_by_channel",
+      "revenue_daily",
       "revenue_month",
+      "revenue_prev_month",
     ]);
   });
 

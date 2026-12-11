@@ -18,6 +18,13 @@ describe("stockAdjustSchema keeps to POST /v1/stock/adjust", () => {
     );
   });
 
+  it("reads a quantity typed with thousands separators", () => {
+    expect(errors({ type: "receive", qty: "1.500", note: "" })).toEqual({});
+    expect(errors({ type: "receive", qty: "100.001", note: "" }).qty).toBe(
+      "Jumlah maksimal 100.000"
+    );
+  });
+
   it("bounds the quantity to ±100.000", () => {
     expect(errors({ type: "receive", qty: "100000", note: "" })).toEqual({});
     expect(errors({ type: "receive", qty: "100001", note: "" }).qty).toBe(

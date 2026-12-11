@@ -40,6 +40,7 @@ describe("CustomersPage", () => {
     const row = (await screen.findByText("Budi Santoso")).closest("tr") as HTMLElement;
     expect(within(row).getByText("Setuju promosi")).toBeInTheDocument();
     expect(within(row).getByText("Rp 470.000")).toBeInTheDocument();
+    expect(within(row).getByText("1.200")).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: "Lihat detail Budi Santoso" })).toHaveAttribute(
       "href",
       "/pelanggan/b1"

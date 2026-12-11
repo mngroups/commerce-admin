@@ -43,7 +43,7 @@ describe("StockHistoryPage", () => {
           actor: "budi",
           note: "rusak",
         }),
-        move({ id: "mv3", type: "receive", qty: 10, channel_id: null }),
+        move({ id: "mv3", type: "receive", qty: 1500, channel_id: null }),
       ],
       total: 3,
     });
@@ -59,7 +59,7 @@ describe("StockHistoryPage", () => {
     expect(within(fix).getByText("rusak")).toBeInTheDocument();
     expect(within(fix).getByText("—")).toBeInTheDocument();
     const received = screen.getByText("Masuk").closest("tr") as HTMLElement;
-    expect(within(received).getByText("+10")).toBeInTheDocument();
+    expect(within(received).getByText("+1.500")).toBeInTheDocument();
     expect(listMovementsAction).toHaveBeenCalledWith({ page: 1, page_size: 20 });
   });
 

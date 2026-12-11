@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { DetailButton } from "@/components/detail-button";
 import { ListError } from "@/components/list-states";
 import { OrderStatusLabel } from "@/components/order-status-label";
-import { formatDate } from "@/lib/format";
+import { formatCount, formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 
 import { useCustomer } from "../hooks/use-customers";
@@ -100,7 +100,7 @@ export function CustomerDetailPage({ buyerId }: { buyerId: string }) {
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Section id="customer-stats" title="Ringkasan">
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Stat label="Pesanan" value={customer.order_count} />
+              <Stat label="Pesanan" value={formatCount(customer.order_count)} />
               <Stat label="Total belanja" value={formatRupiah(customer.total_spent)} />
               <Stat label="Pertama belanja" value={formatDate(customer.first_order_at)} />
               <Stat label="Terakhir belanja" value={formatDate(customer.last_order_at)} />

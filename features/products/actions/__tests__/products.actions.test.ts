@@ -39,6 +39,21 @@ describe("product actions", () => {
     ]);
   });
 
+  it("lists each product with its cover's public URL, or null", async () => {
+    apiData.mockResolvedValue({
+      items: [
+        { id: "p1", cover_s3_key: "uploads/a/1.png" },
+        { id: "p2", cover_s3_key: null },
+      ],
+      total: 2,
+    });
+    const result = await actions.listProductsAction({ page: 1, page_size: 20 });
+    expect(result.items.map((p) => [p.id, p.cover_url])).toEqual([
+      ["p1", "https://cdn.test/uploads/a/1.png"],
+      ["p2", null],
+    ]);
+  });
+
   it("reads a product with media URLs, ordered by position", async () => {
     const result = await actions.getProductAction("p/1");
     expect(call()).toEqual(["/v1/catalog/products/p%2F1", { method: "GET" }]);

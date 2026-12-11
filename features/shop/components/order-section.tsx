@@ -64,7 +64,7 @@ export function OrderSection({ settings }: { settings: ShopSettings }) {
             control={plain.control}
             name="flat_shipping_cost"
             label="Ongkir flat"
-            inputMode="numeric"
+            thousands
           />
         </div>
       </Form>

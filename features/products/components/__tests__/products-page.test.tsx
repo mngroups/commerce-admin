@@ -27,7 +27,9 @@ const item = (over: Partial<ProductListItem> = {}): ProductListItem => ({
   variant_count: 3,
   price_min: 50000,
   price_max: 75000,
-  stock_total: 12,
+  stock_total: 1500,
+  cover_s3_key: "uploads/kaos.png",
+  cover_url: "https://cdn.test/uploads/kaos.png",
   updated_at: "2026-12-10T02:00:00Z",
   ...over,
 });
@@ -48,12 +50,25 @@ describe("ProductsPage", () => {
     const row = (await screen.findByText("Kaos Polos")).closest("tr") as HTMLElement;
     expect(within(row).getByText("Rp 50.000 – Rp 75.000")).toBeInTheDocument();
     expect(within(row).getByText("Aktif")).toBeInTheDocument();
-    expect(within(row).getByText("12")).toBeInTheDocument();
+    expect(within(row).getByText("1.500")).toBeInTheDocument();
+    // The photo is decoration next to the name: the name already labels the row.
+    expect(row.querySelector("img")).toHaveAttribute("src", "https://cdn.test/uploads/kaos.png");
     expect(within(row).getByRole("link", { name: "Lihat detail Kaos Polos" })).toHaveAttribute(
       "href",
       "/produk/p1"
     );
     expect(listProductsAction).toHaveBeenCalledWith({ page: 1, page_size: 20 });
+  });
+
+  it("shows a placeholder for a product without photos", async () => {
+    listProductsAction.mockResolvedValue({
+      items: [item({ cover_s3_key: null, cover_url: null })],
+      total: 1,
+    });
+    renderShop(<ProductsPage />);
+    const row = (await screen.findByText("Kaos Polos")).closest("tr") as HTMLElement;
+    expect(row.querySelector("img")).toBeNull();
+    expect(within(row).getByTestId("product-thumb-empty")).toBeInTheDocument();
   });
 
   it("shows one price when every variant costs the same", async () => {
@@ -96,6 +111,7 @@ describe("ProductsPage", () => {
     const name = await screen.findByText(long);
     expect(name.className).toMatch(/break-words/);
     expect(name.className).toMatch(/min-w-0/);
+    expect(screen.getByText("3 varian · stok 1.500")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: `Lihat detail ${long}` })).toBeInTheDocument();
   });

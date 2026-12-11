@@ -56,6 +56,7 @@ describe("display helpers", () => {
   it("shows usage against the quota, ∞ when unlimited", () => {
     expect(usageText(VOUCHER)).toBe("3 / 100");
     expect(usageText({ ...VOUCHER, quota: null })).toBe("3 / ∞");
+    expect(usageText({ ...VOUCHER, used_count: 1200, quota: 5000 })).toBe("1.200 / 5.000");
   });
 
   describe("status", () => {
@@ -114,14 +115,14 @@ describe("voucherFormSchema", () => {
         ...FORM,
         kind: "fixed",
         value: "Rp 15.000",
-        quota: "50",
+        quota: "1.000",
         per_buyer_limit: "2",
       })
     ).toMatchObject({
       kind: "fixed",
       value: 15000,
       max_discount: null,
-      quota: 50,
+      quota: 1000,
       per_buyer_limit: 2,
     });
   });

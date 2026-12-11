@@ -27,8 +27,8 @@ import {
 } from "react-hook-form";
 
 import { useCategories } from "@/features/categories/hooks/use-categories";
+import { formatCount } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
 import { useCreateProduct, useReplaceVariants, useUpdateProduct } from "../hooks/use-products";
 import {
   NO_CATEGORY,
@@ -93,9 +93,40 @@ const TOP_FIELDS = ["name", "description", "category_id", "status"] as const;
 function StockNote({ variant }: { variant: Variant }) {
   return (
     <p className="text-sm text-muted-foreground">
-      Stok {variant.on_hand}
-      {variant.reserved > 0 && ` · dipesan ${variant.reserved}`}
+      Stok {formatCount(variant.on_hand)}
+      {variant.reserved > 0 && ` · dipesan ${formatCount(variant.reserved)}`}
     </p>
+  );
+}
+
+/** A numbered step heading with one line of help under it. */
+function StepHeading({
+  step,
+  title,
+  help,
+  children,
+}: {
+  step: number;
+  title: string;
+  help: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 gap-3">
+        <span
+          aria-hidden
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+        >
+          {step}
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold">{title}</h2>
+          <p className="text-sm text-muted-foreground">{help}</p>
+        </div>
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -119,7 +150,7 @@ function VariantRow({
     <div
       role="group"
       aria-label={`Varian ${n}`}
-      className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 shadow-xs"
+      className="min-w-0 space-y-3 rounded-xl border bg-muted/30 p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold">Varian {n}</p>
@@ -152,21 +183,21 @@ function VariantRow({
           control={control}
           name={`variants.${index}.price`}
           label="Harga"
-          inputMode="numeric"
+          thousands
           prefix="Rp"
         />
         <FloatingInput
           control={control}
           name={`variants.${index}.compare_at_price`}
           label="Harga coret"
-          inputMode="numeric"
+          thousands
           prefix="Rp"
         />
         <FloatingInput
           control={control}
           name={`variants.${index}.weight_grams`}
           label="Berat (gram)"
-          inputMode="numeric"
+          thousands
         />
         {saved ? (
           <div className="col-span-2 flex items-center md:col-span-1">
@@ -177,7 +208,7 @@ function VariantRow({
             control={control}
             name={`variants.${index}.initial_stock`}
             label="Stok awal"
-            inputMode="numeric"
+            thousands
           />
         )}
       </div>
@@ -322,6 +353,11 @@ export function ProductForm({ mode, product }: ProductFormProps) {
     <Form {...plainForm}>
       <form onSubmit={submit} className="min-w-0 space-y-6">
         <section className="space-y-4 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+          <StepHeading
+            step={1}
+            title="Informasi produk"
+            help="Nama dan deskripsi yang dilihat pembeli di toko."
+          />
           <FloatingInput control={control} name="name" label="Nama produk" />
           <FloatingTextarea control={control} name="description" label="Deskripsi" />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -347,20 +383,18 @@ export function ProductForm({ mode, product }: ProductFormProps) {
         </section>
 
         <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-semibold">Opsi varian</h2>
-              <p className="text-sm text-muted-foreground">
-                Misalnya Warna atau Ukuran. Kosongkan untuk produk tanpa varian.
-              </p>
-            </div>
+          <StepHeading
+            step={2}
+            title="Opsi varian"
+            help="Misalnya Warna atau Ukuran. Kosongkan untuk produk tanpa varian."
+          >
             {optionNames.length < MAX_OPTIONS && (
               <Button type="button" variant="outline" className="min-h-10" onClick={addOption}>
                 <Plus />
                 Tambah opsi
               </Button>
             )}
-          </div>
+          </StepHeading>
           {optionNames.map((_, j) => (
             <div key={`name-${j}`} className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
@@ -383,8 +417,12 @@ export function ProductForm({ mode, product }: ProductFormProps) {
           ))}
         </section>
 
-        <section className="space-y-3">
-          <h2 className="text-base font-semibold">Varian</h2>
+        <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+          <StepHeading
+            step={3}
+            title="Harga, berat & stok"
+            help="Harga coret opsional, tampil dicoret di toko. Berat dipakai untuk ongkir."
+          />
           {rows.fields.map((row, index) => {
             const id = form.getValues(`variants.${index}.id`);
             return (

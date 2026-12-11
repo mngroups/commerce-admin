@@ -39,7 +39,14 @@ const productCall = async (path: string, init: { method: string; body?: string }
   withUrls(await apiData(path, init, apiProductSchema));
 
 export async function listProductsAction(params: ProductListParams): Promise<ProductList> {
-  return apiData(PRODUCTS, { method: "GET", params }, productListSchema);
+  const list = await apiData(PRODUCTS, { method: "GET", params }, productListSchema);
+  return {
+    ...list,
+    items: list.items.map((p) => ({
+      ...p,
+      cover_url: p.cover_s3_key ? mediaUrl(p.cover_s3_key) : null,
+    })),
+  };
 }
 
 export async function getProductAction(id: string): Promise<Product> {
