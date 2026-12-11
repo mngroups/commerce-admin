@@ -5,6 +5,8 @@ import { cn } from "@mono/utils";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
+import { APP_NAME } from "@/lib/app-config";
+
 import { appVersion } from "../app-version";
 
 const MARK = "/brand/monexa-mark.png";
@@ -112,7 +114,7 @@ export function MonexaEgg() {
         <p className="text-sm text-muted-foreground">
           ↑ ↑ ↓ ↓ ← → ← → B A. Anda menemukan kami! Terima kasih sudah memakai admin ini.
         </p>
-        <p className="font-mono text-xs text-muted-foreground">{`Commerce Admin v${appVersion()}`}</p>
+        <p className="font-mono text-xs text-muted-foreground">{`${APP_NAME} v${appVersion()}`}</p>
       </div>
     </DynamicModal>
   );

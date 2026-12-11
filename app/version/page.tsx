@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 
 import { appVersion } from "@/features/brand/app-version";
+import { APP_NAME } from "@/lib/app-config";
 
 export const metadata: Metadata = { title: "Versi", robots: { index: false } };
 
@@ -18,7 +19,7 @@ export default function VersionPage() {
           className="h-auto w-50"
         />
       </div>
-      <p className="text-sm text-muted-foreground">Commerce Admin, powered by Monexa</p>
+      <p className="text-sm text-muted-foreground">{APP_NAME}, powered by Monexa</p>
     </div>
   );
 }

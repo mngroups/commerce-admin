@@ -11,7 +11,7 @@ describe("BrandMark", () => {
     const imgs = container.querySelectorAll("img");
     expect(imgs).toHaveLength(2);
     expect(imgs[0]).toHaveAttribute("src", LOGO);
-    expect(imgs[0]).toHaveAttribute("alt", "Monexa Commerce");
+    expect(imgs[0]).toHaveAttribute("alt", "Omza");
     expect(imgs[0]).toHaveClass("dark:hidden");
     expect(imgs[1]).toHaveAttribute("src", `${LOGO}?variant=dark`);
     expect(imgs[1]).toHaveClass("hidden", "dark:block");
@@ -30,13 +30,13 @@ describe("BrandMark", () => {
     const { container } = render(<BrandMark logoUrl={LOGO} />);
     fireEvent.error(container.querySelectorAll("img")[0]);
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByText("Monexa Commerce")).toBeInTheDocument();
+    expect(screen.getByText("Omza")).toBeInTheDocument();
   });
 
   it("shows the app name without a logo", () => {
     render(<BrandMark logoUrl={null} />);
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByText("Monexa Commerce")).toBeInTheDocument();
+    expect(screen.getByText("Omza")).toBeInTheDocument();
   });
 
   describe("a logo that already failed before hydration", () => {
@@ -47,7 +47,7 @@ describe("BrandMark", () => {
       vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(0);
       render(<BrandMark logoUrl="https://auth.test/branding/orgs/none/logo" />);
       expect(screen.queryByRole("img")).not.toBeInTheDocument();
-      expect(screen.getByText("Monexa Commerce")).toBeInTheDocument();
+      expect(screen.getByText("Omza")).toBeInTheDocument();
     });
 
     it("drops only the dark variant when it failed before hydration", () => {

@@ -1,7 +1,7 @@
 // App identity: commerce-admin (the seller back-office of the commerce platform).
 
 /** Product name shown in the browser tab and metadata. */
-export const APP_NAME = "Monexa Commerce";
+export const APP_NAME = "Omza";
 
 /**
  * Prefix of every cookie the app sets. Change it per app so two apps on the same
