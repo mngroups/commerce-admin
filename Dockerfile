@@ -16,11 +16,8 @@ COPY patches ./patches
 ARG GITLAB_PACKAGE_GROUP_ID
 RUN --mount=type=secret,id=gitlab_npm_token \
     test -n "$GITLAB_PACKAGE_GROUP_ID" && \
-    printf '@mono:registry=https://gitlab.com/api/v4/groups/%s/-/packages/npm/\n//gitlab.com/api/v4/groups/%s/-/packages/npm/:_authToken=%s\n//gitlab.com/api/v4/projects/89199789/packages/npm/:_authToken=%s\n//gitlab.com/api/v4/projects/89199810/packages/npm/:_authToken=%s\n//gitlab.com/api/v4/projects/89199850/packages/npm/:_authToken=%s\n//gitlab.com/api/v4/projects/89199831/packages/npm/:_authToken=%s\n' \
+    printf '@mono:registry=https://gitlab.com/api/v4/groups/%s/-/packages/npm/\n//gitlab.com/api/v4/groups/%s/-/packages/npm/:_authToken=%s\n//gitlab.com/api/v4/:_authToken=%s\n' \
       "$GITLAB_PACKAGE_GROUP_ID" "$GITLAB_PACKAGE_GROUP_ID" \
-      "$(tr -d '\n' < /run/secrets/gitlab_npm_token)" \
-      "$(tr -d '\n' < /run/secrets/gitlab_npm_token)" \
-      "$(tr -d '\n' < /run/secrets/gitlab_npm_token)" \
       "$(tr -d '\n' < /run/secrets/gitlab_npm_token)" \
       "$(tr -d '\n' < /run/secrets/gitlab_npm_token)" > .npmrc && \
     pnpm install --frozen-lockfile && \
