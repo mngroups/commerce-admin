@@ -241,7 +241,7 @@ export function StockPage() {
     body = <ListError message="Gagal memuat stok" onRetry={() => refetch()} />;
   } else if (items.length === 0 && search) {
     body = (
-      <ListEmpty message="Tidak ada varian yang cocok">
+      <ListEmpty message="Tidak ada varian yang cocok" search={search}>
         <Button
           variant="outline"
           className="min-h-10"

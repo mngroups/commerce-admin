@@ -115,7 +115,7 @@ export function OrdersPage() {
     body = <ListError message="Gagal memuat pesanan" onRetry={() => refetch()} />;
   } else if (items.length === 0 && hasFilters) {
     body = (
-      <ListEmpty message="Tidak ada pesanan yang cocok dengan filter">
+      <ListEmpty message="Tidak ada pesanan yang cocok dengan filter" search={search}>
         <Button
           variant="outline"
           className="min-h-10"

@@ -15,8 +15,10 @@ describe("AuthLayout + AuthCard", () => {
       </AuthLayout>
     );
     const card = screen.getByRole("heading", { name: "Masuk" }).parentElement as HTMLElement;
-    const imgs = card.querySelectorAll("img");
+    // The client's logo (light + dark); the Monexa credit at the bottom has its own mark.
+    const imgs = card.querySelectorAll(`img[src^="${LOGO}"]`);
     expect(imgs).toHaveLength(2);
+    expect(card).toHaveTextContent(/powered by Monexa/);
     expect(imgs[1]).toHaveAttribute("src", `${LOGO}?variant=dark`);
     expect(card.firstElementChild?.contains(imgs[0])).toBe(true);
     // nothing but the card sits in the backdrop

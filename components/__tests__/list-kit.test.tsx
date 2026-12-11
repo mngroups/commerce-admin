@@ -59,6 +59,19 @@ describe("list states", () => {
   });
 });
 
+describe("ListEmpty for a search", () => {
+  it("says hello when the search is Monexa", () => {
+    render(<ListEmpty message="Tidak ada produk yang cocok" search="monexa" />);
+    expect(screen.getByRole("img", { name: "Monexa" })).toBeInTheDocument();
+    expect(screen.queryByText("Tidak ada produk yang cocok")).not.toBeInTheDocument();
+  });
+
+  it("keeps the message for any other search", () => {
+    render(<ListEmpty message="Tidak ada produk yang cocok" search="kaos" />);
+    expect(screen.getByText("Tidak ada produk yang cocok")).toBeInTheDocument();
+  });
+});
+
 describe("ListFilters", () => {
   const STATUS = {
     name: "status",

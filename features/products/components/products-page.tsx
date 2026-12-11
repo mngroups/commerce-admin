@@ -156,7 +156,7 @@ export function ProductsPage() {
     body = <ListError message="Gagal memuat produk" onRetry={() => refetch()} />;
   } else if (items.length === 0 && hasFilters) {
     body = (
-      <ListEmpty message="Tidak ada produk yang cocok dengan filter">
+      <ListEmpty message="Tidak ada produk yang cocok dengan filter" search={search}>
         <Button
           variant="outline"
           className="min-h-10"

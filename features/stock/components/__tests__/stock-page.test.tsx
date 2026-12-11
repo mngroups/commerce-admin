@@ -186,6 +186,13 @@ describe("StockPage", () => {
     await waitFor(() => expect(window.location.search).toBe("?filter=out"));
   });
 
+  it("finds Monexa when the seller searches for it", async () => {
+    window.history.replaceState(null, "", "/stok?search=monexa");
+    listStockLevelsAction.mockResolvedValue({ items: [], total: 0 });
+    renderShop(<StockPage />);
+    expect(await screen.findByText(/di balik layar/)).toBeInTheDocument();
+  });
+
   it("says when the shop has no products", async () => {
     listStockLevelsAction.mockResolvedValue({ items: [], total: 0 });
     renderShop(<StockPage />);

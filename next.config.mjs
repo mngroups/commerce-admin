@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 // Content-Security-Policy is set per request in proxy.ts (lib/security-headers.ts): its
 // form-action depends on AUTH_PORTAL_URL at runtime. Don't add a second CSP here — browsers
 // enforce every CSP header, so a stricter static one would still block the sso redirects.
@@ -17,7 +19,11 @@ const NO_STORE_HEADERS = [
 // repeating it in the build. Linting is Biome's job (`pnpm lint`), never the build's.
 const skipBuildChecks = process.env.NEXT_SKIP_BUILD_CHECKS === "true";
 
+// The version shown in the account menu, on the login card and in the Monexa easter egg.
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+
 const nextConfig = {
+  env: { NEXT_PUBLIC_APP_VERSION: version },
   output: "standalone",
   poweredByHeader: false,
   // Set per build in CI (e.g. the git SHA) to tag assets with the build they came from.

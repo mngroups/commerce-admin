@@ -19,8 +19,17 @@ vi.mock("@mono/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@mono/ui")>();
   return {
     ...actual,
-    AppShell: ({ menu, bottomNav, onLogout, onOpenChange, pathname, children }: AppShellProps) => (
+    AppShell: ({
+      menu,
+      bottomNav,
+      onLogout,
+      onOpenChange,
+      pathname,
+      appVersion,
+      children,
+    }: AppShellProps) => (
       <div data-pathname={pathname}>
+        <span data-testid="app-version">{appVersion}</span>
         <nav aria-label="Menu">
           {menu.map((item) =>
             "children" in item ? (
@@ -85,6 +94,13 @@ describe("AppShell", () => {
     vi.clearAllMocks();
     pathname = "/pesanan";
     document.cookie = "sidebar_state=; max-age=0";
+  });
+
+  it("shows the app version in the account menu", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "0.1.0");
+    renderShell(ALL);
+    expect(screen.getByTestId("app-version")).toHaveTextContent("0.1.0");
+    vi.unstubAllEnvs();
   });
 
   it("groups the menu by module", () => {

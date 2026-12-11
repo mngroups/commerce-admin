@@ -140,7 +140,10 @@ export function CustomersPage() {
     body = <ListError message="Gagal memuat pelanggan" onRetry={() => refetch()} />;
   } else if (items.length === 0) {
     body = (
-      <ListEmpty message={search ? "Tidak ada pelanggan yang cocok" : "Belum ada pelanggan"} />
+      <ListEmpty
+        message={search ? "Tidak ada pelanggan yang cocok" : "Belum ada pelanggan"}
+        search={search}
+      />
     );
   } else if (isMobile) {
     body = (

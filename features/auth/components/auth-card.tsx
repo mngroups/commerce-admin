@@ -3,6 +3,8 @@
 import { cn } from "@mono/utils";
 import { createContext, type ReactNode, useContext } from "react";
 
+import { PoweredBy } from "@/features/brand/components/brand";
+
 import { BrandMark } from "./brand-mark";
 
 const LogoContext = createContext<string | null>(null);
@@ -37,6 +39,7 @@ export function AuthCard({ children, className }: { children: ReactNode; classNa
     >
       <BrandMark logoUrl={logoUrl} />
       {children}
+      <PoweredBy className="mt-6" />
     </div>
   );
 }

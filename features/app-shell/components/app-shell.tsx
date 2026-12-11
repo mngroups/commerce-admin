@@ -7,6 +7,8 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import type { Org } from "@/features/auth/schema";
+import { appVersion } from "@/features/brand/app-version";
+import { MonexaEgg } from "@/features/brand/components/brand";
 import { useSingleShop } from "@/features/shop/shop-context";
 import { APP_NAME, COOKIES } from "@/lib/app-config";
 
@@ -45,6 +47,7 @@ export function AppShell({
       brand={<OrgSwitcher org={org} orgCount={orgCount} appName={APP_NAME} />}
       user={{ name: userName }}
       onLogout={logout}
+      appVersion={appVersion()}
       defaultOpen={defaultOpen}
       onOpenChange={(open) => {
         document.cookie = `${COOKIES.sidebarState}=${open}; path=/; max-age=31536000; samesite=lax`;
@@ -53,6 +56,7 @@ export function AppShell({
       <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-[calc(1rem+var(--safe-bottom))] md:px-8 md:py-8 xl:px-12">
         {children}
       </div>
+      <MonexaEgg />
     </MonoAppShell>
   );
 }
