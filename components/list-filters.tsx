@@ -8,6 +8,8 @@ import { useForm } from "react-hook-form";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 const ALL = "all";
+/** Every list endpoint takes `search` up to 100 characters; longer would be a 422. */
+const SEARCH_MAX = 100;
 
 export type FilterSelect = {
   name: string;
@@ -79,7 +81,7 @@ export function ListFilters({
             value={search}
             onChange={(next) => {
               typed.current = true;
-              setSearch(next);
+              setSearch(next.slice(0, SEARCH_MAX));
             }}
             label={searchLabel}
           />

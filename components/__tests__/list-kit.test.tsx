@@ -109,6 +109,18 @@ describe("ListFilters", () => {
     });
   });
 
+  it("caps the search at the API's 100 characters", async () => {
+    const onChange = vi.fn();
+    render(
+      <ListFilters searchLabel="Cari" values={{ search: "" }} selects={[]} onChange={onChange} />
+    );
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "a".repeat(120) } });
+    expect(screen.getByRole("searchbox")).toHaveValue("a".repeat(100));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith({ search: "a".repeat(100) }), {
+      timeout: 1000,
+    });
+  });
+
   it("follows a search changed from outside without reporting it", async () => {
     const onChange = vi.fn();
     const { rerender } = render(

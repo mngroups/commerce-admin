@@ -114,7 +114,7 @@ describe("StockPage", () => {
       within(await rowOf("kaos-l-hitam")).getByRole("button", { name: "Atur stok kaos-l-hitam" })
     );
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/kaos-l-hitam · stok 1\.500/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/kaos-l-hitam · fisik 1\.500/)).toBeInTheDocument();
     await user.type(within(dialog).getByRole("textbox", { name: "Jumlah" }), "10");
     await user.click(within(dialog).getByRole("button", { name: "Simpan" }));
     await waitFor(() =>
@@ -168,6 +168,22 @@ describe("StockPage", () => {
     renderShop(<StockPage />);
     await user.click(await screen.findByRole("button", { name: "Hapus filter" }));
     expect(window.location.search).toBe("");
+  });
+
+  it("steps back to the last page when its page ran empty", async () => {
+    window.history.replaceState(null, "", "/stok?filter=out&page=3");
+    listStockLevelsAction.mockImplementation(async (p: { page: number }) =>
+      p.page === 3 ? { items: [], total: 25 } : { items: rows, total: 25 }
+    );
+    renderShop(<StockPage />);
+    await waitFor(() => expect(window.location.search).toBe("?filter=out&page=2"));
+  });
+
+  it("drops the page when nothing is left at all", async () => {
+    window.history.replaceState(null, "", "/stok?filter=out&page=2");
+    listStockLevelsAction.mockResolvedValue({ items: [], total: 0 });
+    renderShop(<StockPage />);
+    await waitFor(() => expect(window.location.search).toBe("?filter=out"));
   });
 
   it("says when the shop has no products", async () => {

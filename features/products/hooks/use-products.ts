@@ -58,8 +58,9 @@ export function useMovements(params: MovementListParams) {
 }
 
 /**
- * A catalog mutation: unwraps the Server Action result, refreshes the shop's products (and
- * `also` prefixes), and toasts the API's refusal message as-is.
+ * A catalog mutation: unwraps the Server Action result, refreshes the shop's products and the
+ * Stok page's list (names, photos, variants and archiving all show there, plus `also`
+ * prefixes), and toasts the API's refusal message as-is.
  */
 function useCatalogMutation<V, T>(
   run: (vars: V) => Promise<ServerActionResult<T>>,
@@ -71,7 +72,9 @@ function useCatalogMutation<V, T>(
     mutationFn: async (vars: V) => unwrapServerAction(await run(vars)),
     onSuccess: () =>
       Promise.all(
-        ["products", ...also].map((key) => qc.invalidateQueries({ queryKey: shopKey(shopId, key) }))
+        ["products", "stock", ...also].map((key) =>
+          qc.invalidateQueries({ queryKey: shopKey(shopId, key) })
+        )
       ),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -106,4 +109,4 @@ export const useDeleteMedia = () =>
   );
 
 export const useAdjustStock = () =>
-  useCatalogMutation((body: AdjustStockBody) => adjustStockAction(body), ["movements", "stock"]);
+  useCatalogMutation((body: AdjustStockBody) => adjustStockAction(body), ["movements"]);

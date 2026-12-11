@@ -24,6 +24,11 @@ async function openAdjust() {
 describe("StockAdjustModal", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("names the variant and its physical stock", async () => {
+    await openAdjust();
+    expect(screen.getByText("KAOS-M · fisik 10")).toBeInTheDocument();
+  });
+
   it("asks for a reason on a correction", async () => {
     const dialog = within(await openAdjust());
     await user.click(dialog.getByRole("combobox", { name: /jenis/i }));

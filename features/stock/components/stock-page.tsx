@@ -12,7 +12,7 @@ import {
 import { History, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ListFilters } from "@/components/list-filters";
 import { ListEmpty, ListError } from "@/components/list-states";
@@ -219,6 +219,14 @@ export function StockPage() {
   });
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
+  // A page can run empty under its filter (e.g. restocking the last sold-out row of page 3):
+  // step back to the last page that still has rows, or to the first.
+  const ranOut = data !== undefined && items.length === 0 && page > 1;
+  useEffect(() => {
+    if (!ranOut) return;
+    const last = Math.ceil(total / PAGE_SIZE);
+    writeParams({ page: last > 1 ? last : undefined });
+  }, [ranOut, total]);
 
   const onFilterChange = useCallback(
     (patch: Record<string, string | undefined>) => writeParams({ ...patch, page: undefined }),

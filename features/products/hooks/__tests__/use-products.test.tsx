@@ -51,10 +51,12 @@ describe("product hooks", () => {
     ["useAddMedia", "addMediaAction", { id: "p1", media: { s3_key: "k", alt: "" } }],
     ["useReorderMedia", "reorderMediaAction", { id: "p1", ids: ["m1"] }],
     ["useDeleteMedia", "deleteMediaAction", { id: "p1", mediaId: "m1" }],
-  ] as const)("%s invalidates the shop's products", async (hook, action, vars) => {
+  ] as const)("%s invalidates the shop's products and stock list", async (hook, action, vars) => {
     actions[action].mockResolvedValue(ok({ id: "p1" }));
     const { qc, wrapper } = shopQueryWrapper();
     qc.setQueryData(["shop", "s1", "products", "detail", "p1"], { id: "p1" });
+    // Names, photos, variants and archiving all show on the Stok page.
+    qc.setQueryData(["shop", "s1", "stock", "levels", { page: 1 }], { items: [] });
     const { result } = renderHook(
       () => (hooks[hook] as () => { mutateAsync: (v: unknown) => Promise<unknown> })(),
       {
@@ -64,6 +66,9 @@ describe("product hooks", () => {
     await act(() => result.current.mutateAsync(vars));
     expect(actions[action]).toHaveBeenCalled();
     expect(qc.getQueryState(["shop", "s1", "products", "detail", "p1"])?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(["shop", "s1", "stock", "levels", { page: 1 }])?.isInvalidated).toBe(
+      true
+    );
   });
 
   it("refreshes products and movements after a stock adjustment", async () => {

@@ -204,7 +204,7 @@ describe("ProductForm (edit)", () => {
     );
     await user.click(row(2).getByRole("button", { name: "Atur stok KAOS-L" }));
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByText("KAOS-L · stok 4")).toBeInTheDocument();
+    expect(dialog.getByText("KAOS-L · fisik 4")).toBeInTheDocument();
     await user.type(dialog.getByRole("textbox", { name: "Jumlah" }), "5");
     await user.click(dialog.getByRole("button", { name: "Simpan" }));
     await waitFor(() =>
