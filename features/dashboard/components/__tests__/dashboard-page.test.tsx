@@ -72,6 +72,8 @@ describe("DashboardPage", () => {
     expect(tile("awaiting_payment").getByText("2")).toBeInTheDocument();
     expect(tile("ready_to_ship").getByText("3")).toBeInTheDocument();
     expect(tile("low_stock").getByText("1")).toBeInTheDocument();
+    // Low here includes sold out, so it opens the whole list, which puts both first.
+    expect(todo.getByRole("link", { name: /Stok menipis/ })).toHaveAttribute("href", "/stok");
   });
 
   it("says all is done when nothing waits", () => {
@@ -122,6 +124,7 @@ describe("DashboardPage", () => {
     expect(low.getByText("KAOS-M")).toBeInTheDocument();
     expect(low.getByText("Sisa 2")).toBeInTheDocument();
     expect(low.getByRole("link", { name: /Kaos Polos/ })).toHaveAttribute("href", "/produk/p1");
+    expect(low.getByRole("link", { name: "Lihat semua stok" })).toHaveAttribute("href", "/stok");
   });
 
   it("says so when there are no orders and no low stock", () => {

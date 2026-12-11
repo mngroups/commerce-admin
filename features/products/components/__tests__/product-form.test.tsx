@@ -13,6 +13,7 @@ const actions = {
   createProductAction: vi.fn(),
   updateProductAction: vi.fn(),
   replaceVariantsAction: vi.fn(),
+  adjustStockAction: vi.fn(),
 };
 vi.mock("../../actions/products.actions", () => actions);
 vi.mock("@/features/categories/actions/categories.actions", () => ({
@@ -63,6 +64,9 @@ const user = userEvent.setup({ pointerEventsCheck: 0 });
 const row = (n: number) => within(screen.getByRole("group", { name: `Varian ${n}` }));
 const field = (scope: ReturnType<typeof within> | typeof screen, name: string) =>
   scope.getByRole("textbox", { name });
+/** Matches a paragraph whose text, across its spans, is exactly `text`. */
+const byText = (text: string) => (_: string, el: Element | null) =>
+  el?.tagName === "P" && el.textContent === text;
 const save = () => screen.getByRole("button", { name: "Simpan" });
 
 async function fillSimple() {
@@ -184,9 +188,44 @@ describe("ProductForm (edit)", () => {
     expect(field(screen, "Nama opsi 1")).toHaveValue("Ukuran");
     expect(field(row(1), "Harga")).toHaveValue("75.000");
     expect(field(row(2), "Harga coret")).toHaveValue("90.000");
-    expect(row(1).getByText("Stok 10 · dipesan 2")).toBeInTheDocument();
-    expect(row(2).getByText("Stok 4")).toBeInTheDocument();
+    expect(row(1).getByText(byText("Tersedia 8 · dipesan 2 · fisik 10"))).toBeInTheDocument();
+    expect(row(2).getByText(byText("Tersedia 4 · dipesan 0 · fisik 4"))).toBeInTheDocument();
     expect(row(1).queryByRole("textbox", { name: "Stok awal" })).not.toBeInTheDocument();
+  });
+
+  it("adjusts a saved variant's stock from its row, without submitting the form", async () => {
+    actions.adjustStockAction.mockResolvedValue(
+      ok({ variant_id: "v2", on_hand: 9, reserved: 0, available: 9 })
+    );
+    renderShop(<ProductForm mode="edit" product={PRODUCT} />);
+    expect(row(1).getByRole("link", { name: "Riwayat stok KAOS-M" })).toHaveAttribute(
+      "href",
+      "/riwayat-stok?variant_id=v1"
+    );
+    await user.click(row(2).getByRole("button", { name: "Atur stok KAOS-L" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText("KAOS-L · stok 4")).toBeInTheDocument();
+    await user.type(dialog.getByRole("textbox", { name: "Jumlah" }), "5");
+    await user.click(dialog.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.adjustStockAction).toHaveBeenCalledWith({
+        variant_id: "v2",
+        type: "receive",
+        qty: 5,
+      })
+    );
+    expect(actions.updateProductAction).not.toHaveBeenCalled();
+    expect(actions.replaceVariantsAction).not.toHaveBeenCalled();
+  });
+
+  it("offers no stock adjustment for an untracked variant", () => {
+    const untracked = {
+      ...PRODUCT,
+      variants: [{ ...PRODUCT.variants[0]!, track_stock: false }],
+    };
+    renderShop(<ProductForm mode="edit" product={untracked} />);
+    expect(row(1).getByText("Stok tidak dilacak")).toBeInTheDocument();
+    expect(row(1).queryByRole("button", { name: /Atur stok/ })).not.toBeInTheDocument();
   });
 
   it("saves a name change without touching the variants", async () => {

@@ -62,9 +62,14 @@ function Available({ row }: { row: StockLevelRow }) {
     return <span className="text-sm text-muted-foreground">Tidak dilacak</span>;
   }
   return (
-    <span className="inline-flex items-center justify-end gap-2">
-      <StockFlag row={row} />
-      <span className="font-semibold tabular-nums">{formatCount(row.available)}</span>
+    <span className="block space-y-0.5 text-right">
+      <span className="flex items-center justify-end gap-2">
+        <StockFlag row={row} />
+        <span className="font-semibold tabular-nums">{formatCount(row.available)}</span>
+      </span>
+      <span className="block text-xs text-muted-foreground tabular-nums">
+        {`fisik ${formatCount(row.on_hand)}`}
+      </span>
     </span>
   );
 }
@@ -117,21 +122,25 @@ function columns(onAdjust: (r: StockLevelRow) => void): TableColumn<StockLevelRo
     {
       id: "product",
       header: "Produk",
-      minWidth: 200,
-      width: 260,
+      minWidth: 180,
       cell: (r) => <ProductCell row={r} />,
     },
-    { id: "variant", header: "Varian", minWidth: 140, cell: (r) => variantLabel(r) },
     {
-      id: "sku",
-      header: "SKU",
-      cell: (r) => <span className="font-mono text-xs break-all">{r.sku}</span>,
+      id: "variant",
+      header: "Varian",
+      minWidth: 160,
+      cell: (r) => (
+        <span className="block min-w-0 space-y-0.5">
+          <span className="block break-words">{variantLabel(r)}</span>
+          <span className="block font-mono text-xs break-all text-muted-foreground">{r.sku}</span>
+        </span>
+      ),
     },
     {
       id: "available",
       header: "Tersedia",
       horizontalAlign: "right",
-      minWidth: 150,
+      minWidth: 130,
       cell: (r) => <Available row={r} />,
     },
     {
@@ -141,16 +150,9 @@ function columns(onAdjust: (r: StockLevelRow) => void): TableColumn<StockLevelRo
       cell: (r) => (r.track_stock ? count(r.reserved) : "–"),
     },
     {
-      id: "on_hand",
-      header: "Stok fisik",
-      horizontalAlign: "right",
-      cell: (r) => (r.track_stock ? count(r.on_hand) : "–"),
-    },
-    {
       id: "actions",
       header: "Aksi",
       horizontalAlign: "right",
-      minWidth: 220,
       cell: (r) => <Actions row={r} onAdjust={onAdjust} />,
     },
   ];

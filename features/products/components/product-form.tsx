@@ -14,7 +14,7 @@ import {
   Switch,
 } from "@mono/ui";
 import { formatIndonesianNumber } from "@mono/utils";
-import { Plus, Trash2 } from "lucide-react";
+import { History, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -40,6 +40,7 @@ import {
   toVariantBody,
   type Variant,
 } from "../schema";
+import { type AdjustTarget, StockAdjustModal } from "./stock-adjust-modal";
 
 const MAX_OPTIONS = 2;
 
@@ -90,12 +91,45 @@ export function toFormValues(product: Product): ProductFormInput {
 
 const TOP_FIELDS = ["name", "description", "category_id", "status"] as const;
 
-function StockNote({ variant }: { variant: Variant }) {
+/** A saved variant's stock, with "Atur stok" (modal) and its history. Read-only numbers. */
+function StockStrip({ variant, onAdjust }: { variant: Variant; onAdjust: (v: Variant) => void }) {
   return (
-    <p className="text-sm text-muted-foreground">
-      Stok {formatCount(variant.on_hand)}
-      {variant.reserved > 0 && ` · dipesan ${formatCount(variant.reserved)}`}
-    </p>
+    <div className="flex flex-col gap-2 rounded-lg border bg-card px-3 py-2 md:flex-row md:items-center md:justify-between">
+      {variant.track_stock ? (
+        <p className="text-sm">
+          <span className="font-semibold">{`Tersedia ${formatCount(variant.on_hand - variant.reserved)}`}</span>
+          <span className="text-muted-foreground">
+            {` · dipesan ${formatCount(variant.reserved)} · fisik ${formatCount(variant.on_hand)}`}
+          </span>
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground">Stok tidak dilacak</p>
+      )}
+      <div className="flex shrink-0 gap-2">
+        {variant.track_stock && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-10"
+            aria-label={`Atur stok ${variant.sku}`}
+            onClick={() => onAdjust(variant)}
+          >
+            <SlidersHorizontal />
+            Atur stok
+          </Button>
+        )}
+        <Button asChild variant="ghost" size="sm" className="min-h-10">
+          <Link
+            href={`/riwayat-stok?variant_id=${encodeURIComponent(variant.id)}`}
+            aria-label={`Riwayat stok ${variant.sku}`}
+          >
+            <History />
+            Riwayat
+          </Link>
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -137,6 +171,7 @@ function VariantRow({
   saved,
   canRemove,
   onRemove,
+  onAdjust,
 }: {
   index: number;
   control: Control<ProductFormInput>;
@@ -144,6 +179,7 @@ function VariantRow({
   saved?: Variant;
   canRemove: boolean;
   onRemove: () => void;
+  onAdjust: (v: Variant) => void;
 }) {
   const n = index + 1;
   return (
@@ -199,11 +235,7 @@ function VariantRow({
           label="Berat (gram)"
           thousands
         />
-        {saved ? (
-          <div className="col-span-2 flex items-center md:col-span-1">
-            <StockNote variant={saved} />
-          </div>
-        ) : (
+        {!saved && (
           <FloatingInput
             control={control}
             name={`variants.${index}.initial_stock`}
@@ -212,6 +244,7 @@ function VariantRow({
           />
         )}
       </div>
+      {saved && <StockStrip variant={saved} onAdjust={onAdjust} />}
       <Controller
         control={control}
         name={`variants.${index}.track_stock`}
@@ -250,6 +283,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
   const rows = useFieldArray({ control: form.control, name: "variants", keyName: "key" });
   const optionNames = form.watch("option_names");
   const [pendingRemoval, setPendingRemoval] = useState<number | null>(null);
+  const [adjusting, setAdjusting] = useState<AdjustTarget | null>(null);
   const { clearDraft } = useFormDraft(plainForm, {
     key: mode === "create" ? "product-form:new" : null,
   });
@@ -434,6 +468,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
                 saved={id ? savedById.get(id) : undefined}
                 canRemove={rows.fields.length > 1}
                 onRemove={() => removeRow(index)}
+                onAdjust={setAdjusting}
               />
             );
           })}
@@ -471,6 +506,8 @@ export function ProductForm({ mode, product }: ProductFormProps) {
           setPendingRemoval(null);
         }}
       />
+      {/* Outside <form>: React bubbles the modal's submit through the portal to its parents. */}
+      <StockAdjustModal variant={adjusting} onClose={() => setAdjusting(null)} />
     </Form>
   );
 }

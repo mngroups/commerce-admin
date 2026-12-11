@@ -16,7 +16,6 @@ import { ProductDetailSkeleton } from "./product-detail-skeleton";
 import { ProductForm } from "./product-form";
 import { ProductMedia } from "./product-media";
 import { ProductStatusLabel } from "./products-page";
-import { StockSection } from "./stock-section";
 
 function ArchiveButton({ product }: { product: Product }) {
   const router = useRouter();
@@ -72,7 +71,6 @@ export function ProductDetailPage({ id }: { id: string }) {
         {canManage && product.status !== "archived" && <ArchiveButton product={product} />}
       </PageHeader>
       <ProductMedia product={product} />
-      <StockSection product={product} />
       <ProductForm key={product.updated_at} mode="edit" product={product} />
     </div>
   );

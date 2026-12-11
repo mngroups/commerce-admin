@@ -65,7 +65,8 @@ const TODOS: Todo[] = [
     hint: "Varian dengan sisa 5 atau kurang",
     icon: PackageMinus,
     tone: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
-    href: "#stok-menipis",
+    // Low here includes sold out; the Stok page lists both first, most urgent on top.
+    href: "/stok",
     count: (d) => d.low_stock.length,
   },
 ];
@@ -350,14 +351,15 @@ function RecentOrders({ data }: { data: Dashboard }) {
 
 function LowStock({ data }: { data: Dashboard }) {
   return (
-    <section
-      id="stok-menipis"
-      aria-labelledby="low-title"
-      className={cn(CARD, "scroll-mt-20 p-4 md:p-6")}
-    >
-      <h2 id="low-title" className="text-base font-semibold">
-        Stok menipis
-      </h2>
+    <section aria-labelledby="low-title" className={cn(CARD, "p-4 md:p-6")}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="low-title" className="text-base font-semibold">
+          Stok menipis
+        </h2>
+        <Link href="/stok" className="text-sm font-medium text-primary hover:underline">
+          Lihat semua stok
+        </Link>
+      </div>
       {data.low_stock.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Semua stok aman</p>
       ) : (

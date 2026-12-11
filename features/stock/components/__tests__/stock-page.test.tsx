@@ -85,7 +85,7 @@ describe("StockPage", () => {
     expect(within(r).getByText("Kaos Polos")).toBeInTheDocument();
     expect(within(r).getByText("Warna: Hitam · Ukuran: L")).toBeInTheDocument();
     expect(within(r).getByText("1.498")).toBeInTheDocument();
-    expect(within(r).getByText("1.500")).toBeInTheDocument();
+    expect(within(r).getByText("fisik 1.500")).toBeInTheDocument();
     expect(within(r).getByRole("link", { name: "Riwayat stok kaos-l-hitam" })).toHaveAttribute(
       "href",
       "/riwayat-stok?variant_id=v1"

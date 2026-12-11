@@ -58,6 +58,13 @@ describe("ProductDetailPage", () => {
     expect(actions.getProductAction).toHaveBeenCalledWith("p1");
   });
 
+  it("lists each variant once, with its stock in the form", async () => {
+    renderShop(<ProductDetailPage id="p1" />);
+    await screen.findByRole("heading", { name: "Kaos Polos" });
+    expect(screen.queryByRole("heading", { name: "Stok" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Atur stok KAOS" })).toHaveLength(1);
+  });
+
   it("archives after confirmation and returns to the list", async () => {
     actions.archiveProductAction.mockResolvedValue(ok(null));
     renderShop(<ProductDetailPage id="p1" />);

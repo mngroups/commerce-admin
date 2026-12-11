@@ -5,53 +5,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
 
-import type { Product } from "../../schema";
-
 const adjustStockAction = vi.fn();
 vi.mock("../../actions/products.actions", () => ({ adjustStockAction }));
 
-const { StockSection } = await import("../stock-section");
-
-const variant = (over: object) => ({
-  id: "v1",
-  sku: "KAOS-M",
-  options: { Ukuran: "M" },
-  price: 1,
-  compare_at_price: null,
-  weight_grams: 1,
-  track_stock: true,
-  on_hand: 10,
-  reserved: 2,
-  ...over,
-});
-const PRODUCT = {
-  id: "p1",
-  variants: [variant({}), variant({ id: "v2", sku: "KAOS", options: {}, on_hand: 0, reserved: 0 })],
-} as unknown as Product;
+const { StockAdjustModal } = await import("../stock-adjust-modal");
 
 const user = userEvent.setup({ pointerEventsCheck: 0 });
 
-async function openAdjust(sku = "KAOS-M") {
-  renderShop(<StockSection product={PRODUCT} />);
-  const row = screen.getByText(sku).closest("[data-variant]") as HTMLElement;
-  await user.click(within(row).getByRole("button", { name: `Atur stok ${sku}` }));
+const onClose = vi.fn();
+
+async function openAdjust() {
+  renderShop(
+    <StockAdjustModal variant={{ id: "v1", sku: "KAOS-M", on_hand: 10 }} onClose={onClose} />
+  );
   return screen.findByRole("dialog");
 }
 
-describe("StockSection", () => {
+describe("StockAdjustModal", () => {
   beforeEach(() => vi.clearAllMocks());
-
-  it("lists each variant's stock with a history link", () => {
-    renderShop(<StockSection product={PRODUCT} />);
-    const row = screen.getByText("KAOS-M").closest("[data-variant]") as HTMLElement;
-    expect(within(row).getByText("Ukuran: M")).toBeInTheDocument();
-    expect(within(row).getByText("Stok 10 · dipesan 2 · tersedia 8")).toBeInTheDocument();
-    expect(within(row).getByRole("link", { name: "Riwayat stok KAOS-M" })).toHaveAttribute(
-      "href",
-      "/stok?variant_id=v1"
-    );
-    expect(screen.getByText("Standar")).toBeInTheDocument();
-  });
 
   it("asks for a reason on a correction", async () => {
     const dialog = within(await openAdjust());
@@ -81,6 +52,7 @@ describe("StockSection", () => {
       })
     );
     expect(await screen.findByText("Stok diperbarui")).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("rejects zero on goods received", async () => {
