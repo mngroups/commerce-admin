@@ -33,7 +33,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
     "@mono/auth": "^0.4.0",
-    "@mono/commerce": "file:../.local-packages/mono-commerce-0.2.0.tgz",
+    "@mono/commerce": "0.2.0",
     "@mono/hooks": "^0.2.1",
     "@mono/ui": "^0.3.7",
     "@mono/utils": "^0.2.0",
