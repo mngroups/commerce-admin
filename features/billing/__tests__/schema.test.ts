@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+
+import { contractKeys } from "@/test-utils/contract";
+import { INVOICE } from "@/test-utils/fixtures/invoice";
+
+import {
+  canPay,
+  invoiceLineSchema,
+  invoiceListSchema,
+  invoiceSchema,
+  invoiceStatus,
+  LINE_KIND_LABELS,
+  periodText,
+} from "../schema";
+
+const NOW = Date.parse("2026-12-15T04:00:00Z");
+
+describe("invoice schema mirrors the API", () => {
+  it("list item and detail", () => {
+    const keys = Object.keys(invoiceSchema.shape).sort();
+    expect(keys).toEqual(contractKeys("/v1/shop/billing/invoices", "get", "items"));
+    expect(keys).toEqual(contractKeys("/v1/shop/billing/invoices/{id}", "get"));
+  });
+
+  it("lines and list envelope", () => {
+    expect(Object.keys(invoiceLineSchema.shape).sort()).toEqual(
+      ["amount", "created_by", "description", "id", "kind", "quantity"].sort()
+    );
+    expect(Object.keys(invoiceListSchema.shape).sort()).toEqual(
+      contractKeys("/v1/shop/billing/invoices", "get")
+    );
+    expect(invoiceSchema.parse(INVOICE)).toEqual(INVOICE);
+  });
+});
+
+describe("invoiceStatus", () => {
+  it("issued before its due date is unpaid", () => {
+    expect(invoiceStatus(INVOICE, NOW)).toEqual({ label: "Belum dibayar", tone: "warning" });
+  });
+
+  it("issued past its due date is late", () => {
+    expect(invoiceStatus({ ...INVOICE, due_at: "2026-12-14T00:00:00Z" }, NOW)).toEqual({
+      label: "Terlambat",
+      tone: "danger",
+    });
+  });
+
+  it("issued without a due date is unpaid", () => {
+    expect(invoiceStatus({ ...INVOICE, due_at: null }, NOW).label).toBe("Belum dibayar");
+  });
+
+  it("paid, void and draft", () => {
+    expect(invoiceStatus({ status: "paid", due_at: "2026-12-01T00:00:00Z" }, NOW)).toEqual({
+      label: "Lunas",
+      tone: "success",
+    });
+    expect(invoiceStatus({ status: "void", due_at: null }, NOW)).toEqual({
+      label: "Dibatalkan",
+      tone: "default",
+    });
+    expect(invoiceStatus({ status: "draft", due_at: null }, NOW)).toEqual({
+      label: "Draf",
+      tone: "default",
+    });
+  });
+
+  it("defaults to the current time", () => {
+    expect(invoiceStatus({ status: "issued", due_at: "2000-01-01T00:00:00Z" }).label).toBe(
+      "Terlambat"
+    );
+  });
+});
+
+describe("display helpers", () => {
+  it("periodText reads a month in Indonesian", () => {
+    expect(periodText("2026-12")).toBe("Des 2026");
+    expect(periodText("2027-01")).toBe("Jan 2027");
+  });
+
+  it("labels every line kind", () => {
+    expect(LINE_KIND_LABELS).toEqual({
+      subscription: "Langganan",
+      setup: "Biaya setup",
+      mall_fee: "Fee mall",
+      adjustment: "Penyesuaian",
+    });
+  });
+
+  it("canPay needs an issued invoice with a link", () => {
+    expect(canPay({ status: "issued", payment_url: "https://pay.example/x" })).toBe(true);
+    expect(canPay({ status: "issued", payment_url: null })).toBe(false);
+    expect(canPay({ status: "paid", payment_url: "https://pay.example/x" })).toBe(false);
+  });
+});
