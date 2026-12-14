@@ -3,17 +3,17 @@
 import { Button, PageHeader, Skeleton } from "@mono/ui";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { ListError } from "@/components/list-states";
 
 import { usePlatformShop } from "../hooks/use-platform-shop";
+import { LocationCard } from "./location-card";
 import { SubscriptionCard } from "./subscription-card";
 
 const BACK = { href: "/platform/toko", label: "Kembali ke daftar toko" };
 
 /** An MN operator's page for one shop: its plan and mall fee, then its location. */
-export function ShopDetailPage({ id, children }: { id: string; children?: ReactNode }) {
+export function ShopDetailPage({ id }: { id: string }) {
   const { data: shop, isLoading, isError, refetch } = usePlatformShop(id);
 
   if (isLoading) {
@@ -43,7 +43,7 @@ export function ShopDetailPage({ id, children }: { id: string; children?: ReactN
     <div className="mx-auto max-w-3xl min-w-0 space-y-6 md:space-y-8">
       <PageHeader title={shop.name} subtitle={shop.slug} back={BACK} linkComponent={Link} />
       <SubscriptionCard shopId={shop.id} />
-      {children}
+      <LocationCard shopId={shop.id} />
     </div>
   );
 }

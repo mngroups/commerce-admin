@@ -3,17 +3,19 @@
 import { unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
+import type { ShopLocation } from "@/features/shop/location-schema";
 import { shopKey, useShopId } from "@/features/shop/shop-context";
 import { toast } from "@/lib/toast";
-
 import {
   changeSubscriptionAction,
+  getPlatformLocationAction,
   getPlatformShopAction,
   getSubscriptionAction,
   listPlansAction,
+  setPlatformLocationAction,
   startSubscriptionAction,
 } from "../actions/platform-shops.actions";
+
 import type { ChangeSubscriptionBody, StartSubscriptionBody } from "../subscription-schema";
 import { PLATFORM_SHOPS_KEY } from "./use-platform-shops";
 
@@ -66,4 +68,23 @@ export function useChangeSubscription(id: string) {
   return useSubscriptionMutation(id, async (body: ChangeSubscriptionBody) =>
     unwrapServerAction(await changeSubscriptionAction(id, body))
   );
+}
+
+export function usePlatformLocation(id: string) {
+  const orgId = useShopId();
+  return useQuery({
+    queryKey: platformShopKey(orgId, id, "location"),
+    queryFn: () => getPlatformLocationAction(id),
+  });
+}
+
+export function useSetPlatformLocation(id: string) {
+  const orgId = useShopId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: ShopLocation) =>
+      unwrapServerAction(await setPlatformLocationAction(id, body)),
+    onSuccess: (saved) => qc.setQueryData(platformShopKey(orgId, id, "location"), saved),
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
 }

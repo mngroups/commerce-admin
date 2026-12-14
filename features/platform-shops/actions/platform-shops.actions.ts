@@ -2,6 +2,7 @@
 
 import { ApiError, wrapServerAction } from "@mono/auth";
 
+import { type ShopLocation, shopLocationSchema } from "@/features/shop/location-schema";
 import { apiData } from "@/lib/api";
 
 import {
@@ -74,6 +75,22 @@ export async function changeSubscriptionAction(id: string, body: ChangeSubscript
       `${shopPath(id)}/subscription`,
       { method: "PATCH", body: JSON.stringify(body) },
       subscriptionSchema
+    )
+  );
+}
+
+/** Any shop's location, for the operator's form. */
+export async function getPlatformLocationAction(id: string): Promise<ShopLocation> {
+  return apiData(`${shopPath(id)}/location`, { method: "GET" }, shopLocationSchema);
+}
+
+/** A full replace: a null field clears it. */
+export async function setPlatformLocationAction(id: string, body: ShopLocation) {
+  return wrapServerAction(() =>
+    apiData(
+      `${shopPath(id)}/location`,
+      { method: "PUT", body: JSON.stringify(body) },
+      shopLocationSchema
     )
   );
 }
