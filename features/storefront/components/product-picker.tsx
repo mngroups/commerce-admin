@@ -97,7 +97,12 @@ function ProductChoices({ picked, onPick }: { picked: string[]; onPick: (ids: st
   return (
     <div className="space-y-3">
       <form onSubmit={submit} className="flex gap-2">
-        <Input aria-label="Cari produk" value={term} onChange={(e) => setTerm(e.target.value)} />
+        <Input
+          aria-label="Cari produk"
+          placeholder="Cari produk"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+        />
         <Button type="submit" variant="outline" aria-label="Cari">
           <Search />
         </Button>
