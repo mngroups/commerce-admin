@@ -29,14 +29,18 @@ describe("PlatformShopsPage", () => {
     actions.listPlatformShopsAction.mockResolvedValue({ items: [SETTINGS], total: 1 });
   });
 
-  it("lists shops without an action column", async () => {
+  it("lists shops with a detail button", async () => {
     renderShop(<PlatformShopsPage />);
     const row = (await screen.findByText("Toko Contoh")).closest("tr") as HTMLElement;
     expect(within(row).getByText("toko-contoh")).toBeInTheDocument();
     expect(within(row).getByText("toko.contoh.id")).toBeInTheDocument();
     expect(within(row).getByText("Aktif")).toBeInTheDocument();
     expect(within(row).getByText("1 Des 2026")).toBeInTheDocument();
-    expect(screen.queryByRole("columnheader", { name: "Aksi" })).not.toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Aksi" })).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "Lihat detail Toko Contoh" })).toHaveAttribute(
+      "href",
+      "/platform/toko/s1"
+    );
   });
 
   it("creates a shop after validating the org id and slug", async () => {
@@ -87,5 +91,9 @@ describe("PlatformShopsPage", () => {
     renderShop(<PlatformShopsPage />);
     expect(await screen.findByText("Toko Contoh")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Lihat detail Toko Contoh" })).toHaveAttribute(
+      "href",
+      "/platform/toko/s1"
+    );
   });
 });
