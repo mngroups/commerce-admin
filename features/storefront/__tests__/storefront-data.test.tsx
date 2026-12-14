@@ -50,7 +50,8 @@ describe("storefront data", () => {
     });
     expect(data.store).toEqual({
       preview_origin: "https://kopi.omza.mngroup.id",
-      public_url: "https://kopiku.id",
+      // VIEW's plan has no custom domain, so "Lihat toko" stays on the Omza address.
+      public_url: "https://kopi.omza.mngroup.id",
     });
     expect(data.custom_domain).toBe("kopiku.id");
   });

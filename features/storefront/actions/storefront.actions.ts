@@ -22,7 +22,12 @@ export async function getStorefrontAction(): Promise<StorefrontPageData> {
     apiData("/v1/shop/settings", { method: "GET" }, shopSettingsSchema),
   ]);
   const media = Object.fromEntries(configMediaKeys(view.draft).map((k) => [k, mediaUrl(k)]));
-  return { view, media, store: storeUrls(settings), custom_domain: settings.domain };
+  return {
+    view,
+    media,
+    store: storeUrls(settings, view.custom_domain_allowed),
+    custom_domain: settings.domain,
+  };
 }
 
 export async function saveDraftAction(config: StorefrontConfig) {

@@ -23,6 +23,8 @@ const WIDTHS = [
 
 /** A token is reused only while it has more than this left. */
 const MIN_LIFE_MS = 60_000;
+/** Mobile refreshes its held token this long before it expires. */
+const REFRESH_BEFORE_MS = 90_000;
 
 const fresh = (t: PreviewToken | null): t is PreviewToken =>
   t !== null && Date.parse(t.expires_at) - Date.now() > MIN_LIFE_MS;
@@ -67,6 +69,21 @@ export function PreviewPane({ origin, reloadKey }: PreviewPaneProps) {
   useEffect(() => {
     if (origin) reload();
   }, [origin, reloadKey, reload]);
+
+  // Mobile opens the preview in a new tab, which must happen synchronously on the tap (iOS blocks
+  // a window.open after an await). Keep the held token fresh so the tap always has one.
+  useEffect(() => {
+    if (!isMobile || !origin || !held.current) return;
+    const due = Date.parse(held.current.expires_at) - Date.now() - REFRESH_BEFORE_MS;
+    const timer = setTimeout(
+      () => {
+        held.current = null;
+        ensure().catch(() => setFailed(true));
+      },
+      Math.max(0, due)
+    );
+    return () => clearTimeout(timer);
+  }, [isMobile, origin, token, ensure]);
 
   if (!origin) {
     return (

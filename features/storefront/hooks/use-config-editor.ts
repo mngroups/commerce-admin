@@ -8,6 +8,7 @@ import {
 } from "@mono/commerce";
 import { useCallback, useMemo, useReducer } from "react";
 
+import { issueMessage } from "../helpers/issue-message";
 import { newSection } from "../helpers/section-defaults";
 
 type Brand = StorefrontConfig["brand"];
@@ -36,7 +37,8 @@ const sections = (c: StorefrontConfig) => c.home.sections;
 
 function reducer(state: State, action: Action): State {
   if (action.kind === "saved") {
-    return { config: structuredClone(action.config), saved: JSON.stringify(action.config) };
+    // Only the baseline moves: edits typed while the save was in flight stay (and stay dirty).
+    return { ...state, saved: JSON.stringify(action.config) };
   }
   const config = structuredClone(state.config);
   action.edit(config);
@@ -91,7 +93,8 @@ export function useConfigEditor(initial: StorefrontConfig) {
         edit((c) => {
           c.home.sections = sections(c).filter((s) => s.id !== id);
         }),
-      markSaved: (saved: StorefrontConfig) => dispatch({ kind: "saved", config: saved }),
+      /** Marks `sent` (the config the save request carried) as the saved baseline. */
+      markSaved: (sent: StorefrontConfig) => dispatch({ kind: "saved", config: sent }),
     }),
     [edit]
   );
@@ -107,7 +110,7 @@ export function useConfigEditor(initial: StorefrontConfig) {
         area === "home" && typeof index === "number"
           ? (config.home.sections[index]?.id ?? "home")
           : String(area);
-      errors[key] ??= issue.message;
+      errors[key] ??= issueMessage(issue);
     }
     return { ok: false, errors };
   }, [config]);

@@ -143,4 +143,33 @@ describe("StorefrontPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Simpan draf" })).toBeDisabled());
   });
+
+  it("asks before leaving through an in-app link with unsaved edits", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const link = document.createElement("a");
+    link.href = "/pesanan";
+    link.textContent = "Pesanan";
+    document.body.append(link);
+    renderShop(<StorefrontPage />);
+    await screen.findByRole("tab", { name: "Tema" });
+    expect(link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))).toBe(
+      true
+    );
+    expect(confirm).not.toHaveBeenCalled();
+    await editPreset();
+    const unload = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent;
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+    expect(link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))).toBe(
+      false
+    );
+    expect(confirm).toHaveBeenCalledWith("Perubahan belum disimpan. Tinggalkan halaman ini?");
+    confirm.mockReturnValue(true);
+    const leave = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.addEventListener("click", (e) => e.preventDefault(), { once: true });
+    link.dispatchEvent(leave);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    link.remove();
+    confirm.mockRestore();
+  });
 });

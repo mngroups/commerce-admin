@@ -16,8 +16,8 @@ import {
 } from "@mono/ui";
 import { Plus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
-import type { z } from "zod";
 
+import { issueMessage } from "../helpers/issue-message";
 import { MODEL_LABELS, SECTION_LABELS } from "../schema";
 import { CategoryPicker } from "./category-picker";
 import { MediaField } from "./media-field";
@@ -40,21 +40,6 @@ function patched(content: Content, patch: Content): Content {
   return next;
 }
 
-/** An Indonesian line for the first problem Zod finds; the hero refine already speaks Indonesian. */
-function describe(issue: z.core.$ZodIssue): string {
-  if (issue.code === "custom") return issue.message;
-  const isList = issue.path.some(
-    (p) => p === "items" || p === "product_ids" || p === "category_ids"
-  );
-  if (issue.code === "too_small")
-    return isList && issue.origin === "array"
-      ? "Tambahkan minimal satu"
-      : "Lengkapi isian yang wajib";
-  if (issue.code === "too_big")
-    return issue.origin === "array" ? "Terlalu banyak item" : "Isian terlalu panjang";
-  return "Isian belum lengkap";
-}
-
 /** Edits one homepage section on a local copy; "Simpan" hands it back only when it is valid. */
 export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSheetProps) {
   const [draft, setDraft] = useState<StorefrontSection>(() => structuredClone(section));
@@ -69,7 +54,7 @@ export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSh
   const save = () => {
     const parsed = storefrontSectionSchema.safeParse(draft);
     if (!parsed.success) {
-      setError(describe(parsed.error.issues[0]));
+      setError(issueMessage(parsed.error.issues[0]));
       return;
     }
     onSave(parsed.data);

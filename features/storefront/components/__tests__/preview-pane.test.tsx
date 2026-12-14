@@ -74,6 +74,19 @@ describe("PreviewPane", () => {
     expect(screen.queryByTitle("Pratinjau toko")).not.toBeInTheDocument();
   });
 
+  it("keeps a fresh token on mobile so the tab opens without a popup block", async () => {
+    mobile = true;
+    actions.previewTokenAction
+      .mockResolvedValueOnce(token("t1", 80_000))
+      .mockResolvedValueOnce(token("t2", 600_000));
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const user = userEvent.setup();
+    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    await waitFor(() => expect(actions.previewTokenAction).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
+    expect(open).toHaveBeenCalledWith(`${ORIGIN}/api/preview?token=t2`, "_blank", "noopener");
+  });
+
   it("explains a missing store host", () => {
     renderShop(<PreviewPane origin={null} reloadKey={0} />);
     expect(screen.getByText(/Pratinjau belum tersedia/)).toBeInTheDocument();

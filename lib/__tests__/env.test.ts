@@ -21,19 +21,24 @@ describe("env", () => {
 
   it("builds the store addresses from the platform suffix", () => {
     vi.stubEnv("STOREFRONT_HOST_SUFFIX", ".omza.mngroup.id");
-    expect(storeUrls({ slug: "kopi", domain: null })).toEqual({
+    expect(storeUrls({ slug: "kopi", domain: null }, true)).toEqual({
       preview_origin: "https://kopi.omza.mngroup.id",
       public_url: "https://kopi.omza.mngroup.id",
     });
-    expect(storeUrls({ slug: "kopi", domain: "kopiku.id" })).toEqual({
+    expect(storeUrls({ slug: "kopi", domain: "kopiku.id" }, true)).toEqual({
       preview_origin: "https://kopi.omza.mngroup.id",
       public_url: "https://kopiku.id",
+    });
+    // A plan without custom domains: the stored domain isn't served, so link the Omza address.
+    expect(storeUrls({ slug: "kopi", domain: "kopiku.id" }, false)).toEqual({
+      preview_origin: "https://kopi.omza.mngroup.id",
+      public_url: "https://kopi.omza.mngroup.id",
     });
   });
 
   it.each(["", "omza.mngroup.id"])("has no store addresses for suffix %j", (suffix) => {
     vi.stubEnv("STOREFRONT_HOST_SUFFIX", suffix);
-    expect(storeUrls({ slug: "kopi", domain: null })).toBeNull();
+    expect(storeUrls({ slug: "kopi", domain: null }, true)).toBeNull();
   });
 
   it("falls back to a root-relative key without a base", () => {

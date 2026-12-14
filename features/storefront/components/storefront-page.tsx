@@ -59,6 +59,8 @@ export function StorefrontPage() {
   );
 }
 
+const LEAVE_PROMPT = "Perubahan belum disimpan. Tinggalkan halaman ini?";
+
 function StorefrontEditor({ data }: { data: StorefrontPageData }) {
   const { view, store, media } = data;
   const editor = useConfigEditor(view.draft);
@@ -72,9 +74,31 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
 
   useEffect(() => {
     if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = ""; // older Safari only prompts when this is set
+    };
+    // Client-side navigation (sidebar, next/link) never fires beforeunload: ask first. Capture
+    // phase on document runs before React's root listener, so a refusal stops next/link too.
+    const guard = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+        return;
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (!(a instanceof HTMLAnchorElement) || a.target === "_blank" || a.hasAttribute("download"))
+        return;
+      const to = new URL(a.href, window.location.href);
+      if (to.origin !== window.location.origin || to.pathname === window.location.pathname) return;
+      if (!window.confirm(LEAVE_PROMPT)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    document.addEventListener("click", guard, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", guard, true);
+    };
   }, [dirty]);
 
   /** Validates, then saves; false when nothing was saved. */
@@ -88,8 +112,8 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
       return false;
     }
     try {
-      const saved = await saveDraft.mutateAsync(res.config);
-      editor.markSaved(saved.draft);
+      await saveDraft.mutateAsync(res.config);
+      editor.markSaved(res.config);
       setErrors({});
       setReloadKey((k) => k + 1);
       return true;

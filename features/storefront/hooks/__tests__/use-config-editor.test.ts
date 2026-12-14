@@ -41,6 +41,29 @@ describe("useConfigEditor", () => {
     expect(DRAFT.theme.preset).toBe("segar");
   });
 
+  it("keeps edits made while a save was in flight", () => {
+    const { result } = renderHook(() => useConfigEditor(DRAFT));
+    act(() => result.current.setTheme({ preset: "elegan" }));
+    const sent = result.current.config;
+    act(() => result.current.setTheme({ preset: "hangat" }));
+    act(() => result.current.markSaved(sent));
+    expect(result.current.config.theme.preset).toBe("hangat");
+    expect(result.current.dirty).toBe(true);
+  });
+
+  it("explains problems in Indonesian", () => {
+    const { result } = renderHook(() => useConfigEditor(DRAFT));
+    act(() => result.current.addSection("featured_products"));
+    act(() => result.current.setBrand({ announcement: { text: "" } }));
+    act(() => result.current.setFooter({ socials: { whatsapp: "123" } }));
+    const res = result.current.validate();
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.errors["featured-products"]).toBe("Pilih minimal satu produk");
+    expect(res.errors.brand).toBe("Teks pengumuman wajib diisi");
+    expect(res.errors.footer).toBe("Nomor WhatsApp tidak valid");
+  });
+
   it("drops cleared brand and footer fields", () => {
     const { result } = renderHook(() => useConfigEditor(DRAFT));
     act(() => result.current.setBrand({ tagline: "Kopi enak" }));
