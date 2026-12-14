@@ -24,6 +24,7 @@ import type { StorefrontPageData } from "../schema";
 import { DomainTab } from "./domain-tab";
 import { FooterTab } from "./footer-tab";
 import { HomeTab } from "./home-tab";
+import { PreviewPane } from "./preview-pane";
 import { ThemeTab } from "./theme-tab";
 
 type Tab = "tema" | "beranda" | "footer" | "domain";
@@ -64,6 +65,7 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
   const [errors, setErrors] = useState<EditorErrors>({});
   const [tab, setTab] = useState<Tab>("tema");
   const [confirming, setConfirming] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const saveDraft = useSaveDraft();
   const publish = usePublish();
   const { dirty } = editor;
@@ -89,6 +91,7 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
       const saved = await saveDraft.mutateAsync(res.config);
       editor.markSaved(saved.draft);
       setErrors({});
+      setReloadKey((k) => k + 1);
       return true;
     } catch {
       return false; // the hook already showed the API's message
@@ -161,6 +164,7 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
             <DomainTab data={data} />
           </TabsContent>
         </Tabs>
+        <PreviewPane origin={store?.preview_origin ?? null} reloadKey={reloadKey} />
       </div>
 
       <DynamicModal

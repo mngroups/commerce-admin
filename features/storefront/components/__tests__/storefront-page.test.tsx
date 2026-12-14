@@ -93,6 +93,15 @@ describe("StorefrontPage", () => {
     );
   });
 
+  it("reloads the preview after a save", async () => {
+    renderShop(<StorefrontPage />);
+    const before = await screen.findByTitle("Pratinjau toko");
+    expect(before).toHaveAttribute("src", "https://toko-1.omza.mngroup.id/api/preview?token=t1");
+    await editPreset();
+    await userEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
+    await waitFor(() => expect(screen.getByTitle("Pratinjau toko")).not.toBe(before));
+  });
+
   it("blocks an invalid draft before calling the API", async () => {
     actions.getStorefrontAction.mockResolvedValue({
       ...DATA,
