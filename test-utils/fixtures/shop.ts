@@ -11,7 +11,8 @@ export const SETTINGS: ShopSettings = {
   flat_shipping_cost: 15000,
   storefront_revalidate_url: "https://toko.contoh.id/api/revalidate",
   has_revalidate_secret: true,
-  platform_fee_bps: 0,
+  timezone: "Asia/Jakarta",
+  billing_email: null,
   created_at: "2026-12-01T00:00:00Z",
 };
 

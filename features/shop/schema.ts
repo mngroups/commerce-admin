@@ -33,7 +33,8 @@ export const shopSettingsSchema = z.object({
   flat_shipping_cost: z.number(),
   storefront_revalidate_url: z.string().nullable(),
   has_revalidate_secret: z.boolean(),
-  platform_fee_bps: z.number(),
+  timezone: z.enum(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
+  billing_email: z.string().nullable(),
   created_at: z.string(),
 });
 export type ShopSettings = z.infer<typeof shopSettingsSchema>;

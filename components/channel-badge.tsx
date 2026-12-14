@@ -10,6 +10,8 @@ export const CHANNEL_LABEL: Record<ChannelType, string> = {
   shopify: "Shopify",
   woocommerce: "WooCommerce",
   offline: "Offline",
+  mall_local: "Mall lokal",
+  wholesale: "Grosir",
 };
 
 /** Where an order or a stock movement came from. */
