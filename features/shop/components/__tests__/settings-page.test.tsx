@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { SETTINGS } from "@/test-utils/fixtures/shop";
 import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
@@ -18,6 +19,10 @@ vi.mock("../../actions/payment-account.actions", () => ({
   disconnectPaymentAccountAction: vi.fn(),
 }));
 
+const getShopPlanAction = vi.fn();
+vi.mock("@/features/plan/actions/plan.actions", () => ({ getShopPlanAction }));
+const DOMAIN_PLAN = { ...SHOP_PLAN, limits: { ...SHOP_PLAN.limits, custom_domain: true } };
+
 const { SettingsPage } = await import("../settings-page");
 
 const section = async (name: string) => screen.findByRole("region", { name });
@@ -28,6 +33,7 @@ describe("SettingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     actions.getShopSettingsAction.mockResolvedValue(SETTINGS);
+    getShopPlanAction.mockResolvedValue(DOMAIN_PLAN);
     actions.updateShopSettingsAction.mockImplementation(async (patch) =>
       ok({ ...SETTINGS, ...patch })
     );
@@ -67,6 +73,18 @@ describe("SettingsPage", () => {
     await waitFor(() =>
       expect(actions.updateShopSettingsAction).toHaveBeenCalledWith({ domain: null })
     );
+  });
+
+  it("locks the domain when the plan has none, naming the plan that has it", async () => {
+    getShopPlanAction.mockResolvedValue(SHOP_PLAN);
+    renderShop(<SettingsPage portalUrl={null} />);
+    const profile = await section("Profil toko");
+    expect(
+      await within(profile).findByText(
+        "Domain sendiri tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+      )
+    ).toBeInTheDocument();
+    expect(within(profile).getByRole("textbox", { name: "Domain" })).toBeDisabled();
   });
 
   it("hides the domain for a single-shop deployment", async () => {

@@ -118,6 +118,7 @@ describe("AppShell", () => {
     expect(group("Pelanggan").getByText("Pelanggan")).toBeInTheDocument();
     expect(group("Pemasaran").getByText("Voucher")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Paket")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Daftar toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tampilan toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
@@ -136,7 +137,9 @@ describe("AppShell", () => {
     renderShell(["shop.order:view"]);
     expect(screen.queryByText("Produk")).not.toBeInTheDocument();
     expect(screen.queryByText("Daftar toko")).not.toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Pengaturan" })).not.toBeInTheDocument();
+    // Order staff may read the plan (as the API allows), nothing else under Pengaturan.
+    expect(group("Pengaturan").getByText("Paket")).toBeInTheDocument();
+    expect(group("Pengaturan").queryByText("Toko")).not.toBeInTheDocument();
     expect(mobileTabs()).toEqual(["Dashboard", "Pesanan"]);
   });
 
@@ -144,6 +147,7 @@ describe("AppShell", () => {
     renderShell(ALL, true);
     expect(screen.queryByText("Daftar toko")).not.toBeInTheDocument();
     expect(screen.queryByText("Tampilan toko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Paket")).not.toBeInTheDocument();
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
   });
