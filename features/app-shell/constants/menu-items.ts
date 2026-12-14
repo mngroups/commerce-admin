@@ -12,6 +12,9 @@ import {
 /** The platform (MN operator) shop list: hidden in a single-shop deployment. */
 export const PLATFORM_SHOPS_HREF = "/platform/toko";
 
+/** The Omza storefront editor: hidden in a single-shop deployment, which has its own store. */
+export const STOREFRONT_HREF = "/tampilan-toko";
+
 /**
  * Sidebar entries, top to bottom, grouped by module so project 5 can add a "Channel" group
  * without reshaping the menu. The order is also the post-login landing order: "/" sends the
@@ -60,6 +63,7 @@ export const MENU_ITEMS: AppShellEntry[] = [
     icon: Settings,
     children: [
       { label: "Toko", href: "/pengaturan" },
+      { label: "Tampilan toko", href: STOREFRONT_HREF },
       { label: "Daftar toko", href: PLATFORM_SHOPS_HREF },
     ],
   },

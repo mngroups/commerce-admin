@@ -15,5 +15,6 @@ export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/pelanggan": ["shop.customer:view"],
   "/voucher": ["shop.voucher:manage"],
   "/pengaturan": ["shop.settings:manage"],
+  "/tampilan-toko": ["shop.settings:manage"],
   "/platform/toko": ["platform.shop:manage"],
 };

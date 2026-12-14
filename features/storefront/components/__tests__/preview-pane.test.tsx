@@ -1,0 +1,101 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { fail, ok } from "@/test-utils/query";
+import { renderShop } from "@/test-utils/render-shop";
+
+const actions = { previewTokenAction: vi.fn() };
+vi.mock("../../actions/storefront.actions", () => actions);
+let mobile = false;
+vi.mock("@mono/hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mono/hooks")>()),
+  useIsMobile: () => mobile,
+}));
+
+const { PreviewPane } = await import("../preview-pane");
+
+const ORIGIN = "https://toko-1.omza.mngroup.id";
+const token = (t: string, ms: number) =>
+  ok({ token: t, expires_at: new Date(Date.now() + ms).toISOString() });
+const frame = () => screen.findByTitle("Pratinjau toko");
+
+describe("PreviewPane", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mobile = false;
+    actions.previewTokenAction.mockResolvedValue(token("t1", 600_000));
+  });
+
+  it("loads the storefront preview with a token", async () => {
+    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    expect(await frame()).toHaveAttribute("src", `${ORIGIN}/api/preview?token=t1`);
+  });
+
+  it("fetches a new token after a save when the old one is about to expire", async () => {
+    actions.previewTokenAction
+      .mockResolvedValueOnce(token("t1", 30_000))
+      .mockResolvedValueOnce(token("t2", 600_000));
+    const { rerender } = renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    expect(await frame()).toHaveAttribute("src", expect.stringContaining("token=t1"));
+    rerender(<PreviewPane origin={ORIGIN} reloadKey={1} />);
+    await waitFor(async () =>
+      expect(await frame()).toHaveAttribute("src", expect.stringContaining("token=t2"))
+    );
+    expect(actions.previewTokenAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("reloads with the token it still holds", async () => {
+    const user = userEvent.setup();
+    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    const before = await frame();
+    await user.click(screen.getByRole("button", { name: "Muat ulang" }));
+    await waitFor(() => expect(screen.getByTitle("Pratinjau toko")).not.toBe(before));
+    expect(actions.previewTokenAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("narrows to a phone width", async () => {
+    const user = userEvent.setup();
+    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    expect((await frame()).style.width).toBe("100%");
+    await user.click(screen.getByRole("tab", { name: "390 px" }));
+    expect(screen.getByTitle("Pratinjau toko").style.width).toBe("390px");
+  });
+
+  it("opens the preview in a new tab on mobile", async () => {
+    mobile = true;
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const user = userEvent.setup();
+    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    await user.click(await screen.findByRole("button", { name: "Pratinjau" }));
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith(`${ORIGIN}/api/preview?token=t1`, "_blank", "noopener")
+    );
+    expect(screen.queryByTitle("Pratinjau toko")).not.toBeInTheDocument();
+  });
+
+  it("keeps a fresh token on mobile so the tab opens without a popup block", async () => {
+    mobile = true;
+    actions.previewTokenAction
+      .mockResolvedValueOnce(token("t1", 80_000))
+      .mockResolvedValueOnce(token("t2", 600_000));
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const user = userEvent.setup();
+    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    await waitFor(() => expect(actions.previewTokenAction).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
+    expect(open).toHaveBeenCalledWith(`${ORIGIN}/api/preview?token=t2`, "_blank", "noopener");
+  });
+
+  it("explains a missing store host", () => {
+    renderShop(<PreviewPane origin={null} reloadKey={0} />);
+    expect(screen.getByText(/Pratinjau belum tersedia/)).toBeInTheDocument();
+    expect(actions.previewTokenAction).not.toHaveBeenCalled();
+  });
+
+  it("says when the token cannot be fetched", async () => {
+    actions.previewTokenAction.mockResolvedValue(fail("Gagal membuat token"));
+    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    expect(await screen.findByText("Pratinjau gagal dimuat.")).toBeInTheDocument();
+  });
+});

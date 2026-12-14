@@ -1,0 +1,30 @@
+import { defaultStorefrontConfig, type StorefrontConfig } from "@mono/commerce";
+
+import type { SellerView } from "@/features/storefront/schema";
+
+export const HERO_KEY = "uploads/11111111-1111-4111-8111-111111111111/hero.png";
+export const LOGO_KEY = "uploads/22222222-2222-4222-8222-222222222222/logo.png";
+
+/** A draft with a split hero image and a logo, so media URLs have something to map. */
+export const DRAFT: StorefrontConfig = (() => {
+  const c = defaultStorefrontConfig("Toko 1");
+  c.brand.logo_key = LOGO_KEY;
+  c.home.sections[0] = {
+    id: "hero",
+    type: "hero",
+    model: "split",
+    visible: true,
+    content: { title: "Halo", image_key: HERO_KEY },
+  };
+  return c;
+})();
+
+export const VIEW: SellerView = {
+  draft: DRAFT,
+  published: null,
+  published_at: null,
+  allowed_presets: ["segar"],
+  all_presets: ["segar", "elegan", "hangat", "minimal"],
+  custom_domain_allowed: false,
+  is_demo: false,
+};

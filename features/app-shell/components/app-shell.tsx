@@ -13,7 +13,12 @@ import { MonexaEgg } from "@/features/brand/components/brand";
 import { useSingleShop } from "@/features/shop/shop-context";
 import { COOKIES } from "@/lib/app-config";
 
-import { BOTTOM_NAV_ITEMS, MENU_ITEMS, PLATFORM_SHOPS_HREF } from "../constants/menu-items";
+import {
+  BOTTOM_NAV_ITEMS,
+  MENU_ITEMS,
+  PLATFORM_SHOPS_HREF,
+  STOREFRONT_HREF,
+} from "../constants/menu-items";
 import { OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
@@ -38,7 +43,8 @@ export function AppShell({
   const { logout } = useAuth();
   const singleShop = useSingleShop();
   const canOpen = (href: string) =>
-    !(singleShop && href === PLATFORM_SHOPS_HREF) && canAccessRoute(href);
+    !(singleShop && (href === PLATFORM_SHOPS_HREF || href === STOREFRONT_HREF)) &&
+    canAccessRoute(href);
   const menu = filterAppShellMenu(MENU_ITEMS, canOpen);
   const bottomNav = BOTTOM_NAV_ITEMS.filter((item) => canOpen(item.href));
 

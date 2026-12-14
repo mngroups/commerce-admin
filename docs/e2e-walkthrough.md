@@ -111,3 +111,19 @@ Screenshots (`pg-<name>-<width>.png`, at widths 390, 1440 and 1920):
 - `order-xendit`: a paid Xendit order.
 
 At every width there was no horizontal scroll, and every card and modal button was inside the viewport.
+
+## Tampilan toko (2026-12-14)
+
+Run against `commerce-api` `main` with the dev issuer, on a separate database seeded with `seed:demo` and `seed:showcase`. The admin ran with `STOREFRONT_HOST_SUFFIX=.omza.mngroup.id`. Log in as `owner` / `owner123` (Toko Contoh, slug `contoh`).
+
+| #   | Step                                                                  | Expected result                                                                                                                                                               | Result |
+| --- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Pengaturan → Tampilan toko.                                           | Tabs Tema, Beranda, Footer, Domain. "Belum pernah diterbitkan". "Simpan draf" is disabled. The preview iframe points at `https://contoh.omza.mngroup.id/api/preview?token=…`. | Pass   |
+| 2   | Tema: pick Elegan and the purple swatch, then "Simpan draf".          | Toast "Draf disimpan". The preview reloads.                                                                                                                                   | Pass   |
+| 3   | "Terbitkan" → confirm, then reload.                                   | Toast "Tampilan toko diterbitkan". After reload: "Terakhir diterbitkan <date>", with Elegan still selected.                                                                   | Pass   |
+| 4   | Beranda → "Ubah Banner utama" → Gambar penuh → Simpan, with no image. | "Model hero ini membutuhkan gambar", and the sheet stays open.                                                                                                                | Pass   |
+| 5   | Beranda → Tambah section → Produk pilihan → Ubah → "Pilih produk".    | The modal lists the shop's active products, with checkboxes.                                                                                                                  | Pass   |
+
+Not checked locally: the preview's rendering and the publish → live storefront revalidation. Both need the storefront on staging to accept a token from the same API (`STOREFRONT_PREVIEW_SECRET`) — check them on staging with a real shop owner.
+
+Screenshots (390, 1440, 1920): each tab, the hero sheet, the product picker and the publish confirm. No horizontal scroll, and the sheet's and modals' buttons stay on screen at 390.
