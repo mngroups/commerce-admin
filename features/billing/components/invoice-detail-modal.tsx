@@ -92,7 +92,7 @@ export function InvoiceDetailModal({ id, onClose }: { id: string | null; onClose
       <div className="space-y-5">
         <Facts invoice={invoice} />
         <Lines invoice={invoice} />
-        {invoice.status === "issued" && !invoice.payment_url && (
+        {invoice.status === "issued" && !canPay(invoice) && (
           <p className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
             Link pembayaran belum tersedia. Hubungi tim Omza.
           </p>

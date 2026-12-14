@@ -91,4 +91,10 @@ describe("display helpers", () => {
     expect(canPay({ status: "issued", payment_url: null })).toBe(false);
     expect(canPay({ status: "paid", payment_url: "https://pay.example/x" })).toBe(false);
   });
+
+  it("canPay only trusts an https link", () => {
+    expect(canPay({ status: "issued", payment_url: "" })).toBe(false);
+    expect(canPay({ status: "issued", payment_url: "http://pay.example/x" })).toBe(false);
+    expect(canPay({ status: "issued", payment_url: "data:text/html,hi" })).toBe(false);
+  });
 });

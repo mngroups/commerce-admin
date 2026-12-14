@@ -118,6 +118,17 @@ describe("InvoicesPage", () => {
     expect(pay.getAttribute("rel")).toContain("noopener");
   });
 
+  it("treats an unusable payment link as missing", async () => {
+    actions.getInvoiceAction.mockResolvedValue({ ...INVOICE, payment_url: "" });
+    renderShop(<InvoicesPage />);
+    await user().click(await screen.findByRole("button", { name: "Lihat detail OMZ/2612/0001" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText("Link pembayaran belum tersedia. Hubungi tim Omza.")
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("link", { name: "Bayar" })).not.toBeInTheDocument();
+  });
+
   it("shows when a paid invoice was paid, without a pay button or note", async () => {
     actions.getInvoiceAction.mockResolvedValue({
       ...INVOICE,

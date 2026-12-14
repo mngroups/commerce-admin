@@ -73,7 +73,7 @@ export function invoiceStatus(
   }
 }
 
-/** Only an issued invoice with a payment link can be paid from the admin. */
+/** Only an issued invoice with an https payment link can be paid from the admin. */
 export function canPay(inv: Pick<Invoice, "status" | "payment_url">): boolean {
-  return inv.status === "issued" && inv.payment_url !== null;
+  return inv.status === "issued" && /^https:\/\//.test(inv.payment_url ?? "");
 }
