@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LOCATION } from "@/test-utils/fixtures/location";
 import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { SETTINGS } from "@/test-utils/fixtures/shop";
 import { fail, ok } from "@/test-utils/query";
@@ -21,6 +22,9 @@ vi.mock("../../actions/payment-account.actions", () => ({
 
 const getShopPlanAction = vi.fn();
 vi.mock("@/features/plan/actions/plan.actions", () => ({ getShopPlanAction }));
+vi.mock("../../actions/location.actions", () => ({
+  getShopLocationAction: vi.fn().mockResolvedValue(LOCATION),
+}));
 const DOMAIN_PLAN = { ...SHOP_PLAN, limits: { ...SHOP_PLAN.limits, custom_domain: true } };
 
 const { SettingsPage } = await import("../settings-page");
@@ -85,6 +89,16 @@ describe("SettingsPage", () => {
       )
     ).toBeInTheDocument();
     expect(within(profile).getByRole("textbox", { name: "Domain" })).toBeDisabled();
+  });
+
+  it("shows the shop location read-only, except in a single-shop deployment", async () => {
+    const { unmount } = renderShop(<SettingsPage portalUrl={null} />);
+    const location = await section("Lokasi toko");
+    expect(await within(location).findByText("51.71.01")).toBeInTheDocument();
+    unmount();
+    renderShop(<SettingsPage portalUrl={null} />, { singleShop: true });
+    await section("Profil toko");
+    expect(screen.queryByRole("region", { name: "Lokasi toko" })).not.toBeInTheDocument();
   });
 
   it("hides the domain for a single-shop deployment", async () => {

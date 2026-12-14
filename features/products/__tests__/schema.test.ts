@@ -104,6 +104,11 @@ describe("productFormSchema", () => {
   it("maps the no-category choice to null", () => {
     expect(productFormSchema.parse({ ...form, category_id: NO_CATEGORY }).category_id).toBeNull();
     expect(productFormSchema.parse({ ...form, category_id: "c1" }).category_id).toBe("c1");
+    const mall = (v: string | undefined) =>
+      productFormSchema.parse({ ...form, platform_category_id: v }).platform_category_id;
+    expect(mall(NO_CATEGORY)).toBeNull();
+    expect(mall(undefined)).toBeNull();
+    expect(mall("m2")).toBe("m2");
   });
 
   it("builds the API body of a row from the option names", () => {

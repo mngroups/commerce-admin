@@ -7,7 +7,9 @@ import { ListError } from "@/components/list-states";
 import { PoweredBy } from "@/features/brand/components/brand";
 
 import { useShopSettings } from "../hooks/use-shop-settings";
+import { useSingleShop } from "../shop-context";
 import { BankSection } from "./bank-section";
+import { LocationSection } from "./location-section";
 import { OrderSection } from "./order-section";
 import { PaymentSection } from "./payment-section";
 import { ProfileSection } from "./profile-section";
@@ -20,6 +22,7 @@ import { StorefrontSection } from "./storefront-section";
  */
 export function SettingsPage({ portalUrl }: { portalUrl: string | null }) {
   const { data: settings, isLoading, isError, refetch } = useShopSettings();
+  const singleShop = useSingleShop();
 
   let body: React.ReactNode;
   if (isLoading) {
@@ -40,6 +43,7 @@ export function SettingsPage({ portalUrl }: { portalUrl: string | null }) {
         <PaymentSection />
         <OrderSection settings={settings} />
         <StorefrontSection settings={settings} />
+        {!singleShop && <LocationSection />}
         <StaffSection portalUrl={portalUrl} />
       </div>
     );
