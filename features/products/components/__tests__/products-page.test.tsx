@@ -24,6 +24,7 @@ const item = (over: Partial<ProductListItem> = {}): ProductListItem => ({
   name: "Kaos Polos",
   status: "active",
   category_id: "c1",
+  platform_category_id: null,
   variant_count: 3,
   price_min: 50000,
   price_max: 75000,

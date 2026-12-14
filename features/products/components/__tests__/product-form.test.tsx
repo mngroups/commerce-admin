@@ -30,6 +30,7 @@ const PRODUCT: Product = {
   name: "Kaos Polos",
   description: "Katun",
   category_id: null,
+  platform_category_id: null,
   status: "active",
   variants: [
     {
