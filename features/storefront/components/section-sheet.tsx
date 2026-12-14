@@ -1,0 +1,303 @@
+"use client";
+
+import { SECTION_MODELS, type StorefrontSection, storefrontSectionSchema } from "@mono/commerce";
+import {
+  Button,
+  Input,
+  Label,
+  RadioGroup,
+  RadioGroupItem,
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  Textarea,
+} from "@mono/ui";
+import { Plus, Trash2 } from "lucide-react";
+import { useId, useState } from "react";
+import type { z } from "zod";
+
+import { MODEL_LABELS, SECTION_LABELS } from "../schema";
+import { CategoryPicker } from "./category-picker";
+import { MediaField } from "./media-field";
+import { ProductPicker } from "./product-picker";
+
+export type SectionSheetProps = {
+  section: StorefrontSection;
+  media: Record<string, string>;
+  onSave: (next: StorefrontSection) => void;
+  onOpenChange: (open: boolean) => void;
+};
+
+type Content = Record<string, unknown>;
+type Item = Record<string, string | undefined>;
+
+/** Blank optional text is dropped, so a cleared field is absent rather than "". */
+function patched(content: Content, patch: Content): Content {
+  const next = { ...content, ...patch };
+  for (const [k, v] of Object.entries(patch)) if (v === undefined || v === "") delete next[k];
+  return next;
+}
+
+/** An Indonesian line for the first problem Zod finds; the hero refine already speaks Indonesian. */
+function describe(issue: z.core.$ZodIssue): string {
+  if (issue.code === "custom") return issue.message;
+  const isList = issue.path.some(
+    (p) => p === "items" || p === "product_ids" || p === "category_ids"
+  );
+  if (issue.code === "too_small")
+    return isList && issue.origin === "array"
+      ? "Tambahkan minimal satu"
+      : "Lengkapi isian yang wajib";
+  if (issue.code === "too_big")
+    return issue.origin === "array" ? "Terlalu banyak item" : "Isian terlalu panjang";
+  return "Isian belum lengkap";
+}
+
+/** Edits one homepage section on a local copy; "Simpan" hands it back only when it is valid. */
+export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSheetProps) {
+  const [draft, setDraft] = useState<StorefrontSection>(() => structuredClone(section));
+  const [error, setError] = useState<string | null>(null);
+  const uid = useId();
+  const content = draft.content as Content;
+  const models = SECTION_MODELS[draft.type] as readonly string[];
+
+  const set = (patch: Content) =>
+    setDraft((d) => ({ ...d, content: patched(d.content as Content, patch) }) as StorefrontSection);
+
+  const save = () => {
+    const parsed = storefrontSectionSchema.safeParse(draft);
+    if (!parsed.success) {
+      setError(describe(parsed.error.issues[0]));
+      return;
+    }
+    onSave(parsed.data);
+  };
+
+  const text = (key: string, label: string, opts: { multiline?: boolean } = {}) => {
+    const id = `${uid}-${key}`;
+    const value = (content[key] as string | undefined) ?? "";
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id}>{label}</Label>
+        {opts.multiline ? (
+          <Textarea
+            id={id}
+            value={value}
+            rows={5}
+            onChange={(e) => set({ [key]: e.target.value })}
+          />
+        ) : (
+          <Input id={id} value={value} onChange={(e) => set({ [key]: e.target.value })} />
+        )}
+      </div>
+    );
+  };
+
+  const image = (key: string) => {
+    const value = content[key] as string | undefined;
+    return (
+      <MediaField
+        label="Gambar"
+        value={value}
+        url={value ? media[value] : undefined}
+        onChange={(v) => set({ [key]: v })}
+      />
+    );
+  };
+
+  return (
+    <Sheet open onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="flex w-full flex-col gap-0 sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>Ubah {SECTION_LABELS[draft.type]}</SheetTitle>
+        </SheetHeader>
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
+          {models.length > 1 && (
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Model</legend>
+              <RadioGroup
+                value={draft.model}
+                onValueChange={(model) => setDraft((d) => ({ ...d, model }) as StorefrontSection)}
+              >
+                {models.map((m) => (
+                  <div key={m} className="flex items-center gap-2">
+                    <RadioGroupItem id={`${uid}-model-${m}`} value={m} />
+                    <Label htmlFor={`${uid}-model-${m}`}>{MODEL_LABELS[m]}</Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            </fieldset>
+          )}
+
+          {draft.type === "hero" && (
+            <>
+              {text("title", "Judul")}
+              {text("subtitle", "Subjudul (opsional)")}
+              {draft.model !== "minimal" && image("image_key")}
+              {text("cta_label", "Teks tombol (opsional)")}
+              {text("cta_href", "Link tombol (opsional)")}
+            </>
+          )}
+          {draft.type === "featured_products" && (
+            <>
+              {text("title", "Judul")}
+              <ProductPicker
+                value={draft.content.product_ids}
+                onChange={(ids) => set({ product_ids: ids })}
+              />
+            </>
+          )}
+          {draft.type === "new_arrivals" && (
+            <>
+              {text("title", "Judul")}
+              <div className="space-y-1.5">
+                <Label htmlFor={`${uid}-limit`}>Jumlah produk (4–12)</Label>
+                <Input
+                  id={`${uid}-limit`}
+                  type="number"
+                  min={4}
+                  max={12}
+                  value={draft.content.limit}
+                  onChange={(e) => set({ limit: Number(e.target.value) })}
+                />
+              </div>
+            </>
+          )}
+          {draft.type === "featured_categories" && (
+            <>
+              {text("title", "Judul")}
+              <CategoryPicker
+                value={draft.content.category_ids}
+                onChange={(ids) => set({ category_ids: ids })}
+              />
+            </>
+          )}
+          {draft.type === "promo_banner" && (
+            <>
+              {image("image_key")}
+              {text("href", "Link (opsional)")}
+            </>
+          )}
+          {draft.type === "testimonials" && (
+            <ItemList
+              items={draft.content.items}
+              max={6}
+              addLabel="Tambah testimoni"
+              fields={[
+                { key: "name", label: "Nama" },
+                { key: "text", label: "Testimoni", multiline: true },
+              ]}
+              blank={{ name: "", text: "" }}
+              onChange={(items) => set({ items })}
+            />
+          )}
+          {draft.type === "usp" && (
+            <ItemList
+              items={draft.content.items}
+              max={4}
+              addLabel="Tambah keunggulan"
+              fields={[
+                { key: "title", label: "Judul item" },
+                { key: "text", label: "Keterangan item (opsional)" },
+              ]}
+              blank={{ title: "" }}
+              onChange={(items) => set({ items })}
+            />
+          )}
+          {draft.type === "about" && (
+            <>
+              {text("title", "Judul")}
+              {text("text", "Isi", { multiline: true })}
+            </>
+          )}
+          {draft.type === "contact" && (
+            <>
+              {text("title", "Judul")}
+              <p className="text-sm text-muted-foreground">Nomor WhatsApp diatur di tab Footer.</p>
+            </>
+          )}
+
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
+        <SheetFooter className="flex-row justify-end gap-2 border-t pb-[calc(1rem+var(--safe-bottom,0px))]">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            Batal
+          </Button>
+          <Button type="button" onClick={save}>
+            Simpan
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+type ItemListProps<T extends Item> = {
+  items: T[];
+  max: number;
+  addLabel: string;
+  fields: { key: keyof T & string; label: string; multiline?: boolean }[];
+  blank: T;
+  onChange: (items: T[]) => void;
+};
+
+/** A short editable list (testimonials, USPs), capped at `max`. */
+function ItemList<T extends Item>({
+  items,
+  max,
+  addLabel,
+  fields,
+  blank,
+  onChange,
+}: ItemListProps<T>) {
+  const uid = useId();
+  const edit = (i: number, key: string, value: string) =>
+    onChange(items.map((it, j) => (j === i ? (patched(it, { [key]: value }) as T) : it)));
+
+  return (
+    <div className="space-y-3">
+      {items.map((it, i) => (
+        <div key={i} className="space-y-2 rounded-md border p-3">
+          {fields.map((f) => {
+            const id = `${uid}-${i}-${f.key}`;
+            const Field = f.multiline ? Textarea : Input;
+            return (
+              <div key={f.key} className="space-y-1.5">
+                <Label htmlFor={id}>{f.label}</Label>
+                <Field
+                  id={id}
+                  value={it[f.key] ?? ""}
+                  onChange={(e) => edit(i, f.key, e.target.value)}
+                />
+              </div>
+            );
+          })}
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-label="Hapus item"
+            onClick={() => onChange(items.filter((_, j) => j !== i))}
+          >
+            <Trash2 /> Hapus
+          </Button>
+        </div>
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={items.length >= max}
+        onClick={() => onChange([...items, { ...blank }])}
+      >
+        <Plus /> {addLabel}
+      </Button>
+    </div>
+  );
+}
