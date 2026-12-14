@@ -39,6 +39,18 @@ describe("permissions/server", () => {
     expect(await canAccessRoute("/dashboard")).toBe(true);
   });
 
+  it("gates Tagihan by its own permission, not the settings one", async () => {
+    getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["shop.billing:view"] });
+    expect(await canAccessRoute("/pengaturan/tagihan")).toBe(true);
+    expect(await canAccessRoute("/pengaturan")).toBe(false);
+  });
+
+  it("keeps Tagihan from a settings-only user", async () => {
+    getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["shop.settings:manage"] });
+    expect(await canAccessRoute("/pengaturan")).toBe(true);
+    expect(await canAccessRoute("/pengaturan/tagihan")).toBe(false);
+  });
+
   it("skips the check when signed out", async () => {
     hasSession.mockResolvedValue(false);
     expect(await getPermissions()).toBeNull();
