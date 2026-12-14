@@ -1,0 +1,118 @@
+"use client";
+
+import {
+  type SectionType,
+  type StorefrontConfig,
+  type StorefrontSection,
+  storefrontConfigSchema,
+} from "@mono/commerce";
+import { useCallback, useMemo, useReducer } from "react";
+
+import { newSection } from "../helpers/section-defaults";
+
+type Brand = StorefrontConfig["brand"];
+type Footer = StorefrontConfig["footer"];
+
+/** Where an error belongs: a section id, or one of the config's other areas. */
+export type EditorErrors = Record<string, string>;
+export type Validation =
+  | { ok: true; config: StorefrontConfig }
+  | { ok: false; errors: EditorErrors };
+
+type State = { config: StorefrontConfig; saved: string };
+type Action =
+  | { kind: "edit"; edit: (c: StorefrontConfig) => void }
+  | { kind: "saved"; config: StorefrontConfig };
+
+/** Drops keys set to undefined, so a cleared optional field is absent (never `""` or undefined). */
+function merge<T extends object>(target: T, patch: Partial<T>) {
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) delete (target as Record<string, unknown>)[k];
+    else (target as Record<string, unknown>)[k] = v;
+  }
+}
+
+const sections = (c: StorefrontConfig) => c.home.sections;
+
+function reducer(state: State, action: Action): State {
+  if (action.kind === "saved") {
+    return { config: structuredClone(action.config), saved: JSON.stringify(action.config) };
+  }
+  const config = structuredClone(state.config);
+  action.edit(config);
+  return { ...state, config };
+}
+
+/**
+ * The draft being edited on "Tampilan toko": local until "Simpan draf". Every edit works on a
+ * copy, so the cached server view is never mutated.
+ */
+export function useConfigEditor(initial: StorefrontConfig) {
+  const [state, dispatch] = useReducer(reducer, initial, (c) => ({
+    config: structuredClone(c),
+    saved: JSON.stringify(c),
+  }));
+  const edit = useCallback(
+    (fn: (c: StorefrontConfig) => void) => dispatch({ kind: "edit", edit: fn }),
+    []
+  );
+  const api = useMemo(
+    () => ({
+      setTheme: (patch: Partial<StorefrontConfig["theme"]>) => edit((c) => merge(c.theme, patch)),
+      setBrand: (patch: Partial<Brand>) => edit((c) => merge(c.brand, patch)),
+      setFooter: (patch: Partial<Footer>) => edit((c) => merge(c.footer, patch)),
+      addSection: (type: SectionType) =>
+        edit((c) => {
+          sections(c).push(
+            newSection(
+              type,
+              sections(c).map((s) => s.id)
+            )
+          );
+        }),
+      updateSection: (id: string, next: StorefrontSection) =>
+        edit((c) => {
+          c.home.sections = sections(c).map((s) => (s.id === id ? next : s));
+        }),
+      moveSection: (id: string, dir: -1 | 1) =>
+        edit((c) => {
+          const list = sections(c);
+          const i = list.findIndex((s) => s.id === id);
+          const j = i + dir;
+          if (i < 0 || j < 0 || j >= list.length) return;
+          [list[i], list[j]] = [list[j], list[i]];
+        }),
+      toggleSection: (id: string) =>
+        edit((c) => {
+          const s = sections(c).find((x) => x.id === id);
+          if (s) s.visible = !s.visible;
+        }),
+      removeSection: (id: string) =>
+        edit((c) => {
+          c.home.sections = sections(c).filter((s) => s.id !== id);
+        }),
+      markSaved: (saved: StorefrontConfig) => dispatch({ kind: "saved", config: saved }),
+    }),
+    [edit]
+  );
+
+  const { config } = state;
+  const validate = useCallback((): Validation => {
+    const res = storefrontConfigSchema.safeParse(config);
+    if (res.success) return { ok: true, config: res.data };
+    const errors: EditorErrors = {};
+    for (const issue of res.error.issues) {
+      const [area, , index] = issue.path;
+      const key =
+        area === "home" && typeof index === "number"
+          ? (config.home.sections[index]?.id ?? "home")
+          : String(area);
+      errors[key] ??= issue.message;
+    }
+    return { ok: false, errors };
+  }, [config]);
+
+  return { config, dirty: JSON.stringify(config) !== state.saved, validate, ...api };
+}
+
+export type ConfigEditor = ReturnType<typeof useConfigEditor>;

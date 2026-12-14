@@ -118,6 +118,7 @@ describe("AppShell", () => {
     expect(group("Pemasaran").getByText("Voucher")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Daftar toko")).toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Tampilan toko")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Menu" }).parentElement).toHaveAttribute(
       "data-pathname",
       "/pesanan"
@@ -140,6 +141,7 @@ describe("AppShell", () => {
   it("drops the platform shop list in a single-shop deployment", () => {
     renderShell(ALL, true);
     expect(screen.queryByText("Daftar toko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tampilan toko")).not.toBeInTheDocument();
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
   });
 
