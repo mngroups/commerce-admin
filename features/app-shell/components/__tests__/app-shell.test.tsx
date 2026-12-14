@@ -68,6 +68,7 @@ const ALL = [
   "shop.customer:view",
   "shop.voucher:manage",
   "shop.settings:manage",
+  "shop.billing:view",
   "platform.shop:manage",
 ];
 
@@ -119,6 +120,7 @@ describe("AppShell", () => {
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Daftar toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tampilan toko")).toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Menu" }).parentElement).toHaveAttribute(
       "data-pathname",
       "/pesanan"
@@ -143,6 +145,13 @@ describe("AppShell", () => {
     expect(screen.queryByText("Daftar toko")).not.toBeInTheDocument();
     expect(screen.queryByText("Tampilan toko")).not.toBeInTheDocument();
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
+  });
+
+  it("shows only Tagihan under Pengaturan to a billing-only user", () => {
+    renderShell(["shop.billing:view"]);
+    expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
+    expect(group("Pengaturan").queryByText("Toko")).not.toBeInTheDocument();
   });
 
   it("logs out", () => {

@@ -16,5 +16,6 @@ export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/voucher": ["shop.voucher:manage"],
   "/pengaturan": ["shop.settings:manage"],
   "/tampilan-toko": ["shop.settings:manage"],
+  "/pengaturan/tagihan": ["shop.billing:view"],
   "/platform/toko": ["platform.shop:manage"],
 };
