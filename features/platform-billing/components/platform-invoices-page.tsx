@@ -29,6 +29,7 @@ import { readPage, writeParams } from "@/lib/url-params";
 import { useBuildDrafts, usePlatformInvoices } from "../hooks/use-platform-invoices";
 import type { PlatformInvoiceStatus } from "../schema";
 import { AttentionPanel } from "./attention-panel";
+import { PlatformInvoiceModal } from "./platform-invoice-modal";
 
 const PAGE_SIZE = 20;
 const MODES = ["detail"] as const;
@@ -156,7 +157,7 @@ export function PlatformInvoicesPage() {
   const page = readPage(search);
   const status = statusParam(search.get("status"));
   const period = periodParam(search.get("period"));
-  const { openModal } = useModalParam(MODES);
+  const { modal, openModal, closeModal } = useModalParam(MODES);
   const { data, isLoading, isError, refetch } = usePlatformInvoices({
     page,
     page_size: PAGE_SIZE,
@@ -231,6 +232,10 @@ export function PlatformInvoicesPage() {
         />
       </div>
       {body}
+      <PlatformInvoiceModal
+        id={modal?.mode === "detail" ? (modal.target ?? null) : null}
+        onClose={closeModal}
+      />
     </div>
   );
 }

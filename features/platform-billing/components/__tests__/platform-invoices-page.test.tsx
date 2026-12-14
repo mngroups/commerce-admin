@@ -68,6 +68,15 @@ describe("PlatformInvoicesPage", () => {
     expect(actions.listPlatformInvoicesAction).toHaveBeenCalledWith({ page: 1, page_size: 20 });
   });
 
+  it("opens an invoice in the detail modal through the URL", async () => {
+    renderShop(<PlatformInvoicesPage />);
+    await user().click(await screen.findByRole("button", { name: "Lihat detail OMZ/2612/0001" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText("Langganan Starter 2026-12")).toBeInTheDocument();
+    expect(window.location.search).toBe("?modal=detail&target=inv1");
+    expect(actions.getPlatformInvoiceAction).toHaveBeenCalledWith("inv1");
+  });
+
   it("filters by status tab and by month", async () => {
     renderShop(<PlatformInvoicesPage />);
     await screen.findByText("OMZ/2612/0001");
