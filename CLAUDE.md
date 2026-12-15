@@ -27,7 +27,8 @@ The seller back-office of the Monexa commerce platform, shown to sellers as **Om
 - **Tables** open a record through an "Aksi" column "Lihat detail" button (desktop table and mobile card alike), not a name link.
 - **Content column:** the shell bounds pages to `max-w-7xl`; check new screens at 390, 1440 and 1920 px.
 - **Downloads** (customer CSV) stream through a route handler with `proxyDownload` (`lib/api-download.ts`).
-- `SINGLE_SHOP=true` (jual putus) hides SaaS-only UI: the domain field and the platform shop list. It also hides "Tampilan toko" (404).
+- `SINGLE_SHOP=true` (jual putus) hides SaaS-only UI: the domain field, Lokasi toko in Pengaturan, the product's "Kategori mall", and the platform screens (Daftar toko, Tagihan toko). "Tampilan toko" and Paket answer 404. The menu's single-shop hide list is `SAAS_ONLY_HREFS` in `features/app-shell/constants/menu-items.ts`.
+- **Plan locks:** `features/plan/lock.ts` (`productLock`, `domainLock`) reads `GET /v1/shop/plan`. A locked action stays visible but disabled, with copy naming the plan that unlocks it (`unlocks` in the response). The API enforces the same limits.
 - `STOREFRONT_HOST_SUFFIX` (e.g. `.omza.mngroup.id`) builds the shop's Omza address `<slug><suffix>` for "Lihat toko", the Domain tab and the preview iframe. It must start with "."; unset, the page says "Alamat toko belum dikonfigurasi" and shows no preview.
 
 ---
@@ -49,15 +50,18 @@ app/
 features/
 ├── app-shell/               # Sidebar shell, menu items, OrgSwitcher, RestrictedPage
 ├── auth/                    # Login/logout/org actions, useAuth, LoginForm, SsoErrorCard, ProtectedPage
-├── shop/                    # ShopProvider, useShopId, shopKey; settings page (5 sections), channels
+├── shop/                    # ShopProvider, useShopId, shopKey; settings page (sections, read-only Lokasi toko), channels
+├── plan/                    # Pengaturan → Paket and the plan-lock helpers (/pengaturan/paket)
+├── billing/                 # Pengaturan → Tagihan: the seller's invoices from MN (/pengaturan/tagihan)
 ├── dashboard/               # Tiles + revenue per channel (/dashboard, the landing route)
-├── products/                # List, create/edit with variants, media upload, stock adjust (/produk)
+├── products/                # List, create/edit with variants and mall category, media upload, stock adjust (/produk)
 ├── categories/              # Category list + modal (/kategori)
 ├── stock/                   # Stock history per variant (/stok)
 ├── orders/                  # List with status tabs, detail, confirm/ship/complete/cancel (/pesanan)
 ├── vouchers/                # List + URL modal form with draft (/voucher)
 ├── customers/               # List, detail + note, CSV export via useDownload (/pelanggan)
-├── platform-shops/          # MN operator shop list + create (/platform/toko; hidden when SINGLE_SHOP)
+├── platform-shops/          # MN operator shop list + create; shop detail: plan, fee override, location (/platform/toko[/id])
+├── platform-billing/        # MN operator invoices: attention, draft build, adjust/issue/void (/platform/tagihan)
 └── storefront/              # Tampilan toko: theme, homepage sections, footer, domain, preview (/tampilan-toko)
 components/                  # App-wide pieces: list filters/states, detail button, status/channel badges
 lib/

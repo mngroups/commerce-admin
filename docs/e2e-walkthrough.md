@@ -127,3 +127,19 @@ Run against `commerce-api` `main` with the dev issuer, on a separate database se
 Not checked locally: the preview's rendering and the publish → live storefront revalidation. Both need the storefront on staging to accept a token from the same API (`STOREFRONT_PREVIEW_SECRET`) — check them on staging with a real shop owner.
 
 Screenshots (390, 1440, 1920): each tab, the hero sheet, the product picker and the publish confirm. No horizontal scroll, and the sheet's and modals' buttons stay on screen at 390.
+
+## Paket, Lokasi toko and operator billing (2026-12-15)
+
+Run against the `commerce-api` branch `feat/omza-admin-reads` (the operator reads and plan upgrade hints) with the dev issuer, on a fresh database seeded with `seed:demo`. One draft (Nov 2026) and one overdue issued invoice (Okt 2026) were inserted by SQL, because the draft build skips a trial shop with no mall fees.
+
+| #   | Step                                                                                                           | Expected result                                                                                                                    | Result |
+| --- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1   | As `operator`: Daftar toko → "Lihat detail" on Toko Contoh → "Mulai langganan", pick Omza Mulai, Simpan.       | Toast "Paket disimpan". The card shows Omza Mulai, Uji coba, the period end and its fee.                                           | Pass   |
+| 2   | "Ganti paket" with the same plan.                                                                              | "Simpan" stays disabled (nothing changed). Picking Omza Tumbuh saves.                                                              | Pass   |
+| 3   | "Ubah fee mall" → 2,5 → Simpan.                                                                                | Toast "Fee mall disimpan"; the card reads "2,5 % (khusus; paket 2 %)".                                                             | Pass   |
+| 4   | "Ubah lokasi": fill the address, paste "-8.65, 115.216" into Lintang, kode wilayah 51.71.01, radius 5, Simpan. | Bujur fills itself. Toast "Lokasi toko disimpan"; the card shows the address, "-8.650000, 115.216000", 51.71.01 and 5 km.          | Pass   |
+| 5   | Tagihan toko → "Buat draf".                                                                                    | Toast "0 dibuat, 0 diperbarui, 1 dilewati" (the trial shop has no fees). The overdue invoice shows under "Lewat jatuh tempo".      | Pass   |
+| 6   | Open the draft → "Tambah penyesuaian": "Diskon pembukaan", -20.000 → Tambahkan.                                | The line shows as Penyesuaian −Rp 20.000 with a delete button; the other lines have none.                                          | Pass   |
+| 7   | As `owner`: Pengaturan → Paket; Pengaturan (Lokasi toko); Produk baru → Kategori mall.                         | Omza Tumbuh, Uji coba, 2,5 %, "6 / 1000", Domain sendiri Ya. The location is read-only. Kategori mall lists "Fashion › …" options. | Pass   |
+
+Screenshots (390, 1440, 1920): Daftar toko, shop detail, the plan, fee and cancel modals, the location form, Tagihan toko, a draft and an issued invoice modal, Paket, Pengaturan, Produk baru with the Kategori mall sheet. No horizontal scroll and every button on screen at 390; the Tagihan toko status tabs scroll sideways at 390, like the order tabs.
