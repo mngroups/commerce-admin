@@ -171,7 +171,8 @@ export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSh
               {text("cta_label", "Teks tombol (opsional)")}
               {text("href", "Link (opsional)")}
               <p className="text-sm text-muted-foreground">
-                Tombol tampil kalau judul atau teks, dan link, terisi.
+                Tombol tampil kalau teks tombol, link, dan judul atau teks terisi. Tanpa tombol,
+                gambarnya yang bisa diklik.
               </p>
             </>
           )}
