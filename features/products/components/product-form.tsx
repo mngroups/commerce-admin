@@ -27,9 +27,12 @@ import {
 } from "react-hook-form";
 
 import { useCategories } from "@/features/categories/hooks/use-categories";
+import { useSingleShop } from "@/features/shop/shop-context";
 import { formatCount } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { usePlatformCategories } from "../hooks/use-platform-categories";
 import { useCreateProduct, useReplaceVariants, useUpdateProduct } from "../hooks/use-products";
+import { platformCategoryOptions } from "../platform-category-schema";
 import {
   NO_CATEGORY,
   type Product,
@@ -60,6 +63,7 @@ const EMPTY: ProductFormInput = {
   name: "",
   description: "",
   category_id: NO_CATEGORY,
+  platform_category_id: NO_CATEGORY,
   status: "draft",
   option_names: [],
   variants: [emptyRow(0)],
@@ -74,6 +78,7 @@ export function toFormValues(product: Product): ProductFormInput {
     name: product.name,
     description: product.description,
     category_id: product.category_id ?? NO_CATEGORY,
+    platform_category_id: product.platform_category_id ?? NO_CATEGORY,
     status: product.status === "active" ? "active" : "draft",
     option_names: names,
     variants: product.variants.map((v) => ({
@@ -89,7 +94,13 @@ export function toFormValues(product: Product): ProductFormInput {
   };
 }
 
-const TOP_FIELDS = ["name", "description", "category_id", "status"] as const;
+const TOP_FIELDS = [
+  "name",
+  "description",
+  "category_id",
+  "platform_category_id",
+  "status",
+] as const;
 
 /** A saved variant's stock, with "Atur stok" (modal) and its history. Read-only numbers. */
 function StockStrip({ variant, onAdjust }: { variant: Variant; onAdjust: (v: Variant) => void }) {
@@ -289,6 +300,8 @@ export function ProductForm({ mode, product }: ProductFormProps) {
   });
 
   const categories = useCategories();
+  const singleShop = useSingleShop();
+  const platformCategories = usePlatformCategories(!singleShop);
   const create = useCreateProduct();
   const update = useUpdateProduct();
   const replace = useReplaceVariants();
@@ -354,6 +367,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
           name: values.name,
           description: values.description,
           category_id: values.category_id,
+          platform_category_id: values.platform_category_id,
           status: values.status,
           variants,
         });
@@ -414,6 +428,23 @@ export function ProductForm({ mode, product }: ProductFormProps) {
               ]}
             />
           </div>
+          {!singleShop && (
+            <div className="space-y-1">
+              <FloatingSelect
+                control={control}
+                name="platform_category_id"
+                label="Kategori mall"
+                searchable
+                options={[
+                  { value: NO_CATEGORY, label: "Tidak tampil di mall" },
+                  ...platformCategoryOptions(platformCategories.data ?? []),
+                ]}
+              />
+              <p className="text-xs text-muted-foreground">
+                Pilih kategori agar produk aktif tampil di mall Omza.
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6">

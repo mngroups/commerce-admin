@@ -29,19 +29,28 @@ const MODES = ["detail"] as const;
 
 const dueText = (inv: Invoice) => (inv.due_at ? formatDate(inv.due_at) : "–");
 
-function InvoiceStatus({ invoice }: { invoice: Invoice }) {
+export function InvoiceStatus({ invoice }: { invoice: Invoice }) {
   const { label, tone } = invoiceStatus(invoice);
   return <StatusLabel tone={tone}>{label}</StatusLabel>;
 }
 
 /** Same look as `components/detail-button.tsx`, but opens the detail modal instead of a page. */
-function DetailButton({ invoice, onOpen }: { invoice: Invoice; onOpen: (id: string) => void }) {
+export function InvoiceDetailButton({
+  invoice,
+  onOpen,
+  label = invoice.number,
+}: {
+  invoice: Invoice;
+  onOpen: (id: string) => void;
+  /** What the button's accessible name points at; a draft has no number yet. */
+  label?: string;
+}) {
   return (
     <Button
       variant="outline"
       size="sm"
       className="min-h-10 shrink-0"
-      aria-label={`Lihat detail ${invoice.number}`}
+      aria-label={`Lihat detail ${label}`}
       onClick={() => onOpen(invoice.id)}
     >
       <Eye />
@@ -71,7 +80,7 @@ function columns(onOpen: (id: string) => void): TableColumn<Invoice>[] {
       id: "actions",
       header: "Aksi",
       horizontalAlign: "right",
-      cell: (inv) => <DetailButton invoice={inv} onOpen={onOpen} />,
+      cell: (inv) => <InvoiceDetailButton invoice={inv} onOpen={onOpen} />,
     },
   ];
 }
@@ -90,7 +99,7 @@ function InvoiceCard({ invoice: inv, onOpen }: { invoice: Invoice; onOpen: (id: 
         </p>
       </div>
       <div className="flex justify-end border-t bg-muted/30 px-4 py-2.5">
-        <DetailButton invoice={inv} onOpen={onOpen} />
+        <InvoiceDetailButton invoice={inv} onOpen={onOpen} />
       </div>
     </article>
   );

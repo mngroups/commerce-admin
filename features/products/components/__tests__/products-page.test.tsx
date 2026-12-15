@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { renderShop } from "@/test-utils/render-shop";
 
 import type { ProductListItem } from "../../schema";
@@ -10,6 +11,8 @@ const listProductsAction = vi.fn();
 vi.mock("../../actions/products.actions", () => ({ listProductsAction }));
 const listCategoriesAction = vi.fn();
 vi.mock("@/features/categories/actions/categories.actions", () => ({ listCategoriesAction }));
+const getShopPlanAction = vi.fn();
+vi.mock("@/features/plan/actions/plan.actions", () => ({ getShopPlanAction }));
 let mobile = false;
 vi.mock("@mono/hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mono/hooks")>()),
@@ -41,6 +44,7 @@ describe("ProductsPage", () => {
     mobile = false;
     window.history.replaceState(null, "", "/produk");
     listProductsAction.mockResolvedValue({ items: [item()], total: 1 });
+    getShopPlanAction.mockResolvedValue(SHOP_PLAN);
     listCategoriesAction.mockResolvedValue([
       { id: "c1", slug: "atasan", name: "Atasan", position: 0 },
     ]);
@@ -148,5 +152,18 @@ describe("ProductsPage", () => {
     renderShop(<ProductsPage />, { permissions: [] });
     await screen.findByText("Belum ada produk");
     expect(screen.queryByRole("link", { name: /Produk baru/ })).not.toBeInTheDocument();
+  });
+
+  it("locks product creation at the plan's limit and names the plan that lifts it", async () => {
+    getShopPlanAction.mockResolvedValue({ ...SHOP_PLAN, usage: { products: 100 } });
+    renderShop(<ProductsPage />);
+    const button = await screen.findByRole("button", { name: /Produk baru/ });
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole("link", { name: /Produk baru/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Batas 100 produk paket Omza Mulai sudah tercapai. Tersedia di paket Omza Tumbuh."
+      )
+    ).toBeInTheDocument();
   });
 });

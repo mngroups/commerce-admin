@@ -25,16 +25,17 @@ function resolve(schema: Schema): Schema {
 }
 
 /**
- * Sorted keys of `data` (or of `data.items[]`) in the API's response for one operation, read
+ * Sorted keys of `data` (or of `data.items[]`, or of `data[]` when `data` is an array) in the API's response for one operation, read
  * from `contract/openapi.json` (a copy of commerce-api's). Feature tests compare their Zod
  * response schemas with it, so a renamed or missing field fails a test instead of a page.
  */
-export function contractKeys(path: string, method: string, at?: "items"): string[] {
+export function contractKeys(path: string, method: string, at?: "items" | "array"): string[] {
   const op = doc.paths[path]?.[method];
   const response = op?.responses["200"] ?? op?.responses["201"];
   const body = response?.content?.["application/json"]?.schema;
   if (!body) throw new Error(`No JSON response for ${method.toUpperCase()} ${path}`);
   let data = resolve(resolve(body).properties?.data as Schema);
   if (at === "items") data = resolve(resolve(data.properties?.items as Schema).items as Schema);
+  if (at === "array") data = resolve(data.items as Schema);
   return Object.keys(data.properties ?? {}).sort();
 }

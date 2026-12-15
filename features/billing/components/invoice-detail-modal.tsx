@@ -21,7 +21,7 @@ function DetailSkeleton() {
   );
 }
 
-function Facts({ invoice }: { invoice: Invoice }) {
+export function Facts({ invoice }: { invoice: Invoice }) {
   const { label, tone } = invoiceStatus(invoice);
   const facts: [string, string][] = [
     ["Periode", periodText(invoice.period)],
@@ -44,7 +44,14 @@ function Facts({ invoice }: { invoice: Invoice }) {
   );
 }
 
-function Lines({ invoice }: { invoice: Invoice }) {
+/** The invoice's charges and total; `lineAction` adds a control to a line (the operator's delete). */
+export function Lines({
+  invoice,
+  lineAction,
+}: {
+  invoice: Invoice;
+  lineAction?: (line: Invoice["lines"][number]) => React.ReactNode;
+}) {
   return (
     <div className="space-y-2">
       <ul className="divide-y rounded-xl border">
@@ -57,7 +64,10 @@ function Lines({ invoice }: { invoice: Invoice }) {
                 <p className="text-xs text-muted-foreground">× {formatCount(line.quantity)}</p>
               )}
             </div>
-            <p className="shrink-0 text-sm font-medium">{formatRupiah(line.amount)}</p>
+            <div className="flex shrink-0 items-center gap-1">
+              <p className="text-sm font-medium">{formatRupiah(line.amount)}</p>
+              {lineAction?.(line)}
+            </div>
           </li>
         ))}
       </ul>

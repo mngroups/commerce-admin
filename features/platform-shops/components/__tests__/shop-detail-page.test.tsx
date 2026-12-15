@@ -1,0 +1,194 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { EMPTY_LOCATION } from "@/test-utils/fixtures/location";
+import { PLANS, SUBSCRIPTION } from "@/test-utils/fixtures/plan";
+import { SETTINGS } from "@/test-utils/fixtures/shop";
+import { waitForModalClosed } from "@/test-utils/modal";
+import { ok } from "@/test-utils/query";
+import { renderShop } from "@/test-utils/render-shop";
+
+const actions = {
+  listPlatformShopsAction: vi.fn(),
+  createPlatformShopAction: vi.fn(),
+  getPlatformShopAction: vi.fn(),
+  getSubscriptionAction: vi.fn(),
+  listPlansAction: vi.fn(),
+  startSubscriptionAction: vi.fn(),
+  changeSubscriptionAction: vi.fn(),
+  getPlatformLocationAction: vi.fn(),
+  setPlatformLocationAction: vi.fn(),
+};
+vi.mock("../../actions/platform-shops.actions", () => actions);
+
+const { ShopDetailPage } = await import("../shop-detail-page");
+
+const user = () => userEvent.setup({ pointerEventsCheck: 0 });
+const card = () => screen.findByRole("region", { name: "Langganan" });
+const OVERRIDE = { ...SUBSCRIPTION, mall_fee_bps_override: 150, effective_mall_fee_bps: 150 };
+
+describe("ShopDetailPage — subscription", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.replaceState(null, "", "/platform/toko/s1");
+    actions.getPlatformShopAction.mockResolvedValue(SETTINGS);
+    actions.getSubscriptionAction.mockResolvedValue(SUBSCRIPTION);
+    actions.listPlansAction.mockResolvedValue(PLANS);
+    actions.getPlatformLocationAction.mockResolvedValue(EMPTY_LOCATION);
+  });
+
+  it("shows the shop and its subscription", async () => {
+    renderShop(<ShopDetailPage id="s1" />);
+    expect(await screen.findByRole("heading", { name: "Toko Contoh" })).toBeInTheDocument();
+    expect(screen.getByText("toko-contoh")).toBeInTheDocument();
+    const sub = await card();
+    expect(await within(sub).findByText("Omza Mulai")).toBeInTheDocument();
+    expect(within(sub).getByText("Uji coba")).toBeInTheDocument();
+    expect(within(sub).getByText("15 Jan 2027")).toBeInTheDocument();
+    expect(within(sub).getByText("3 %")).toBeInTheDocument();
+  });
+
+  it("shows a fee override against the plan's rate", async () => {
+    actions.getSubscriptionAction.mockResolvedValue(OVERRIDE);
+    renderShop(<ShopDetailPage id="s1" />);
+    expect(await within(await card()).findByText("1,5 % (khusus; paket 3 %)")).toBeInTheDocument();
+  });
+
+  it("says when the shop is unknown", async () => {
+    actions.getPlatformShopAction.mockResolvedValue(null);
+    renderShop(<ShopDetailPage id="nope" />);
+    expect(await screen.findByText("Toko tidak ditemukan")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Kembali ke daftar toko/ })).toHaveAttribute(
+      "href",
+      "/platform/toko"
+    );
+  });
+
+  it("offers to start a subscription when there is none", async () => {
+    actions.getSubscriptionAction.mockResolvedValue(null);
+    renderShop(<ShopDetailPage id="s1" />);
+    const sub = await card();
+    expect(await within(sub).findByText("Belum ada langganan")).toBeInTheDocument();
+    expect(within(sub).getByRole("button", { name: "Mulai langganan" })).toBeInTheDocument();
+    expect(within(sub).queryByRole("button", { name: "Aktifkan" })).not.toBeInTheDocument();
+    expect(within(sub).queryByRole("button", { name: "Ubah fee mall" })).not.toBeInTheDocument();
+  });
+
+  it("changes the plan with no override", async () => {
+    actions.startSubscriptionAction.mockResolvedValue(ok({ ...SUBSCRIPTION, plan_code: "tumbuh" }));
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ganti paket" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user().click(dialog.getByRole("combobox", { name: /^paket/i }));
+    await user().click(await screen.findByRole("option", { name: /Omza Tumbuh/ }));
+    await user().click(dialog.getByRole("combobox", { name: /status/i }));
+    await user().click(await screen.findByRole("option", { name: "Aktif" }));
+    await user().click(dialog.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.startSubscriptionAction).toHaveBeenCalledWith("s1", {
+        plan_code: "tumbuh",
+        status: "active",
+        mall_fee_bps_override: null,
+      })
+    );
+    await waitForModalClosed();
+    expect(await screen.findByText("Paket disimpan")).toBeInTheDocument();
+    await waitFor(() => expect(actions.getSubscriptionAction.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it("keeps an active shop active and its negotiated fee when only the plan changes", async () => {
+    actions.getSubscriptionAction.mockResolvedValue({ ...OVERRIDE, status: "active" });
+    actions.startSubscriptionAction.mockResolvedValue(ok({ ...OVERRIDE, plan_code: "tumbuh" }));
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ganti paket" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("textbox", { name: /fee mall khusus/i })).toHaveValue("1,5");
+    await user().click(dialog.getByRole("combobox", { name: /^paket/i }));
+    await user().click(await screen.findByRole("option", { name: /Omza Tumbuh/ }));
+    await user().click(dialog.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.startSubscriptionAction).toHaveBeenCalledWith("s1", {
+        plan_code: "tumbuh",
+        status: "active",
+        mall_fee_bps_override: 150,
+      })
+    );
+  });
+
+  it("activates a trial", async () => {
+    actions.changeSubscriptionAction.mockResolvedValue(ok({ ...SUBSCRIPTION, status: "active" }));
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Aktifkan" }));
+    await waitFor(() =>
+      expect(actions.changeSubscriptionAction).toHaveBeenCalledWith("s1", { status: "active" })
+    );
+  });
+
+  it("hides Aktifkan for an active subscription", async () => {
+    actions.getSubscriptionAction.mockResolvedValue({ ...SUBSCRIPTION, status: "active" });
+    renderShop(<ShopDetailPage id="s1" />);
+    const sub = await card();
+    await within(sub).findByText("Aktif");
+    expect(within(sub).queryByRole("button", { name: "Aktifkan" })).not.toBeInTheDocument();
+  });
+
+  it("cancels after confirming", async () => {
+    actions.changeSubscriptionAction.mockResolvedValue(
+      ok({ ...SUBSCRIPTION, status: "cancelled" })
+    );
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(
+      await within(await card()).findByRole("button", { name: "Batalkan langganan" })
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(actions.changeSubscriptionAction).not.toHaveBeenCalled();
+    await user().click(dialog.getByRole("button", { name: "Batalkan langganan" }));
+    await waitFor(() =>
+      expect(actions.changeSubscriptionAction).toHaveBeenCalledWith("s1", { status: "cancelled" })
+    );
+  });
+
+  it("sets the fee override", async () => {
+    actions.getSubscriptionAction.mockResolvedValue(OVERRIDE);
+    actions.changeSubscriptionAction.mockResolvedValue(ok(SUBSCRIPTION));
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ubah fee mall" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const input = dialog.getByRole("textbox", { name: "Fee mall khusus (%)" });
+    expect(input).toHaveValue("1,5");
+    expect(dialog.getByText("Kosongkan untuk ikuti paket (3 %).")).toBeInTheDocument();
+    await user().clear(input);
+    await user().type(input, "2");
+    await user().click(dialog.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.changeSubscriptionAction).toHaveBeenCalledWith("s1", {
+        mall_fee_bps_override: 200,
+      })
+    );
+  });
+
+  it("clears the fee override back to the plan with an explicit null", async () => {
+    actions.getSubscriptionAction.mockResolvedValue(OVERRIDE);
+    actions.changeSubscriptionAction.mockResolvedValue(ok(SUBSCRIPTION));
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ubah fee mall" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user().clear(dialog.getByRole("textbox", { name: "Fee mall khusus (%)" }));
+    await user().click(dialog.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.changeSubscriptionAction).toHaveBeenCalledWith("s1", {
+        mall_fee_bps_override: null,
+      })
+    );
+  });
+
+  it("refuses a bad fee", async () => {
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ubah fee mall" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user().type(dialog.getByRole("textbox", { name: "Fee mall khusus (%)" }), "101");
+    expect(await dialog.findByText("Fee 0–100 %, maksimal 2 desimal")).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Simpan" })).toBeDisabled();
+  });
+});

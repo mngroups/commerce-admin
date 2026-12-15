@@ -71,6 +71,22 @@ describe("product hooks", () => {
     );
   });
 
+  it.each([
+    ["useCreateProduct", "createProductAction", { name: "Kaos" }],
+    ["useUpdateProduct", "updateProductAction", { id: "p1", patch: { status: "active" } }],
+    ["useArchiveProduct", "archiveProductAction", "p1"],
+  ] as const)("%s refreshes the plan's product usage", async (hook, action, vars) => {
+    actions[action].mockResolvedValue(ok({ id: "p1" }));
+    const { qc, wrapper } = shopQueryWrapper();
+    qc.setQueryData(["shop", "s1", "shop-plan"], { usage: { products: 1 } });
+    const { result } = renderHook(
+      () => (hooks[hook] as () => { mutateAsync: (v: unknown) => Promise<unknown> })(),
+      { wrapper }
+    );
+    await act(() => result.current.mutateAsync(vars));
+    expect(qc.getQueryState(["shop", "s1", "shop-plan"])?.isInvalidated).toBe(true);
+  });
+
   it("refreshes products and movements after a stock adjustment", async () => {
     actions.adjustStockAction.mockResolvedValue(ok({ variant_id: "v1" }));
     const { qc, wrapper } = shopQueryWrapper();

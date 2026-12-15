@@ -137,6 +137,7 @@ export type CreateProductBody = {
   name: string;
   description: string;
   category_id: string | null;
+  platform_category_id: string | null;
   status: "draft" | "active";
   variants: VariantBody[];
 };
@@ -170,6 +171,10 @@ export const productFormSchema = z
     category_id: z
       .string()
       .nullable()
+      .transform((v) => (!v || v === NO_CATEGORY ? null : v)),
+    platform_category_id: z
+      .string()
+      .nullish()
       .transform((v) => (!v || v === NO_CATEGORY ? null : v)),
     status: z.enum(["draft", "active"]),
     option_names: z

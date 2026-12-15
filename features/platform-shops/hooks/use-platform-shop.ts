@@ -1,0 +1,90 @@
+"use client";
+
+import { unwrapServerAction } from "@mono/auth";
+import { getErrorMessage } from "@mono/utils";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ShopLocation } from "@/features/shop/location-schema";
+import { shopKey, useShopId } from "@/features/shop/shop-context";
+import { toast } from "@/lib/toast";
+import {
+  changeSubscriptionAction,
+  getPlatformLocationAction,
+  getPlatformShopAction,
+  getSubscriptionAction,
+  listPlansAction,
+  setPlatformLocationAction,
+  startSubscriptionAction,
+} from "../actions/platform-shops.actions";
+
+import type { ChangeSubscriptionBody, StartSubscriptionBody } from "../subscription-schema";
+import { PLATFORM_SHOPS_KEY } from "./use-platform-shops";
+
+/** Keys sit under the operator's active org (its permission) and name the shop they describe. */
+export const platformShopKey = (orgId: string, id: string, ...rest: unknown[]) =>
+  shopKey(orgId, PLATFORM_SHOPS_KEY, "detail", id, ...rest);
+
+export function usePlatformShop(id: string) {
+  const orgId = useShopId();
+  return useQuery({
+    queryKey: platformShopKey(orgId, id),
+    queryFn: () => getPlatformShopAction(id),
+  });
+}
+
+export function useSubscription(id: string) {
+  const orgId = useShopId();
+  return useQuery({
+    queryKey: platformShopKey(orgId, id, "subscription"),
+    queryFn: () => getSubscriptionAction(id),
+  });
+}
+
+export function usePlans() {
+  const orgId = useShopId();
+  return useQuery({
+    queryKey: shopKey(orgId, "platform-plans"),
+    queryFn: () => listPlansAction(),
+    staleTime: 60_000,
+  });
+}
+
+function useSubscriptionMutation<B>(id: string, call: (body: B) => Promise<unknown>) {
+  const orgId = useShopId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: B) => call(body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: platformShopKey(orgId, id, "subscription") }),
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}
+
+export function useStartSubscription(id: string) {
+  return useSubscriptionMutation(id, async (body: StartSubscriptionBody) =>
+    unwrapServerAction(await startSubscriptionAction(id, body))
+  );
+}
+
+export function useChangeSubscription(id: string) {
+  return useSubscriptionMutation(id, async (body: ChangeSubscriptionBody) =>
+    unwrapServerAction(await changeSubscriptionAction(id, body))
+  );
+}
+
+export function usePlatformLocation(id: string) {
+  const orgId = useShopId();
+  return useQuery({
+    queryKey: platformShopKey(orgId, id, "location"),
+    queryFn: () => getPlatformLocationAction(id),
+  });
+}
+
+export function useSetPlatformLocation(id: string) {
+  const orgId = useShopId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: ShopLocation) =>
+      unwrapServerAction(await setPlatformLocationAction(id, body)),
+    onSuccess: (saved) => qc.setQueryData(platformShopKey(orgId, id, "location"), saved),
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}

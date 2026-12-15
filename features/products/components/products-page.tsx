@@ -20,6 +20,8 @@ import { DetailButton } from "@/components/detail-button";
 import { ListFilters } from "@/components/list-filters";
 import { ListEmpty, ListError } from "@/components/list-states";
 import { useCategories } from "@/features/categories/hooks/use-categories";
+import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
+import { productLock } from "@/features/plan/lock";
 import { formatCount, formatDate, formatPriceRange } from "@/lib/format";
 import { readPage, writeParams } from "@/lib/url-params";
 
@@ -106,7 +108,20 @@ function ProductCard({ product: p }: { product: ProductListItem }) {
   );
 }
 
+/** "Produk baru", or a disabled one with the reason once the plan's product limit is reached. */
 function NewProductButton() {
+  const lock = productLock(useShopPlan().data);
+  if (lock) {
+    return (
+      <div className="flex max-w-xs flex-col items-end gap-1 text-right">
+        <Button className="min-h-10" disabled>
+          <Plus />
+          Produk baru
+        </Button>
+        <p className="text-xs text-muted-foreground">{lock}</p>
+      </div>
+    );
+  }
   return (
     <Button asChild className="min-h-10">
       <Link href="/produk/baru">

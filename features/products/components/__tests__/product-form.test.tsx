@@ -22,6 +22,14 @@ vi.mock("@/features/categories/actions/categories.actions", () => ({
   ]),
 }));
 
+vi.mock("../../actions/platform-categories.actions", () => ({
+  listPlatformCategoriesAction: vi.fn(async () => [
+    { id: "m1", slug: "fashion", name: "Fashion", parent_id: null },
+    { id: "m2", slug: "pakaian-wanita", name: "Pakaian wanita", parent_id: "m1" },
+    { id: "m3", slug: "lainnya", name: "Lainnya", parent_id: null },
+  ]),
+}));
+
 const { ProductForm } = await import("../product-form");
 
 const PRODUCT: Product = {
@@ -92,6 +100,7 @@ describe("ProductForm (create)", () => {
         name: "Kaos Polos",
         description: "",
         category_id: null,
+        platform_category_id: null,
         status: "draft",
         variants: [
           {
@@ -177,6 +186,48 @@ describe("ProductForm (create)", () => {
     await user.click(save());
     expect(await screen.findByText("SKU KAOS-1 sudah dipakai")).toBeInTheDocument();
     expect(useRouter().push).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProductForm mall category", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("lists child categories under their parent and sends the pick", async () => {
+    actions.createProductAction.mockResolvedValue(ok({ ...PRODUCT, id: "p9" }));
+    renderShop(<ProductForm mode="create" />);
+    await fillSimple();
+    expect(
+      screen.getByText("Pilih kategori agar produk aktif tampil di mall Omza.")
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: /kategori mall/i }));
+    expect(await screen.findByRole("option", { name: "Tidak tampil di mall" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Fashion" })).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Lainnya" })).toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "Fashion › Pakaian wanita" }));
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() =>
+      expect(actions.createProductAction).toHaveBeenCalledWith(
+        expect.objectContaining({ platform_category_id: "m2" })
+      )
+    );
+  });
+
+  it("patches only the mall category when it alone changes, and can clear it", async () => {
+    actions.updateProductAction.mockResolvedValue(ok({ ...PRODUCT, platform_category_id: null }));
+    renderShop(<ProductForm mode="edit" product={{ ...PRODUCT, platform_category_id: "m2" }} />);
+    await user.click(screen.getByRole("combobox", { name: /kategori mall/i }));
+    await user.click(await screen.findByRole("option", { name: "Tidak tampil di mall" }));
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() =>
+      expect(actions.updateProductAction).toHaveBeenCalledWith("p1", { platform_category_id: null })
+    );
+  });
+
+  it("is absent in a single-shop deployment", () => {
+    renderShop(<ProductForm mode="create" />, { singleShop: true });
+    expect(screen.queryByRole("combobox", { name: /kategori mall/i })).not.toBeInTheDocument();
   });
 });
 

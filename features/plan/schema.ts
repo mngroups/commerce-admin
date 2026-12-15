@@ -1,0 +1,34 @@
+import { z } from "zod";
+
+export const PLAN_CODES = ["mulai", "tumbuh", "multichannel"] as const;
+export const SUBSCRIPTION_STATUSES = ["trial", "active", "past_due", "cancelled"] as const;
+export type PlanCode = (typeof PLAN_CODES)[number];
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
+/** A plan's limits; null = unlimited. */
+export const planLimitsSchema = z.object({
+  max_products: z.number().nullable(),
+  max_staff: z.number().nullable(),
+  custom_domain: z.boolean(),
+  themes: z.number().nullable(),
+  marketplace_channels: z.number().nullable(),
+});
+export type PlanLimits = z.infer<typeof planLimitsSchema>;
+
+/** GET /v1/shop/plan: the shop's current plan, its usage and what would lift its limits. */
+export const shopPlanSchema = z.object({
+  plan: z
+    .object({ code: z.enum(PLAN_CODES), name: z.string(), monthly_price: z.number() })
+    .nullable(),
+  status: z.enum(SUBSCRIPTION_STATUSES).nullable(),
+  current_period_end: z.string().nullable(),
+  mall_fee_bps: z.number().nullable(),
+  limits: planLimitsSchema.nullable(),
+  usage: z.object({ products: z.number() }),
+  unlocks: z.object({
+    more_products: z.string().nullable(),
+    custom_domain: z.string().nullable(),
+  }),
+  single_shop: z.boolean(),
+});
+export type ShopPlan = z.infer<typeof shopPlanSchema>;
