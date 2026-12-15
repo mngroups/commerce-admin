@@ -97,6 +97,25 @@ describe("ShopDetailPage — subscription", () => {
     await waitFor(() => expect(actions.getSubscriptionAction.mock.calls.length).toBeGreaterThan(1));
   });
 
+  it("keeps an active shop active and its negotiated fee when only the plan changes", async () => {
+    actions.getSubscriptionAction.mockResolvedValue({ ...OVERRIDE, status: "active" });
+    actions.startSubscriptionAction.mockResolvedValue(ok({ ...OVERRIDE, plan_code: "tumbuh" }));
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ganti paket" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("textbox", { name: /fee mall khusus/i })).toHaveValue("1,5");
+    await user().click(dialog.getByRole("combobox", { name: /^paket/i }));
+    await user().click(await screen.findByRole("option", { name: /Omza Tumbuh/ }));
+    await user().click(dialog.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.startSubscriptionAction).toHaveBeenCalledWith("s1", {
+        plan_code: "tumbuh",
+        status: "active",
+        mall_fee_bps_override: 150,
+      })
+    );
+  });
+
   it("activates a trial", async () => {
     actions.changeSubscriptionAction.mockResolvedValue(ok({ ...SUBSCRIPTION, status: "active" }));
     renderShop(<ShopDetailPage id="s1" />);

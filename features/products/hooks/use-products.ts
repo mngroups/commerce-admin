@@ -4,6 +4,7 @@ import { type ServerActionResult, unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { SHOP_PLAN_KEY } from "@/features/plan/hooks/use-shop-plan";
 import { shopKey, useShopId } from "@/features/shop/shop-context";
 import { toast } from "@/lib/toast";
 
@@ -80,12 +81,14 @@ function useCatalogMutation<V, T>(
   });
 }
 
+/** Creating, archiving and status changes move the plan's product usage (see `productLock`). */
 export const useCreateProduct = () =>
-  useCatalogMutation((body: CreateProductBody) => createProductAction(body));
+  useCatalogMutation((body: CreateProductBody) => createProductAction(body), [SHOP_PLAN_KEY]);
 
 export const useUpdateProduct = () =>
-  useCatalogMutation(({ id, patch }: { id: string; patch: ProductPatch }) =>
-    updateProductAction(id, patch)
+  useCatalogMutation(
+    ({ id, patch }: { id: string; patch: ProductPatch }) => updateProductAction(id, patch),
+    [SHOP_PLAN_KEY]
   );
 
 export const useReplaceVariants = () =>
@@ -93,7 +96,8 @@ export const useReplaceVariants = () =>
     replaceVariantsAction(id, variants)
   );
 
-export const useArchiveProduct = () => useCatalogMutation((id: string) => archiveProductAction(id));
+export const useArchiveProduct = () =>
+  useCatalogMutation((id: string) => archiveProductAction(id), [SHOP_PLAN_KEY]);
 
 export const useAddMedia = () =>
   useCatalogMutation(({ id, media }: { id: string; media: { s3_key: string; alt: string } }) =>

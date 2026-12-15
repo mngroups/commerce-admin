@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { feePercentField, formatFeeBps } from "@/lib/fee";
+import { feeBpsToText, feePercentField, formatFeeBps } from "@/lib/fee";
 
 import type { Plan, Subscription } from "../subscription-schema";
 
@@ -15,9 +15,6 @@ type Input = z.input<typeof schema>;
 type Output = z.output<typeof schema>;
 
 /** 150 → "1,5"; null → "". */
-const toText = (bps: number | null) =>
-  bps === null ? "" : (bps / 100).toLocaleString("id-ID", { maximumFractionDigits: 2 });
-
 /** A shop's own mall fee; empty follows the plan (sent as an explicit null). */
 export function FeeOverrideModal({
   open,
@@ -37,11 +34,11 @@ export function FeeOverrideModal({
   const form = useForm<Input, unknown, Output>({
     resolver: zodResolver(schema),
     mode: "onChange",
-    defaultValues: { fee: toText(sub.mall_fee_bps_override) },
+    defaultValues: { fee: feeBpsToText(sub.mall_fee_bps_override) },
   });
   const plain = form as unknown as UseFormReturn<Input>;
   useEffect(() => {
-    if (open) form.reset({ fee: toText(sub.mall_fee_bps_override) });
+    if (open) form.reset({ fee: feeBpsToText(sub.mall_fee_bps_override) });
   }, [open, form, sub.mall_fee_bps_override]);
 
   const submit = form.handleSubmit(({ fee }) => onSave(fee));

@@ -7,7 +7,7 @@ import { type UseFormReturn, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { PLAN_CODES } from "@/features/plan/schema";
-import { feePercentField, formatFeeBps } from "@/lib/fee";
+import { feeBpsToText, feePercentField, formatFeeBps } from "@/lib/fee";
 import { formatRupiah } from "@/lib/money";
 import { toast } from "@/lib/toast";
 
@@ -22,10 +22,14 @@ const schema = z.object({
 type Input = z.input<typeof schema>;
 type Output = z.output<typeof schema>;
 
+/**
+ * Starts from the current subscription: a paying shop stays active and a negotiated fee stays,
+ * so changing only the plan never silently restarts a trial or drops the deal rate.
+ */
 const initial = (current: Subscription | null): Input => ({
   plan_code: current?.plan_code ?? "",
-  status: "trial",
-  fee: "",
+  status: current && current.status !== "trial" ? "active" : "trial",
+  fee: feeBpsToText(current?.mall_fee_bps_override ?? null),
 });
 
 /**

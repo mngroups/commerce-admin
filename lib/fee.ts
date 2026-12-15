@@ -30,3 +30,7 @@ export const feePercentField = z.string().transform((value, ctx): number | null 
   }
   return Math.round(Number(text) * 100);
 });
+
+/** A fee override as the percent text its form field edits; null (follow the plan) is empty. */
+export const feeBpsToText = (bps: number | null): string =>
+  bps === null ? "" : (bps / 100).toLocaleString("id-ID", { maximumFractionDigits: 2 });
