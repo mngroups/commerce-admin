@@ -38,6 +38,7 @@ export function useAttention() {
   return useQuery({
     queryKey: shopKey(orgId, PLATFORM_INVOICES_KEY, "attention"),
     queryFn: () => getAttentionAction(),
+    staleTime: 0,
   });
 }
 
@@ -47,6 +48,8 @@ export function usePlatformInvoice(id: string | null) {
     queryKey: shopKey(orgId, PLATFORM_INVOICES_KEY, "detail", id),
     queryFn: () => getPlatformInvoiceAction(id as string),
     enabled: id !== null,
+    // Operators act on what this shows: a payment or a colleague may have changed it.
+    staleTime: 0,
   });
 }
 
@@ -92,6 +95,10 @@ export function useChangeInvoice(id: string) {
       void qc.invalidateQueries({ queryKey: shopKey(orgId, PLATFORM_INVOICES_KEY, "list") });
       void qc.invalidateQueries({ queryKey: shopKey(orgId, PLATFORM_INVOICES_KEY, "attention") });
     },
-    onError: (error) => toast.error(getErrorMessage(error)),
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+      // A refusal usually means the invoice changed meanwhile: show what it is now.
+      void qc.invalidateQueries({ queryKey: shopKey(orgId, PLATFORM_INVOICES_KEY) });
+    },
   });
 }
