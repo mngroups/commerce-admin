@@ -12,7 +12,7 @@ import { formatCount, formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 
 import { useCustomer } from "../hooks/use-customers";
-import type { CustomerDetail } from "../schema";
+import { type CustomerDetail, customerLabel } from "../schema";
 import { CustomerNoteForm } from "./customer-note-form";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -85,11 +85,12 @@ export function CustomerDetailPage({ buyerId }: { buyerId: string }) {
   return (
     <div className="min-w-0 space-y-6 md:space-y-8">
       <PageHeader
-        title={customer.name ?? customer.email}
+        title={customerLabel(customer)}
         subtitle={
           <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-            <span className="break-all">{customer.email}</span>
-            {customer.phone && <span>· {customer.phone}</span>}
+            {customer.email && <span className="break-all">{customer.email}</span>}
+            {customer.email && customer.phone && <span aria-hidden="true">·</span>}
+            {customer.phone && <span>{customer.phone}</span>}
             {customer.marketing_consent && <StatusLabel tone="success">Setuju promosi</StatusLabel>}
           </span>
         }

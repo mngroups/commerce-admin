@@ -1,8 +1,11 @@
+import { z } from "zod";
+
 import openapi from "@/contract/openapi.json";
 
 type Schema = {
   $ref?: string;
   type?: string;
+  nullable?: boolean;
   properties?: Record<string, Schema>;
   items?: Schema;
   anyOf?: Schema[];
@@ -24,12 +27,10 @@ function resolve(schema: Schema): Schema {
   return resolve(target as Schema);
 }
 
-/**
- * Sorted keys of `data` (or of `data.items[]`, or of `data[]` when `data` is an array) in the API's response for one operation, read
- * from `contract/openapi.json` (a copy of commerce-api's). Feature tests compare their Zod
- * response schemas with it, so a renamed or missing field fails a test instead of a page.
- */
-export function contractKeys(path: string, method: string, at?: "items" | "array"): string[] {
+type At = "items" | "array";
+
+/** The properties of `data` (or of `data.items[]`, or of `data[]` when `data` is an array). */
+function contractProperties(path: string, method: string, at?: At): Record<string, Schema> {
   const op = doc.paths[path]?.[method];
   const response = op?.responses["200"] ?? op?.responses["201"];
   const body = response?.content?.["application/json"]?.schema;
@@ -37,5 +38,30 @@ export function contractKeys(path: string, method: string, at?: "items" | "array
   let data = resolve(resolve(body).properties?.data as Schema);
   if (at === "items") data = resolve(resolve(data.properties?.items as Schema).items as Schema);
   if (at === "array") data = resolve(data.items as Schema);
-  return Object.keys(data.properties ?? {}).sort();
+  return data.properties ?? {};
+}
+
+/**
+ * Sorted response keys of one operation, read from `contract/openapi.json` (a copy of
+ * commerce-api's). Feature tests compare their Zod response schemas with it, so a renamed or
+ * missing field fails a test instead of a page.
+ */
+export function contractKeys(path: string, method: string, at?: At): string[] {
+  return Object.keys(contractProperties(path, method, at)).sort();
+}
+
+/** Sorted response keys the API may answer with `null`; compare with `nullableKeys`. */
+export function contractNullableKeys(path: string, method: string, at?: At): string[] {
+  return Object.entries(contractProperties(path, method, at))
+    .filter(([, schema]) => resolve(schema).nullable)
+    .map(([key]) => key)
+    .sort();
+}
+
+/** Sorted keys of a Zod object that accept `null`. */
+export function nullableKeys(schema: z.ZodObject): string[] {
+  return Object.entries(schema.shape)
+    .filter(([, field]) => z.safeParse(field, null).success)
+    .map(([key]) => key)
+    .sort();
 }

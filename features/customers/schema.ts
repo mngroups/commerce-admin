@@ -5,7 +5,8 @@ import { z } from "zod";
 export const customerSchema = z.object({
   buyer_id: z.string(),
   name: z.string().nullable(),
-  email: z.string(),
+  /** Null for a buyer who signed in with a WhatsApp number only. */
+  email: z.string().nullable(),
   phone: z.string().nullable(),
   order_count: z.number(),
   total_spent: z.number(),
@@ -30,6 +31,11 @@ export const customerDetailSchema = customerSchema.extend({
 });
 
 export type Customer = z.infer<typeof customerSchema>;
+
+/** What to call a customer: a phone-only buyer may have neither a name nor an email. */
+export const customerLabel = (c: Pick<Customer, "name" | "email" | "phone">) =>
+  c.name ?? c.email ?? c.phone ?? "Tanpa nama";
+
 export type CustomerList = z.infer<typeof customerListSchema>;
 export type CustomerDetail = z.infer<typeof customerDetailSchema>;
 export type CustomerListParams = { search?: string; page: number; page_size: number };

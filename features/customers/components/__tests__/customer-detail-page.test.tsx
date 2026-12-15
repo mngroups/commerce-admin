@@ -40,6 +40,19 @@ describe("CustomerDetailPage", () => {
     expect(screen.getByText("Belum ada pesanan")).toBeInTheDocument();
   });
 
+  it("names a phone-only buyer by phone, without a stray separator", async () => {
+    actions.getCustomerAction.mockResolvedValue({
+      ...CUSTOMER,
+      name: null,
+      email: null,
+      phone: "+6281234567890",
+    });
+    renderShop(<CustomerDetailPage buyerId="b1" />);
+    const heading = await screen.findByRole("heading", { name: "+6281234567890" });
+    expect(heading).toBeInTheDocument();
+    expect(screen.queryByText(/^·\s*\+62/)).not.toBeInTheDocument();
+  });
+
   it("hides order links without shop.order:view", async () => {
     renderShop(<CustomerDetailPage buyerId="b1" />, {
       permissions: OWNER.filter((p) => p !== "shop.order:view"),
