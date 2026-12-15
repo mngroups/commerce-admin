@@ -1,12 +1,13 @@
 "use client";
 
 import type { StorefrontConfig } from "@mono/commerce";
-import { Badge, Input, Label, PlainButton, RadioGroup, RadioGroupItem, Switch } from "@mono/ui";
+import { Button, Input, Label, PlainButton, RadioGroup, RadioGroupItem, Switch } from "@mono/ui";
 import { useState } from "react";
 
 import type { ConfigEditor } from "../hooks/use-config-editor";
-import { MODE_LABELS, PRESET_LABELS, type SellerView } from "../schema";
+import { MODE_LABELS, type SellerView } from "../schema";
 import { MediaField } from "./media-field";
+import { ThemeCard } from "./theme-card";
 
 export type ThemeTabProps = {
   editor: ConfigEditor;
@@ -20,11 +21,12 @@ const SWATCHES = ["#16a34a", "#0ea5e9", "#7c3aed", "#db2777", "#ea580c", "#0f172
 /** An optional text: blank clears the field instead of storing "". */
 const optional = (v: string) => (v.trim() ? v : undefined);
 
-/** Tema: preset, brand colour, mode, logo and favicon, tagline, announcement. */
+/** Tema: theme, brand colour, mode, logo and favicon, tagline, announcement. */
 export function ThemeTab({ editor, view, media }: ThemeTabProps) {
   const { theme, brand } = editor.config;
   const [color, setColor] = useState(theme.brand_color);
   const colorValid = HEX.test(color);
+  const themeColor = view.themes.find((t) => t.id === theme.preset)?.brand_color;
 
   const pickColor = (next: string) => {
     setColor(next);
@@ -37,31 +39,12 @@ export function ThemeTab({ editor, view, media }: ThemeTabProps) {
         <legend className="mb-2 text-sm font-medium">Tema</legend>
         <RadioGroup
           value={theme.preset}
-          onValueChange={(v) =>
-            editor.setTheme({ preset: v as StorefrontConfig["theme"]["preset"] })
-          }
+          onValueChange={(preset) => editor.setTheme({ preset })}
           className="grid grid-cols-2 gap-3"
         >
-          {view.all_presets.map((p) => {
-            const locked = !view.allowed_presets.includes(p);
-            return (
-              <Label
-                key={p}
-                htmlFor={`preset-${p}`}
-                className="flex cursor-pointer flex-col items-start gap-2 rounded-xl border p-3 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
-              >
-                <span className="flex items-center gap-2">
-                  <RadioGroupItem
-                    id={`preset-${p}`}
-                    value={p}
-                    disabled={locked && theme.preset !== p}
-                  />
-                  {PRESET_LABELS[p]}
-                </span>
-                {locked && <Badge variant="secondary">Tersedia di paket lebih tinggi</Badge>}
-              </Label>
-            );
-          })}
+          {view.themes.map((t) => (
+            <ThemeCard key={t.id} option={t} selected={t.id === theme.preset} />
+          ))}
         </RadioGroup>
       </fieldset>
 
@@ -94,6 +77,12 @@ export function ThemeTab({ editor, view, media }: ThemeTabProps) {
             />
           ))}
         </div>
+        {themeColor && themeColor.toLowerCase() !== theme.brand_color.toLowerCase() && (
+          <Button type="button" variant="outline" size="sm" onClick={() => pickColor(themeColor)}>
+            <span aria-hidden className="size-4 rounded-full" style={{ background: themeColor }} />
+            Pakai warna tema
+          </Button>
+        )}
       </div>
 
       <fieldset className="space-y-2">

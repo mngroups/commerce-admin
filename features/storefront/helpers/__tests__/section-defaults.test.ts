@@ -11,7 +11,7 @@ describe("newSection", () => {
     expect(s.type).toBe(type);
     expect(s.id).toBe(type.replaceAll("_", "-"));
     expect(s.visible).toBe(true);
-    expect(s.model).toBe(type === "hero" ? "minimal" : SECTION_MODELS[type][0]);
+    expect(s.model).toBe(type === "contact" ? "whatsapp_card" : "theme");
   });
 
   it("numbers a taken id and stays within 40 characters", () => {

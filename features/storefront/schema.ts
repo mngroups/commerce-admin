@@ -1,10 +1,28 @@
-import {
-  type SectionType,
-  STOREFRONT_PRESETS,
-  type StorefrontPreset,
-  storefrontConfigSchema,
-} from "@mono/commerce";
+import { type SectionType, STOREFRONT_PRESETS, storefrontConfigSchema } from "@mono/commerce";
 import { z } from "zod";
+
+/** One theme the shop may see, with what its card draws. */
+export const themeOptionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  brand_color: z.string(),
+  palette: z.object({
+    background: z.string(),
+    card: z.string(),
+    text: z.string(),
+    muted: z.string(),
+    line: z.string(),
+    tint: z.string(),
+    accent: z.string(),
+    on_accent: z.string(),
+  }),
+  /** Outside the shop's plan. */
+  locked: z.boolean(),
+  /** Made for this shop. */
+  custom: z.boolean(),
+});
+export type ThemeOption = z.infer<typeof themeOptionSchema>;
 
 /** GET /v1/storefront/config (and what saving or publishing answers). */
 export const sellerViewSchema = z.object({
@@ -13,6 +31,7 @@ export const sellerViewSchema = z.object({
   published_at: z.string().nullable(),
   allowed_presets: z.array(z.enum(STOREFRONT_PRESETS)),
   all_presets: z.array(z.enum(STOREFRONT_PRESETS)),
+  themes: z.array(themeOptionSchema),
   custom_domain_allowed: z.boolean(),
   is_demo: z.boolean(),
 });
@@ -46,6 +65,7 @@ export const SECTION_LABELS: Record<SectionType, string> = {
 };
 
 export const MODEL_LABELS: Record<string, string> = {
+  theme: "Bawaan tema",
   full_bleed: "Gambar penuh",
   split: "Gambar samping",
   minimal: "Teks saja",
@@ -59,13 +79,6 @@ export const MODEL_LABELS: Record<string, string> = {
   icons: "Ikon",
   text: "Teks",
   whatsapp_card: "Kartu WhatsApp",
-};
-
-export const PRESET_LABELS: Record<StorefrontPreset, string> = {
-  segar: "Segar",
-  elegan: "Elegan",
-  hangat: "Hangat",
-  minimal: "Minimal",
 };
 
 export const MODE_LABELS = {
