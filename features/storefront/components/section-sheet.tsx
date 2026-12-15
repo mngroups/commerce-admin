@@ -40,13 +40,16 @@ function patched(content: Content, patch: Content): Content {
   return next;
 }
 
+/** The theme's own layout leads the list; the rest keep their order. */
+const themeFirst = (a: string, b: string) => Number(b === "theme") - Number(a === "theme");
+
 /** Edits one homepage section on a local copy; "Simpan" hands it back only when it is valid. */
 export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSheetProps) {
   const [draft, setDraft] = useState<StorefrontSection>(() => structuredClone(section));
   const [error, setError] = useState<string | null>(null);
   const uid = useId();
   const content = draft.content as Content;
-  const models = SECTION_MODELS[draft.type] as readonly string[];
+  const models = [...SECTION_MODELS[draft.type]].sort(themeFirst);
 
   const set = (patch: Content) =>
     setDraft((d) => ({ ...d, content: patched(d.content as Content, patch) }) as StorefrontSection);
@@ -80,11 +83,11 @@ export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSh
     );
   };
 
-  const image = (key: string) => {
+  const image = (key: string, label = "Gambar") => {
     const value = content[key] as string | undefined;
     return (
       <MediaField
-        label="Gambar"
+        label={label}
         value={value}
         url={value ? media[value] : undefined}
         onChange={(v) => set({ [key]: v })}
@@ -120,7 +123,8 @@ export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSh
             <>
               {text("title", "Judul")}
               {text("subtitle", "Subjudul (opsional)")}
-              {draft.model !== "minimal" && image("image_key")}
+              {draft.model !== "minimal" &&
+                image("image_key", draft.model === "theme" ? "Foto (opsional)" : "Gambar")}
               {text("cta_label", "Teks tombol (opsional)")}
               {text("cta_href", "Link tombol (opsional)")}
             </>
@@ -162,7 +166,14 @@ export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSh
           {draft.type === "promo_banner" && (
             <>
               {image("image_key")}
+              {text("title", "Judul (opsional)")}
+              {text("text", "Teks (opsional)")}
+              {text("cta_label", "Teks tombol (opsional)")}
               {text("href", "Link (opsional)")}
+              <p className="text-sm text-muted-foreground">
+                Tombol tampil kalau teks tombol, link, dan judul atau teks terisi. Tanpa tombol,
+                gambarnya yang bisa diklik.
+              </p>
             </>
           )}
           {draft.type === "testimonials" && (
@@ -195,6 +206,7 @@ export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSh
             <>
               {text("title", "Judul")}
               {text("text", "Isi", { multiline: true })}
+              {image("image_key", "Foto (opsional)")}
             </>
           )}
           {draft.type === "contact" && (
