@@ -51,6 +51,26 @@ describe("CustomersPage", () => {
     expect(listCustomersAction).toHaveBeenCalledWith({ page: 1, page_size: 20 });
   });
 
+  describe("a phone-only customer", () => {
+    const PHONE_ONLY = { ...ITEM, name: null, email: null, phone: "+6281234567890" };
+    beforeEach(() => listCustomersAction.mockResolvedValue({ items: [PHONE_ONLY], total: 1 }));
+
+    it("shows dashes for name and email, and names the detail button by phone", async () => {
+      renderShop(<CustomersPage />);
+      const row = (await screen.findByText("+6281234567890")).closest("tr") as HTMLElement;
+      expect(within(row).getAllByText("—")).toHaveLength(2);
+      expect(
+        within(row).getByRole("link", { name: "Lihat detail +6281234567890" })
+      ).toBeInTheDocument();
+    });
+
+    it("shows the phone on the mobile card", async () => {
+      mobile = true;
+      renderShop(<CustomersPage />);
+      expect(await screen.findByText("+6281234567890")).toBeInTheDocument();
+    });
+  });
+
   it("searches through the URL", async () => {
     renderShop(<CustomersPage />);
     await screen.findByText("Budi Santoso");

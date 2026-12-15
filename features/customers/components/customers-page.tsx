@@ -25,14 +25,13 @@ import { readPage, writeParams } from "@/lib/url-params";
 
 import { useCustomers } from "../hooks/use-customers";
 import { useDownload } from "../hooks/use-download";
-import type { Customer } from "../schema";
+import { type Customer, customerLabel } from "../schema";
 
 const PAGE_SIZE = 20;
 const EXPORT_HREF = "/pelanggan/export";
 
-const displayName = (c: Customer) => c.name ?? c.email;
 const detailButton = (c: Customer) => (
-  <DetailButton href={`/pelanggan/${c.buyer_id}`} label={displayName(c)} />
+  <DetailButton href={`/pelanggan/${c.buyer_id}`} label={customerLabel(c)} />
 );
 const ConsentBadge = ({ customer }: { customer: Customer }) =>
   customer.marketing_consent ? <StatusLabel tone="success">Setuju promosi</StatusLabel> : null;
@@ -53,7 +52,7 @@ const COLUMNS: TableColumn<Customer>[] = [
     id: "email",
     header: "Email",
     minWidth: 200,
-    cell: (c) => <span className="break-all">{c.email}</span>,
+    cell: (c) => <span className="break-all">{c.email ?? "—"}</span>,
   },
   { id: "phone", header: "Telepon", cell: (c) => c.phone ?? "—" },
   {
@@ -80,7 +79,9 @@ function CustomerCard({ customer: c }: { customer: Customer }) {
           <p className="min-w-0 font-semibold break-words">{c.name ?? "—"}</p>
           <ConsentBadge customer={c} />
         </div>
-        <p className="min-w-0 text-sm break-all text-muted-foreground">{c.email}</p>
+        <p className="min-w-0 text-sm break-all text-muted-foreground">
+          {c.email ?? c.phone ?? "—"}
+        </p>
         <p className="text-sm">
           {formatCount(c.order_count)} pesanan · {formatRupiah(c.total_spent)}
         </p>
