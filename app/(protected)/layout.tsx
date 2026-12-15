@@ -1,13 +1,15 @@
 import { PermissionsProvider } from "@mono/auth/react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
+import { ThemeSync } from "@/components/theme-sync";
 import { AppShell } from "@/features/app-shell/components/app-shell";
 import { RestrictedPage } from "@/features/app-shell/components/restricted-page";
 import ProtectedPage from "@/features/auth/components/protected-page";
 import { ShopProvider } from "@/features/shop/shop-context";
 import { COOKIES, getCompanyLogoUrl } from "@/lib/app-config";
 import { isSingleShop } from "@/lib/env";
+import { getPageTheme } from "@/lib/org-theme";
 import { ROUTE_PERMISSIONS } from "@/lib/permissions/routes";
 import {
   canAccessRoute,
@@ -18,6 +20,12 @@ import {
 
 // Everything behind the session is internal.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+/** The mobile browser bar follows the organization's color, when it has one. */
+export async function generateViewport(): Promise<Viewport> {
+  const { heroColor } = await getPageTheme();
+  return heroColor ? { themeColor: heroColor } : {};
+}
 
 /**
  * Mounts the shell and the route gate once for every protected page; pages
@@ -34,10 +42,12 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   const permissions = await getPermissions();
   const hasAnyMenu = (await resolveLandingRoute()) !== null;
   const { org, orgCount } = await getActiveOrg();
+  const { dark, tokens } = await getPageTheme();
 
   return (
     <ShopProvider shopId={org?.id ?? null} singleShop={isSingleShop()}>
       <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
+        <ThemeSync dark={dark} tokens={tokens} />
         <AppShell
           defaultOpen={defaultOpen}
           userName={userName}

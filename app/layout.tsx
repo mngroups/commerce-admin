@@ -1,7 +1,7 @@
-import { getThemeInitScript } from "@mono/hooks";
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { APP_NAME } from "@/lib/app-config";
+import { getPageTheme } from "@/lib/org-theme";
 
 import { Providers } from "./providers";
 import "./globals.css";
@@ -17,13 +17,16 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  // On <html>, so there is no flash of the default look and dialogs (portals) are covered.
+  const { dark, tokens } = await getPageTheme();
   return (
-    <html lang="id" suppressHydrationWarning>
-      <head>
-        {/* Applies the stored theme before first paint (no light flash for dark-mode users). */}
-        <script dangerouslySetInnerHTML={{ __html: getThemeInitScript() }} />
-      </head>
+    <html
+      lang="id"
+      className={dark ? "dark" : undefined}
+      style={tokens as CSSProperties}
+      suppressHydrationWarning
+    >
       <body>
         <Providers>{children}</Providers>
       </body>
