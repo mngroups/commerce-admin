@@ -48,7 +48,9 @@ function SubscriptionLines({ sub, plan }: { sub: Subscription; plan: Plan | unde
 
 /** The operator's view of a shop's plan: change it, activate a trial, cancel, set the fee override. */
 export function SubscriptionCard({ shopId }: { shopId: string }) {
-  const { data: sub, isLoading, isError } = useSubscription(shopId);
+  const { data: sub, isLoading, isError: failed } = useSubscription(shopId);
+  // A failed background reload keeps what is on screen (null data = no subscription).
+  const isError = failed && sub === undefined;
   const plans = usePlans();
   const change = useChangeSubscription(shopId);
   const { modal, openModal, closeModal } = useModalParam(MODES);

@@ -132,6 +132,58 @@ describe("PlatformInvoiceModal", () => {
     expect(await screen.findByText("Tagihan bukan draf")).toBeInTheDocument();
   });
 
+  it("retries a payment link that was not created, and says when it still fails", async () => {
+    const linked = { ...INVOICE, payment_url: "https://checkout.xendit.co/web/abc" };
+    actions.issueInvoiceAction.mockResolvedValueOnce(ok(INVOICE)).mockResolvedValueOnce(ok(linked));
+    open(INVOICE);
+    const d = await dialog();
+    expect(await d.findByText(/Link pembayaran belum dibuat/)).toBeInTheDocument();
+    await user().click(d.getByRole("button", { name: "Terbitkan ulang" }));
+    expect(await screen.findByText("Link pembayaran masih belum bisa dibuat")).toBeInTheDocument();
+    await user().click(d.getByRole("button", { name: "Terbitkan ulang" }));
+    expect(await screen.findByText("Link pembayaran dibuat")).toBeInTheDocument();
+    expect(actions.issueInvoiceAction).toHaveBeenLastCalledWith("inv1");
+    expect(d.queryByRole("button", { name: "Terbitkan ulang" })).not.toBeInTheDocument();
+    expect(d.queryByText(/Link pembayaran belum dibuat/)).not.toBeInTheDocument();
+  });
+
+  it("can't issue or void while an adjustment is being saved", async () => {
+    actions.addAdjustmentAction.mockReturnValue(new Promise(() => {}));
+    open(DRAFT);
+    const d = await dialog();
+    await user().click(await d.findByRole("button", { name: "Tambah penyesuaian" }));
+    await user().type(d.getByRole("textbox", { name: "Keterangan" }), "Diskon");
+    await user().type(d.getByRole("textbox", { name: "Nominal (Rp)" }), "-5000");
+    await user().click(d.getByRole("button", { name: "Tambahkan" }));
+    await waitFor(() => expect(d.getByRole("button", { name: "Terbitkan" })).toBeDisabled());
+    expect(d.getByRole("button", { name: "Batalkan tagihan" })).toBeDisabled();
+  });
+
+  it("shows what the invoice became after a refusal", async () => {
+    actions.issueInvoiceAction.mockResolvedValue(fail("Hanya draf yang bisa diubah"));
+    open(DRAFT);
+    const d = await dialog();
+    await user().click(await d.findByRole("button", { name: "Terbitkan" }));
+    actions.getPlatformInvoiceAction.mockResolvedValue({ ...INVOICE, status: "void" });
+    await user().click(d.getByRole("button", { name: "Ya, terbitkan" }));
+    expect(await screen.findByText("Hanya draf yang bisa diubah")).toBeInTheDocument();
+    expect(await d.findByText("Dibatalkan")).toBeInTheDocument();
+    expect(d.queryByRole("button", { name: "Ya, terbitkan" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the invoice on screen when that reload fails", async () => {
+    actions.issueInvoiceAction.mockResolvedValue(fail("Pembayaran MN belum dikonfigurasi", 503));
+    open(DRAFT);
+    const d = await dialog();
+    await user().click(await d.findByRole("button", { name: "Terbitkan" }));
+    actions.getPlatformInvoiceAction.mockRejectedValue(new Error("down"));
+    await user().click(d.getByRole("button", { name: "Ya, terbitkan" }));
+    expect(await screen.findByText("Pembayaran MN belum dikonfigurasi")).toBeInTheDocument();
+    await waitFor(() => expect(actions.getPlatformInvoiceAction).toHaveBeenCalledTimes(2));
+    expect(d.getByText("Diskon pembukaan")).toBeInTheDocument();
+    expect(d.queryByText("Gagal memuat tagihan")).not.toBeInTheDocument();
+  });
+
   it("shows a load error with retry", async () => {
     actions.getPlatformInvoiceAction.mockRejectedValueOnce(new Error("x"));
     actions.getPlatformInvoiceAction.mockResolvedValueOnce(DRAFT);

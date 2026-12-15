@@ -36,6 +36,7 @@ export function useSubscription(id: string) {
   return useQuery({
     queryKey: platformShopKey(orgId, id, "subscription"),
     queryFn: () => getSubscriptionAction(id),
+    staleTime: 0,
   });
 }
 
@@ -51,10 +52,16 @@ export function usePlans() {
 function useSubscriptionMutation<B>(id: string, call: (body: B) => Promise<unknown>) {
   const orgId = useShopId();
   const qc = useQueryClient();
+  const refresh = () =>
+    qc.invalidateQueries({ queryKey: platformShopKey(orgId, id, "subscription") });
   return useMutation({
     mutationFn: (body: B) => call(body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: platformShopKey(orgId, id, "subscription") }),
-    onError: (error) => toast.error(getErrorMessage(error)),
+    onSuccess: refresh,
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+      // A refusal usually means the subscription changed meanwhile: show what it is now.
+      void refresh();
+    },
   });
 }
 

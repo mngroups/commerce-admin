@@ -8,17 +8,18 @@ import { type UseFormReturn, useForm } from "react-hook-form";
 
 import { ListError } from "@/components/list-states";
 import { Facts, Lines } from "@/features/billing/components/invoice-detail-modal";
-import type { Invoice } from "@/features/billing/schema";
+import { canPay, type Invoice } from "@/features/billing/schema";
 import { toast } from "@/lib/toast";
 
 import { type Adjustment, type AdjustmentInput, adjustmentSchema } from "../adjustment-schema";
 import { useChangeInvoice, usePlatformInvoice } from "../hooks/use-platform-invoices";
 
+/** One mutation per open invoice, so every action waits for the one in flight. */
+type Change = ReturnType<typeof useChangeInvoice>;
 type Confirm = "issue" | "void" | null;
 const EMPTY: AdjustmentInput = { description: "", amount: "" };
 
-function AdjustmentForm({ id, onDone }: { id: string; onDone: () => void }) {
-  const change = useChangeInvoice(id);
+function AdjustmentForm({ change, onDone }: { change: Change; onDone: () => void }) {
   const form = useForm<AdjustmentInput, unknown, Adjustment>({
     resolver: zodResolver(adjustmentSchema),
     mode: "onChange",
@@ -56,8 +57,37 @@ function AdjustmentForm({ id, onDone }: { id: string; onDone: () => void }) {
   );
 }
 
-function Actions({ invoice }: { invoice: Invoice }) {
-  const change = useChangeInvoice(invoice.id);
+/** An issued invoice whose payment link the gateway failed to create: issuing again retries it. */
+function MissingLink({ change }: { change: Change }) {
+  const retry = () =>
+    change.mutate(
+      { kind: "issue" },
+      {
+        // The API still answers 200 when the gateway fails again; only the link tells.
+        onSuccess: (invoice) =>
+          canPay(invoice)
+            ? toast.success("Link pembayaran dibuat")
+            : toast.error("Link pembayaran masih belum bisa dibuat"),
+      }
+    );
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/50 p-3">
+      <p className="min-w-0 text-sm text-muted-foreground">
+        Link pembayaran belum dibuat. Terbitkan ulang untuk mencoba lagi.
+      </p>
+      <Button
+        variant="outline"
+        className="min-h-10 max-md:w-full"
+        disabled={change.isPending}
+        onClick={retry}
+      >
+        Terbitkan ulang
+      </Button>
+    </div>
+  );
+}
+
+function Actions({ invoice, change }: { invoice: Invoice; change: Change }) {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const draft = invoice.status === "draft";
   const voidable = draft || invoice.status === "issued";
@@ -101,11 +131,20 @@ function Actions({ invoice }: { invoice: Invoice }) {
 
   return (
     <div className="flex flex-wrap justify-end gap-2">
-      <Button variant="outline" className="min-h-10" onClick={() => setConfirm("void")}>
+      <Button
+        variant="outline"
+        className="min-h-10"
+        disabled={change.isPending}
+        onClick={() => setConfirm("void")}
+      >
         Batalkan tagihan
       </Button>
       {draft && (
-        <Button className="min-h-10" onClick={() => setConfirm("issue")}>
+        <Button
+          className="min-h-10"
+          disabled={change.isPending}
+          onClick={() => setConfirm("issue")}
+        >
           Terbitkan
         </Button>
       )}
@@ -139,20 +178,22 @@ function Body({ invoice }: { invoice: Invoice }) {
       />
       {draft &&
         (adding ? (
-          <AdjustmentForm id={invoice.id} onDone={() => setAdding(false)} />
+          <AdjustmentForm change={change} onDone={() => setAdding(false)} />
         ) : (
           <Button variant="outline" className="min-h-10" onClick={() => setAdding(true)}>
             Tambah penyesuaian
           </Button>
         ))}
-      <Actions invoice={invoice} />
+      {invoice.status === "issued" && !canPay(invoice) && <MissingLink change={change} />}
+      {/* Keyed by status: a confirm step never outlives the state it was asked about. */}
+      <Actions key={invoice.status} invoice={invoice} change={change} />
     </div>
   );
 }
 
 /** The operator's invoice: adjust a draft, issue it, or void it. `id` comes from the URL. */
 export function PlatformInvoiceModal({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { data: invoice, isLoading, isError, refetch } = usePlatformInvoice(id);
+  const { data: invoice, isError, refetch } = usePlatformInvoice(id);
 
   let body: React.ReactNode = (
     <div className="space-y-3" data-testid="platform-invoice-skeleton">
@@ -161,8 +202,9 @@ export function PlatformInvoiceModal({ id, onClose }: { id: string | null; onClo
       <Skeleton className="h-16 w-full" />
     </div>
   );
-  if (isError) body = <ListError message="Gagal memuat tagihan" onRetry={() => refetch()} />;
-  else if (invoice && !isLoading) body = <Body invoice={invoice} />;
+  // Data first: a failed background reload keeps the invoice on screen.
+  if (invoice) body = <Body key={invoice.id} invoice={invoice} />;
+  else if (isError) body = <ListError message="Gagal memuat tagihan" onRetry={() => refetch()} />;
 
   return (
     <DynamicModal
