@@ -7,7 +7,7 @@ import { AppShell } from "@/features/app-shell/components/app-shell";
 import { RestrictedPage } from "@/features/app-shell/components/restricted-page";
 import ProtectedPage from "@/features/auth/components/protected-page";
 import { ShopProvider } from "@/features/shop/shop-context";
-import { COOKIES, getCompanyLogoUrl } from "@/lib/app-config";
+import { COOKIES } from "@/lib/app-config";
 import { isSingleShop } from "@/lib/env";
 import { getPageTheme } from "@/lib/org-theme";
 import { ROUTE_PERMISSIONS } from "@/lib/permissions/routes";
@@ -17,6 +17,7 @@ import {
   getPermissions,
   resolveLandingRoute,
 } from "@/lib/permissions/server";
+import { getPanelLogoUrl } from "@/lib/shop-logo";
 
 // Everything behind the session is internal.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -42,7 +43,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   const permissions = await getPermissions();
   const hasAnyMenu = (await resolveLandingRoute()) !== null;
   const { org, orgCount } = await getActiveOrg();
-  const { dark, tokens } = await getPageTheme();
+  const [{ dark, tokens }, logoUrl] = await Promise.all([getPageTheme(), getPanelLogoUrl(org)]);
 
   return (
     <ShopProvider shopId={org?.id ?? null} singleShop={isSingleShop()}>
@@ -53,7 +54,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
           userName={userName}
           org={org}
           orgCount={orgCount}
-          companyLogoUrl={getCompanyLogoUrl()}
+          companyLogoUrl={logoUrl}
         >
           <ProtectedPage>
             {allowed ? children : <RestrictedPage variant={hasAnyMenu ? "route" : "account"} />}

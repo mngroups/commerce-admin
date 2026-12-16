@@ -122,12 +122,21 @@ describe("AppShell", () => {
     expect(group("Pengaturan").getByText("Paket")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Daftar toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan toko")).toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Tema toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tampilan toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Menu" }).parentElement).toHaveAttribute(
       "data-pathname",
       "/pesanan"
     );
+  });
+
+  it("shows Staf only to who may manage staff", () => {
+    const { unmount } = renderShell(["shop.settings:manage", "shop.staff:manage"]);
+    expect(group("Pengaturan").getByText("Staf")).toBeInTheDocument();
+    unmount();
+    renderShell(["shop.settings:manage"]);
+    expect(group("Pengaturan").queryByText("Staf")).not.toBeInTheDocument();
   });
 
   it("puts the daily pages in the mobile bottom nav", () => {
@@ -151,6 +160,7 @@ describe("AppShell", () => {
     expect(screen.queryByText("Tampilan toko")).not.toBeInTheDocument();
     expect(screen.queryByText("Paket")).not.toBeInTheDocument();
     expect(screen.queryByText("Tagihan toko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tema toko")).not.toBeInTheDocument();
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
   });

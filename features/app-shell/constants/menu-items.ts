@@ -21,10 +21,14 @@ export const PLAN_HREF = "/pengaturan/paket";
 /** MN operators' invoices to every shop: hidden in a single-shop deployment. */
 export const PLATFORM_BILLING_HREF = "/platform/tagihan";
 
+/** Custom storefront themes, run by MN operators: hidden in a single-shop deployment. */
+export const PLATFORM_THEMES_HREF = "/platform/tema";
+
 /** Menu entries a single-shop (jual putus) deployment never shows. */
 export const SAAS_ONLY_HREFS: readonly string[] = [
   PLATFORM_SHOPS_HREF,
   PLATFORM_BILLING_HREF,
+  PLATFORM_THEMES_HREF,
   STOREFRONT_HREF,
   PLAN_HREF,
 ];
@@ -78,10 +82,12 @@ export const MENU_ITEMS: AppShellEntry[] = [
     children: [
       { label: "Toko", href: "/pengaturan" },
       { label: "Paket", href: PLAN_HREF },
+      { label: "Staf", href: "/pengaturan/staf" },
       { label: "Tampilan toko", href: STOREFRONT_HREF },
       { label: "Tagihan", href: "/pengaturan/tagihan" },
       { label: "Daftar toko", href: PLATFORM_SHOPS_HREF },
       { label: "Tagihan toko", href: PLATFORM_BILLING_HREF },
+      { label: "Tema toko", href: PLATFORM_THEMES_HREF },
     ],
   },
 ];

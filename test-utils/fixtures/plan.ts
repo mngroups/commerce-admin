@@ -10,12 +10,48 @@ export const SHOP_PLAN: ShopPlan = {
     max_products: 100,
     max_staff: 1,
     custom_domain: false,
+    vouchers: false,
+    customer_export: false,
+    custom_logo: false,
     themes: 1,
     marketplace_channels: 0,
   },
+  limits_plan_name: "Omza Mulai",
   usage: { products: 42 },
-  unlocks: { more_products: "Omza Tumbuh", custom_domain: "Omza Tumbuh" },
+  unlocks: {
+    more_products: "Omza Tumbuh",
+    custom_domain: "Omza Tumbuh",
+    more_staff: "Omza Tumbuh",
+    vouchers: "Omza Tumbuh",
+    customer_export: "Omza Tumbuh",
+    custom_logo: "Omza Multi-channel",
+  },
   single_shop: false,
+};
+
+/** A plan with everything the seller screens can lock. */
+export const OPEN_PLAN: ShopPlan = {
+  ...SHOP_PLAN,
+  plan: { code: "tumbuh", name: "Omza Tumbuh", monthly_price: 549000 },
+  limits: {
+    max_products: 1000,
+    max_staff: 5,
+    custom_domain: true,
+    vouchers: true,
+    customer_export: true,
+    custom_logo: false,
+    themes: null,
+    marketplace_channels: 0,
+  },
+  limits_plan_name: "Omza Tumbuh",
+  unlocks: {
+    more_products: "Omza Multi-channel",
+    custom_domain: null,
+    more_staff: "Omza Multi-channel",
+    vouchers: null,
+    customer_export: null,
+    custom_logo: "Omza Multi-channel",
+  },
 };
 
 export const SUBSCRIPTION: Subscription = {
@@ -31,7 +67,7 @@ export const SUBSCRIPTION: Subscription = {
   created_at: "2026-12-15T04:00:00.000Z",
 };
 
-const LIMITS = { themes: 1, marketplace_channels: 0, max_staff: 1 };
+const LIMITS = { themes: 1, marketplace_channels: 0, max_staff: 1, custom_logo: false };
 export const PLANS: Plan[] = [
   {
     code: "mulai",
@@ -39,7 +75,13 @@ export const PLANS: Plan[] = [
     monthly_price: 199000,
     setup_price: 0,
     mall_fee_bps: 300,
-    limits: { ...LIMITS, max_products: 100, custom_domain: false },
+    limits: {
+      ...LIMITS,
+      max_products: 100,
+      custom_domain: false,
+      vouchers: false,
+      customer_export: false,
+    },
     active: true,
   },
   {
@@ -48,7 +90,13 @@ export const PLANS: Plan[] = [
     monthly_price: 399000,
     setup_price: 500000,
     mall_fee_bps: 200,
-    limits: { ...LIMITS, max_products: 1000, custom_domain: true },
+    limits: {
+      ...LIMITS,
+      max_products: 1000,
+      custom_domain: true,
+      vouchers: true,
+      customer_export: true,
+    },
     active: true,
   },
 ];

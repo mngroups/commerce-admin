@@ -1,20 +1,25 @@
+"use client";
+
+import { useCan } from "@mono/auth/react";
 import { Button } from "@mono/ui";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 
 import { SettingsCard } from "./settings-card";
 
-/** Staff and roles live in monexa-auth; this only points there. */
-export function StaffSection({ portalUrl }: { portalUrl: string | null }) {
+/** Points to the staff page, or says who looks after staff. */
+export function StaffSection() {
+  const canManage = useCan("shop.staff:manage");
   return (
     <SettingsCard id="settings-staff" title="Staf">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Kelola staf dan perannya di Monexa Auth</p>
-        {portalUrl && (
+        <p className="text-sm text-muted-foreground">
+          {canManage
+            ? "Atur siapa yang bisa membuka toko ini dan perannya."
+            : "Staf dikelola oleh pemilik toko."}
+        </p>
+        {canManage && (
           <Button asChild variant="outline" className="min-h-10">
-            <a href={portalUrl} target="_blank" rel="noopener">
-              Buka Monexa Auth
-              <ExternalLink />
-            </a>
+            <Link href="/pengaturan/staf">Kelola staf</Link>
           </Button>
         )}
       </div>

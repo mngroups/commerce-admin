@@ -5,9 +5,18 @@ import type { ThemeOption } from "../schema";
 
 export type ThemeCardProps = { option: ThemeOption; selected: boolean };
 
+/** Why a theme is locked, or will be once another one is live; null for a theme in the plan. */
+function planNote({ locked, outside_plan, unlocked_by }: ThemeOption): string | null {
+  if (locked)
+    return unlocked_by ? `Tersedia di paket ${unlocked_by}` : "Hubungi tim Omza untuk naik paket.";
+  if (!outside_plan) return null;
+  return "Tidak termasuk paketmu. Setelah kamu menerbitkan tema lain, tema ini tidak bisa dipilih lagi.";
+}
+
 /** One theme in the "Tema" radio group. A locked theme stays pickable only while it is in use. */
 export function ThemeCard({ option, selected }: ThemeCardProps) {
   const { id, name, description, locked, custom } = option;
+  const note = planNote(option);
   const uid = useId();
   return (
     <Label
@@ -31,11 +40,15 @@ export function ThemeCard({ option, selected }: ThemeCardProps) {
         <span className="text-xs leading-snug font-normal text-muted-foreground">
           {description}
         </span>{" "}
-        {locked && (
-          <Badge variant="secondary" className="h-auto whitespace-normal">
-            Tersedia di paket lebih tinggi
-          </Badge>
-        )}
+        {note &&
+          (locked ? (
+            <Badge variant="secondary" className="h-auto whitespace-normal">
+              {note}
+            </Badge>
+          ) : (
+            // Too long for a badge, which would clip it.
+            <span className="text-xs leading-snug font-medium">{note}</span>
+          ))}
         {custom && <Badge variant="secondary">Tema khusus</Badge>}
       </span>
     </Label>
@@ -43,7 +56,11 @@ export function ThemeCard({ option, selected }: ThemeCardProps) {
 }
 
 /** A tiny store in the theme's colours: header, loud field with a button, product cards. */
-function ThemeSample({ option: { id, palette: p, brand_color } }: { option: ThemeOption }) {
+export function ThemeSample({
+  option: { id, palette: p, brand_color },
+}: {
+  option: Pick<ThemeOption, "id" | "palette" | "brand_color">;
+}) {
   return (
     <span
       aria-hidden

@@ -3,10 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CUSTOMER } from "@/test-utils/fixtures/customer";
+import { OPEN_PLAN, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { OWNER, renderShop } from "@/test-utils/render-shop";
 
 const listCustomersAction = vi.fn();
 vi.mock("../../actions/customers.actions", () => ({ listCustomersAction }));
+const getShopPlanAction = vi.fn();
+vi.mock("@/features/plan/actions/plan.actions", () => ({
+  getShopPlanAction,
+  getStaffUsageAction: vi.fn(),
+}));
 const download = vi.fn();
 vi.mock("../../hooks/use-download", () => ({
   useDownload: () => ({ download, isDownloading: false }),
@@ -25,6 +31,7 @@ describe("CustomersPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mobile = false;
+    getShopPlanAction.mockResolvedValue(OPEN_PLAN);
     window.history.replaceState(null, "", "/pelanggan");
     listCustomersAction.mockResolvedValue({
       items: [
@@ -88,6 +95,19 @@ describe("CustomersPage", () => {
     renderShop(<CustomersPage />);
     await userEvent.click(await screen.findByRole("link", { name: "Ekspor CSV" }));
     expect(download).toHaveBeenCalledWith("/pelanggan/export", "pelanggan.csv");
+  });
+
+  it("locks the export on a plan without it and says which plan has it", async () => {
+    getShopPlanAction.mockResolvedValue(SHOP_PLAN);
+    renderShop(<CustomersPage />);
+    expect(
+      await screen.findByText(
+        "Ekspor pelanggan tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ekspor CSV" })).toBeDisabled();
+    expect(screen.queryByRole("link", { name: "Ekspor CSV" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Budi Santoso")).toBeInTheDocument();
   });
 
   it("hides the export without shop.customer:export", async () => {

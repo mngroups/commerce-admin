@@ -18,6 +18,8 @@ export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/tampilan-toko": ["shop.settings:manage"],
   "/pengaturan/tagihan": ["shop.billing:view"],
   "/pengaturan/paket": ["shop.settings:manage", "shop.order:view"],
+  "/pengaturan/staf": ["shop.staff:manage"],
   "/platform/toko": ["platform.shop:manage"],
+  "/platform/tema": ["platform.shop:manage"],
   "/platform/tagihan": ["platform.billing:manage"],
 };

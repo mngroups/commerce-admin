@@ -1,19 +1,56 @@
-import type { ShopPlan } from "./schema";
+import type { ShopPlan, StaffUsage } from "./schema";
 
 const CONTACT = "Hubungi tim Omza untuk naik paket.";
 const upgrade = (name: string | null) => (name ? `Tersedia di paket ${name}.` : CONTACT);
 
-/** Why "Produk baru" is locked, or null when the shop may add a product. */
-export function productLock(plan: ShopPlan | undefined): string | null {
-  if (!plan || plan.single_shop || !plan.limits || !plan.plan) return null;
-  const max = plan.limits.max_products;
-  if (max === null || plan.usage.products < max) return null;
-  return `Batas ${max} produk paket ${plan.plan.name} sudah tercapai. ${upgrade(plan.unlocks.more_products)}`;
+type Limited = { limits: NonNullable<ShopPlan["limits"]>; name: string };
+
+/** The limits that apply, or null while they are unknown or nothing limits the shop. */
+function limitsOf(plan: ShopPlan | undefined): Limited | null {
+  if (!plan || plan.single_shop || !plan.limits || !plan.limits_plan_name) return null;
+  return { limits: plan.limits, name: plan.limits_plan_name };
 }
 
+/** Why "Produk baru" is locked, or null when the shop may add a product. */
+export function productLock(plan: ShopPlan | undefined): string | null {
+  const current = limitsOf(plan);
+  if (!plan || !current) return null;
+  const max = current.limits.max_products;
+  if (max === null || plan.usage.products < max) return null;
+  return `Batas ${max} produk paket ${current.name} sudah tercapai. ${upgrade(plan.unlocks.more_products)}`;
+}
+
+/** The lock of a feature a plan either has or has not. */
+const featureLock =
+  (feature: "custom_domain" | "vouchers" | "customer_export", label: string) =>
+  (plan: ShopPlan | undefined): string | null => {
+    const current = limitsOf(plan);
+    if (!plan || !current || current.limits[feature]) return null;
+    return `${label} tidak termasuk paket ${current.name}. ${upgrade(plan.unlocks[feature])}`;
+  };
+
 /** Why the own-domain field is locked, or null when the plan allows a domain. */
-export function domainLock(plan: ShopPlan | undefined): string | null {
-  if (!plan || plan.single_shop || !plan.limits || !plan.plan) return null;
-  if (plan.limits.custom_domain) return null;
-  return `Domain sendiri tidak termasuk paket ${plan.plan.name}. ${upgrade(plan.unlocks.custom_domain)}`;
+export const domainLock = featureLock("custom_domain", "Domain sendiri");
+
+/** Why vouchers cannot be made or changed, or null when the plan has them. */
+export const voucherLock = featureLock("vouchers", "Voucher");
+
+/** Why "Ekspor CSV" is locked, or null when the plan has it. */
+export const exportLock = featureLock("customer_export", "Ekspor pelanggan");
+
+/** Why "Tambah staf" is locked, or null when there is room or the figures are not known. */
+export function staffLock(
+  plan: ShopPlan | undefined,
+  usage: StaffUsage | undefined
+): string | null {
+  const current = limitsOf(plan);
+  if (!plan || !current || !usage || usage.max === null || usage.used === null) return null;
+  if (usage.used < usage.max) return null;
+  return `Batas ${usage.max} staf paket ${current.name} sudah tercapai. ${upgrade(plan.unlocks.more_staff)}`;
+}
+
+/** "3 / 5", or what is known of it. */
+export function staffText({ max, used }: StaffUsage): string {
+  if (used === null) return max === null ? "Tanpa batas" : `Maks. ${max}`;
+  return `${used} / ${max ?? "Tanpa batas"}`;
 }
