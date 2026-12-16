@@ -4,6 +4,8 @@ import { Button } from "@mono/ui";
 import { Copy } from "lucide-react";
 import Link from "next/link";
 
+import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
+import { domainLock } from "@/features/plan/lock";
 import { toast } from "@/lib/toast";
 
 import type { StorefrontPageData } from "../schema";
@@ -11,6 +13,7 @@ import type { StorefrontPageData } from "../schema";
 /** Domain: the shop's Omza address, and its own domain where the plan allows one (edited in Pengaturan). */
 export function DomainTab({ data }: { data: StorefrontPageData }) {
   const { store, custom_domain, view } = data;
+  const lock = domainLock(useShopPlan().data);
   const copy = (url: string) =>
     navigator.clipboard.writeText(url).then(
       () => toast.success("Alamat disalin"),
@@ -44,9 +47,16 @@ export function DomainTab({ data }: { data: StorefrontPageData }) {
       <section className="space-y-2">
         <h3 className="font-medium">Domain sendiri</h3>
         {!view.custom_domain_allowed ? (
-          <p className="text-sm text-muted-foreground">
-            Domain sendiri tersedia di paket lebih tinggi.
-          </p>
+          <>
+            {custom_domain && (
+              <code className="block truncate rounded bg-muted px-2 py-1 text-sm">
+                {custom_domain}
+              </code>
+            )}
+            <p className="text-sm text-muted-foreground">
+              {lock ?? "Domain sendiri tidak termasuk paketmu."}
+            </p>
+          </>
         ) : custom_domain ? (
           <>
             <code className="block truncate rounded bg-muted px-2 py-1 text-sm">

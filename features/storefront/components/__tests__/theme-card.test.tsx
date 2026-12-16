@@ -29,7 +29,23 @@ describe("ThemeCard", () => {
     const radio = show({ option: elegan, selected: false });
     expect(radio).toBeDisabled();
     expect(radio).toHaveAccessibleDescription(
-      `${elegan.description} Tersedia di paket lebih tinggi`
+      `${elegan.description} Tersedia di paket Omza Tumbuh`
+    );
+  });
+
+  it("points a theme no plan unlocks to the team", () => {
+    const radio = show({ option: { ...elegan, unlocked_by: null }, selected: false });
+    expect(radio).toBeDisabled();
+    expect(radio).toHaveAccessibleDescription(
+      `${elegan.description} Hubungi tim Omza untuk naik paket.`
+    );
+  });
+
+  it("warns that a theme in use outside the plan cannot be picked again later", () => {
+    const radio = show({ option: { ...elegan, locked: false }, selected: false });
+    expect(radio).toBeEnabled();
+    expect(radio).toHaveAccessibleDescription(
+      `${elegan.description} Tidak termasuk paketmu. Setelah kamu menerbitkan tema lain, tema ini tidak bisa dipilih lagi.`
     );
   });
 

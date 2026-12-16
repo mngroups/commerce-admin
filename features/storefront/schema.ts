@@ -17,8 +17,12 @@ export const themeOptionSchema = z.object({
     accent: z.string(),
     on_accent: z.string(),
   }),
-  /** Outside the shop's plan. */
+  /** Cannot be picked: outside the plan and not in use. */
   locked: z.boolean(),
+  /** Outside the plan, also while the shop may still use it. */
+  outside_plan: z.boolean(),
+  /** The cheapest plan with this theme; null when none has it or the plan already does. */
+  unlocked_by: z.string().nullable(),
   /** Made for this shop. */
   custom: z.boolean(),
 });

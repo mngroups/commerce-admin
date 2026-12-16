@@ -64,7 +64,7 @@ describe("ThemeTab", () => {
     render(<ThemeTab editor={fakeEditor()} view={VIEW} media={{}} />);
     expect(screen.getByRole("radio", { name: /Hangat/ })).toBeDisabled();
     expect(screen.getByRole("radio", { name: /Segar/ })).toBeEnabled();
-    expect(screen.getAllByText("Tersedia di paket lebih tinggi")).toHaveLength(3);
+    expect(screen.getAllByText("Tersedia di paket Omza Tumbuh")).toHaveLength(3);
   });
 
   it("keeps a locked preset the draft already uses", () => {
