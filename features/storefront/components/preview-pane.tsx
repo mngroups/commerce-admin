@@ -13,6 +13,8 @@ export type PreviewPaneProps = {
   origin: string | null;
   /** Bumped by the page after each save, so the preview shows the new draft. */
   reloadKey: number;
+  /** Where tokens come from; the active shop's own draft when absent. Keep it stable. */
+  requestToken?: () => Promise<PreviewToken>;
 };
 
 type Width = "390" | "desktop";
@@ -39,9 +41,9 @@ const fresh = (t: PreviewToken | null): t is PreviewToken =>
  * shop inside the iframe re-renders in place (its `PreviewSync` listens and says so); a shop that
  * does not listen, or a token near its end, gets a fresh iframe.
  */
-export function PreviewPane({ origin, reloadKey }: PreviewPaneProps) {
+export function PreviewPane({ origin, reloadKey, requestToken }: PreviewPaneProps) {
   const isMobile = useIsMobile();
-  const { mutateAsync } = usePreviewToken();
+  const { mutateAsync: draftToken } = usePreviewToken();
   const held = useRef<PreviewToken | null>(null);
   const inflight = useRef<Promise<PreviewToken> | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -64,14 +66,14 @@ export function PreviewPane({ origin, reloadKey }: PreviewPaneProps) {
   /** The held token while it is fresh, else a new one (one request at a time). */
   const ensure = useCallback(async () => {
     if (fresh(held.current)) return held.current;
-    inflight.current ??= mutateAsync().finally(() => {
+    inflight.current ??= (requestToken ?? draftToken)().finally(() => {
       inflight.current = null;
     });
     const next = await inflight.current;
     held.current = next;
     setToken(next.token);
     return next;
-  }, [mutateAsync]);
+  }, [requestToken, draftToken]);
 
   const reload = useCallback(
     () =>

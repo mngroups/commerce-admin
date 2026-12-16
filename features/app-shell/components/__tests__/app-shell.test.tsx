@@ -122,6 +122,7 @@ describe("AppShell", () => {
     expect(group("Pengaturan").getByText("Paket")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Daftar toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan toko")).toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Tema toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tampilan toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Menu" }).parentElement).toHaveAttribute(
@@ -151,6 +152,7 @@ describe("AppShell", () => {
     expect(screen.queryByText("Tampilan toko")).not.toBeInTheDocument();
     expect(screen.queryByText("Paket")).not.toBeInTheDocument();
     expect(screen.queryByText("Tagihan toko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tema toko")).not.toBeInTheDocument();
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
   });

@@ -43,7 +43,11 @@ export function ThemeCard({ option, selected }: ThemeCardProps) {
 }
 
 /** A tiny store in the theme's colours: header, loud field with a button, product cards. */
-function ThemeSample({ option: { id, palette: p, brand_color } }: { option: ThemeOption }) {
+export function ThemeSample({
+  option: { id, palette: p, brand_color },
+}: {
+  option: Pick<ThemeOption, "id" | "palette" | "brand_color">;
+}) {
   return (
     <span
       aria-hidden
