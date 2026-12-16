@@ -24,15 +24,15 @@ pnpm dev           # http://localhost:3000
 
 ## Environment
 
-| Variable           | Purpose                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| `API_BASE_URL`     | `commerce-api` origin (server-only)                                                        |
-| `AUTH_MODE`        | `credentials` (in-app form) or `sso` (monexa-auth)                                         |
-| `AUTH_PORTAL_URL`  | monexa-auth origin: password change, staff management, company logo and organization theme |
-| `AUTH_ORG_HINT`    | The client org slug, as on the API                                                         |
-| `MEDIA_BASE_URL`   | Public base of product media keys: the same value as the API's                             |
-| `SINGLE_SHOP`      | `true` for jual putus: hides the domain field and the platform shop list                   |
-| `API_CLIENT_DEBUG` | `true` logs every API request on the server                                                |
+| Variable           | Purpose                                                                  |
+| ------------------ | ------------------------------------------------------------------------ |
+| `API_BASE_URL`     | `commerce-api` origin (server-only)                                      |
+| `AUTH_MODE`        | `credentials` (in-app form) or `sso` (monexa-auth)                       |
+| `AUTH_PORTAL_URL`  | monexa-auth origin: password change, company logo and organization theme |
+| `AUTH_ORG_HINT`    | The client org slug, as on the API                                       |
+| `MEDIA_BASE_URL`   | Public base of product media keys: the same value as the API's           |
+| `SINGLE_SHOP`      | `true` for jual putus: hides the domain field and the platform shop list |
+| `API_CLIENT_DEBUG` | `true` logs every API request on the server                              |
 
 ## Running against a local API
 

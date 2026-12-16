@@ -38,6 +38,17 @@ export const voucherLock = featureLock("vouchers", "Voucher");
 /** Why "Ekspor CSV" is locked, or null when the plan has it. */
 export const exportLock = featureLock("customer_export", "Ekspor pelanggan");
 
+/** Why "Tambah staf" is locked, or null when there is room or the figures are not known. */
+export function staffLock(
+  plan: ShopPlan | undefined,
+  usage: StaffUsage | undefined
+): string | null {
+  const current = limitsOf(plan);
+  if (!plan || !current || !usage || usage.max === null || usage.used === null) return null;
+  if (usage.used < usage.max) return null;
+  return `Batas ${usage.max} staf paket ${current.name} sudah tercapai. ${upgrade(plan.unlocks.more_staff)}`;
+}
+
 /** "3 / 5", or what is known of it. */
 export function staffText({ max, used }: StaffUsage): string {
   if (used === null) return max === null ? "Tanpa batas" : `Maks. ${max}`;

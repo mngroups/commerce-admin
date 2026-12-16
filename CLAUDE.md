@@ -28,7 +28,7 @@ The seller back-office of the Monexa commerce platform, shown to sellers as **Om
 - **Content column:** the shell bounds pages to `max-w-7xl`; check new screens at 390, 1440 and 1920 px.
 - **Downloads** (customer CSV) stream through a route handler with `proxyDownload` (`lib/api-download.ts`).
 - `SINGLE_SHOP=true` (jual putus) hides SaaS-only UI: the domain field, Lokasi toko in Pengaturan, the product's "Kategori mall", and the platform screens (Daftar toko, Tagihan toko, Tema toko). "Tampilan toko" and Paket answer 404. The menu's single-shop hide list is `SAAS_ONLY_HREFS` in `features/app-shell/constants/menu-items.ts`.
-- **Plan locks:** `features/plan/lock.ts` (`productLock`, `domainLock`) reads `GET /v1/shop/plan`. A locked action stays visible but disabled, with copy naming the plan that unlocks it (`unlocks` in the response). The API enforces the same limits.
+- **Plan locks:** `features/plan/lock.ts` (`productLock`, `domainLock`, `voucherLock`, `exportLock`, `staffLock`) reads `GET /v1/shop/plan`. A locked action stays visible but disabled, with copy naming the plan that unlocks it (`unlocks` in the response). The API enforces the same limits.
 - `STOREFRONT_HOST_SUFFIX` (e.g. `.omza.mngroup.id`) builds the shop's Omza address `<slug><suffix>` for "Lihat toko", the Domain tab and the preview iframe. It must start with "."; unset, the page says "Alamat toko belum dikonfigurasi" and shows no preview.
 
 ---
@@ -52,6 +52,7 @@ features/
 ├── auth/                    # Login/logout/org actions, useAuth, LoginForm, SsoErrorCard, ProtectedPage
 ├── shop/                    # ShopProvider, useShopId, shopKey; settings page (sections, read-only Lokasi toko), channels
 ├── plan/                    # Pengaturan → Paket and the plan-lock helpers (/pengaturan/paket)
+├── staff/                   # Pengaturan → Staf: add, roles, suspend, reset, remove via commerce-api (/pengaturan/staf)
 ├── billing/                 # Pengaturan → Tagihan: the seller's invoices from MN (/pengaturan/tagihan)
 ├── dashboard/               # Tiles + revenue per channel (/dashboard, the landing route)
 ├── products/                # List, create/edit with variants and mall category, media upload, stock adjust (/produk)

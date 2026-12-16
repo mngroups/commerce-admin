@@ -44,7 +44,7 @@ describe("SettingsPage", () => {
   });
 
   it("ends with the powered-by-Monexa credit, below every section", async () => {
-    renderShop(<SettingsPage portalUrl="https://auth.monexa.id" />);
+    renderShop(<SettingsPage />);
     const staff = await section("Staf");
     const credit = screen.getByText("powered by").parentElement as HTMLElement;
     expect(credit).toHaveTextContent(/powered by\s*Monexa\s*·\s*v/);
@@ -52,7 +52,7 @@ describe("SettingsPage", () => {
   });
 
   it("saves only the changed profile field", async () => {
-    renderShop(<SettingsPage portalUrl="https://auth.monexa.id" />);
+    renderShop(<SettingsPage />);
     const profile = await section("Profil toko");
     const name = within(profile).getByRole("textbox", { name: "Nama toko" });
     expect(name).toHaveValue("Toko Contoh");
@@ -66,7 +66,7 @@ describe("SettingsPage", () => {
   });
 
   it("lower-cases the domain, clears it to null, and rejects a bad one", async () => {
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     const profile = await section("Profil toko");
     const domain = within(profile).getByRole("textbox", { name: "Domain" });
     await userEvent.clear(domain);
@@ -81,7 +81,7 @@ describe("SettingsPage", () => {
 
   it("locks the domain when the plan has none, naming the plan that has it", async () => {
     getShopPlanAction.mockResolvedValue(SHOP_PLAN);
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     const profile = await section("Profil toko");
     expect(
       await within(profile).findByText(
@@ -92,23 +92,23 @@ describe("SettingsPage", () => {
   });
 
   it("shows the shop location read-only, except in a single-shop deployment", async () => {
-    const { unmount } = renderShop(<SettingsPage portalUrl={null} />);
+    const { unmount } = renderShop(<SettingsPage />);
     const location = await section("Lokasi toko");
     expect(await within(location).findByText("51.71.01")).toBeInTheDocument();
     unmount();
-    renderShop(<SettingsPage portalUrl={null} />, { singleShop: true });
+    renderShop(<SettingsPage />, { singleShop: true });
     await section("Profil toko");
     expect(screen.queryByRole("region", { name: "Lokasi toko" })).not.toBeInTheDocument();
   });
 
   it("hides the domain for a single-shop deployment", async () => {
-    renderShop(<SettingsPage portalUrl={null} />, { singleShop: true });
+    renderShop(<SettingsPage />, { singleShop: true });
     const profile = await section("Profil toko");
     expect(within(profile).queryByRole("textbox", { name: "Domain" })).not.toBeInTheDocument();
   });
 
   it("sends the bank account as one object", async () => {
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     const bank = await section("Rekening transfer");
     const name = within(bank).getByRole("textbox", { name: "Nama pemilik rekening" });
     await userEvent.clear(name);
@@ -123,14 +123,14 @@ describe("SettingsPage", () => {
 
   it("checks the account number", async () => {
     actions.getShopSettingsAction.mockResolvedValue({ ...SETTINGS, bank_transfer: null });
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     const bank = await section("Rekening transfer");
     await userEvent.type(within(bank).getByRole("textbox", { name: "Nomor rekening" }), "12a");
     expect(await within(bank).findByText("Nomor rekening 5–30 angka")).toBeInTheDocument();
   });
 
   it("limits the payment window to 1–168 hours and reads rupiah shipping", async () => {
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     const orders = await section("Pesanan & ongkir");
     const expiry = within(orders).getByRole("textbox", { name: "Batas bayar (jam)" });
     await userEvent.clear(expiry);
@@ -151,7 +151,7 @@ describe("SettingsPage", () => {
   });
 
   it("sends no secret when it stays blank", async () => {
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     const store = await section("Storefront");
     expect(within(store).getByText("Tersimpan")).toBeInTheDocument();
     const url = within(store).getByRole("textbox", { name: "URL revalidate" });
@@ -166,7 +166,7 @@ describe("SettingsPage", () => {
   });
 
   it("sends a typed secret, and clears it with Hapus rahasia", async () => {
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     const store = await section("Storefront");
     await userEvent.type(within(store).getByLabelText("Rahasia revalidate"), "s3cret");
     await save(store);
@@ -185,7 +185,7 @@ describe("SettingsPage", () => {
 
   it("wants https and shows the API's refusal as-is", async () => {
     actions.updateShopSettingsAction.mockResolvedValue(fail("URL harus publik", 422));
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     const store = await section("Storefront");
     const url = within(store).getByRole("textbox", { name: "URL revalidate" });
     await userEvent.clear(url);
@@ -197,24 +197,31 @@ describe("SettingsPage", () => {
     expect(await screen.findByText("URL harus publik")).toBeInTheDocument();
   });
 
-  it("links staff management to the auth portal", async () => {
-    renderShop(<SettingsPage portalUrl="https://auth.monexa.id" />);
+  it("links to the staff page for who may manage staff", async () => {
+    renderShop(<SettingsPage />, { permissions: ["shop.settings:manage", "shop.staff:manage"] });
     const staff = await section("Staf");
-    const link = within(staff).getByRole("link", { name: /Buka Monexa Auth/ });
-    expect(link).toHaveAttribute("href", "https://auth.monexa.id");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener");
+    expect(within(staff).getByRole("link", { name: "Kelola staf" })).toHaveAttribute(
+      "href",
+      "/pengaturan/staf"
+    );
+  });
+
+  it("only explains staff to everyone else", async () => {
+    renderShop(<SettingsPage />);
+    const staff = await section("Staf");
+    expect(within(staff).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(staff).getByText("Staf dikelola oleh pemilik toko.")).toBeInTheDocument();
   });
 
   it("shows an error with a retry", async () => {
     actions.getShopSettingsAction.mockRejectedValueOnce(new Error("down"));
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     await userEvent.click(await screen.findByRole("button", { name: "Coba lagi" }));
     expect(await section("Profil toko")).toBeInTheDocument();
   });
 
   it("shows the online payment card", async () => {
-    renderShop(<SettingsPage portalUrl={null} />);
+    renderShop(<SettingsPage />);
     expect(await section("Pembayaran online")).toBeInTheDocument();
   });
 });

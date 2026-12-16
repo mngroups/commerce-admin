@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { OPEN_PLAN, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 
-import { domainLock, exportLock, productLock, staffText, voucherLock } from "../lock";
+import { domainLock, exportLock, productLock, staffLock, staffText, voucherLock } from "../lock";
 
 const at = (products: number, max: number | null = 100) => ({
   ...SHOP_PLAN,
@@ -91,5 +91,23 @@ describe("staffText", () => {
     [{ max: null, used: null }, "Tanpa batas"],
   ])("writes %o as %s", (usage, text) => {
     expect(staffText(usage)).toBe(text);
+  });
+});
+
+describe("staffLock", () => {
+  it("locks at the limit and names the unlocking plan", () => {
+    expect(staffLock(SHOP_PLAN, { max: 1, used: 1 })).toBe(
+      "Batas 1 staf paket Omza Mulai sudah tercapai. Tersedia di paket Omza Tumbuh."
+    );
+    expect(staffLock(OPEN_PLAN, { max: 5, used: 7 })).toContain("Omza Multi-channel");
+  });
+
+  it("is open below the limit, unlimited, single shop or while anything is unknown", () => {
+    expect(staffLock(OPEN_PLAN, { max: 5, used: 4 })).toBeNull();
+    expect(staffLock(SHOP_PLAN, { max: null, used: 9 })).toBeNull();
+    expect(staffLock(SHOP_PLAN, { max: 1, used: null })).toBeNull();
+    expect(staffLock(SHOP_PLAN, undefined)).toBeNull();
+    expect(staffLock(undefined, { max: 1, used: 1 })).toBeNull();
+    expect(staffLock({ ...SHOP_PLAN, single_shop: true }, { max: 1, used: 1 })).toBeNull();
   });
 });

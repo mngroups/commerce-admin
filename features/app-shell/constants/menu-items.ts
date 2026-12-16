@@ -82,6 +82,7 @@ export const MENU_ITEMS: AppShellEntry[] = [
     children: [
       { label: "Toko", href: "/pengaturan" },
       { label: "Paket", href: PLAN_HREF },
+      { label: "Staf", href: "/pengaturan/staf" },
       { label: "Tampilan toko", href: STOREFRONT_HREF },
       { label: "Tagihan", href: "/pengaturan/tagihan" },
       { label: "Daftar toko", href: PLATFORM_SHOPS_HREF },

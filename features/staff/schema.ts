@@ -1,0 +1,44 @@
+import { z } from "zod";
+
+/** GET /v1/shop/staff item; also what a change of roles or access answers with. */
+export const staffMemberSchema = z.object({
+  user_id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  roles: z.array(z.object({ id: z.string(), name: z.string() })),
+  active: z.boolean(),
+  /** False for an account this shop did not create, or one used elsewhere too. */
+  can_reset_password: z.boolean(),
+  is_self: z.boolean(),
+});
+export const staffListSchema = z.object({ items: z.array(staffMemberSchema) });
+export type StaffMember = z.infer<typeof staffMemberSchema>;
+
+export const staffRoleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+});
+export const staffRoleListSchema = z.object({
+  items: z.array(staffRoleSchema),
+});
+export type StaffRole = z.infer<typeof staffRoleSchema>;
+
+/** `temporary_password` is there only when the account is new. */
+export const addedStaffSchema = z.object({
+  member: staffMemberSchema,
+  created: z.boolean(),
+  temporary_password: z.string().optional(),
+});
+export const staffPasswordSchema = z.object({ temporary_password: z.string() });
+export const removedStaffSchema = z.object({ user_id: z.string() });
+
+export const addStaffFormSchema = z.object({
+  email: z.string().trim().max(254, "Maksimal 254 karakter").pipe(z.email("Email tidak valid")),
+  name: z.string().trim().min(1, "Wajib diisi").max(100, "Maksimal 100 karakter"),
+  role_ids: z.array(z.string()).min(1, "Pilih minimal satu peran"),
+});
+export type AddStaffValues = z.infer<typeof addStaffFormSchema>;
+
+/** Who was added and, for a new account, the password to hand over. */
+export type AddedStaff = { name: string; password: string | null };
