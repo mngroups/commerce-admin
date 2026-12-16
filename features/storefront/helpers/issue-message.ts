@@ -12,11 +12,7 @@ export function issueMessage(issue: z.core.$ZodIssue): string {
   if (has("brand_color")) return "Format warna #RRGGBB";
   if (has("announcement") && has("text")) return "Teks pengumuman wajib diisi";
   if (issue.code === "too_small") {
-    if (path.at(-1) === "product_ids") return "Pilih minimal satu produk";
-    if (path.at(-1) === "category_ids") return "Pilih minimal satu kategori";
-    if (path.at(-1) === "items") return "Tambahkan minimal satu item";
     if (path.at(-1) === "limit") return "Jumlah produk antara 4 dan 12";
-    if (has("image_key")) return "Pilih gambar";
     return "Lengkapi isian yang wajib";
   }
   if (issue.code === "too_big") {

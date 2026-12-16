@@ -18,6 +18,7 @@ import { ListError } from "@/components/list-states";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
+import { isUnfilled } from "../helpers/section-defaults";
 import { useAutosave } from "../hooks/use-autosave";
 import { useConfigEditor } from "../hooks/use-config-editor";
 import { usePublish, useStorefront } from "../hooks/use-storefront";
@@ -42,7 +43,10 @@ export function StorefrontPage() {
   let body: React.ReactNode;
   if (isPending) {
     body = (
-      <div data-testid="storefront-skeleton" className="grid gap-6 md:grid-cols-[420px_1fr]">
+      <div
+        data-testid="storefront-skeleton"
+        className="grid gap-6 xl:grid-cols-[340px_minmax(0,1fr)]"
+      >
         <Skeleton className="h-96 rounded-2xl" />
         <Skeleton className="h-96 rounded-2xl max-md:hidden" />
       </div>
@@ -134,14 +138,13 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
 
   const unpublished = dirty || JSON.stringify(view.draft) !== JSON.stringify(view.published);
 
+  const unseen = editor.config.home.sections
+    .filter((s) => s.visible && isUnfilled(s, editor.config))
+    .map((s) => SECTION_LABELS[s.type]);
+
   const saveLine = () => {
     if (status === "failed") return "Draf gagal disimpan.";
-    if (firstError) {
-      const [key, message] = firstError;
-      const section = editor.config.home.sections.find((s) => s.id === key);
-      const name = section ? SECTION_LABELS[section.type] : "Perubahan";
-      return `${name} belum ikut tersimpan: ${message}`;
-    }
+    if (firstError) return `Perubahan belum tersimpan: ${firstError[1]}`;
     return status === "saving" || editor.unsaved ? "Menyimpan draf…" : "Draf tersimpan otomatis";
   };
 
@@ -191,7 +194,7 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
       </div>
       {!store && <p className="text-sm text-muted-foreground">Alamat toko belum dikonfigurasi</p>}
 
-      <div className="grid min-w-0 gap-6 md:grid-cols-[420px_1fr]">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
         <Tabs
           key={revision}
           value={tab}
@@ -224,7 +227,11 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
         open={confirming}
         onOpenChange={setConfirming}
         title="Terbitkan tampilan toko?"
-        description="Pengunjung toko akan langsung melihat perubahan ini."
+        description={`Pengunjung toko akan langsung melihat perubahan ini.${
+          unseen.length > 0
+            ? ` Belum diisi, jadi tidak tampil ke pembeli: ${unseen.join(", ")}.`
+            : ""
+        }`}
         confirmLabel="Terbitkan"
         onConfirm={() => confirmPublish()}
         loading={publish.isPending || status === "saving"}

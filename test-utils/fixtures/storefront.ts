@@ -10,17 +10,26 @@ import type { SellerView, ThemeOption } from "@/features/storefront/schema";
 export const HERO_KEY = "uploads/11111111-1111-4111-8111-111111111111/hero.png";
 export const LOGO_KEY = "uploads/22222222-2222-4222-8222-222222222222/logo.png";
 
-/** A draft with a split hero image and a logo, so media URLs have something to map. */
+/** A two-section draft with a split hero image and a logo, so media URLs have something to map. */
 export const DRAFT: StorefrontConfig = (() => {
   const c = defaultStorefrontConfig("Toko 1");
   c.brand.logo_key = LOGO_KEY;
-  c.home.sections[0] = {
-    id: "hero",
-    type: "hero",
-    model: "split",
-    visible: true,
-    content: { title: "Halo", image_key: HERO_KEY },
-  };
+  c.home.sections = [
+    {
+      id: "hero",
+      type: "hero",
+      model: "split",
+      visible: true,
+      content: { title: "Halo", image_key: HERO_KEY },
+    },
+    {
+      id: "new-arrivals",
+      type: "new_arrivals",
+      model: "grid",
+      visible: true,
+      content: { title: "Produk terbaru", limit: 8 },
+    },
+  ];
   return c;
 })();
 

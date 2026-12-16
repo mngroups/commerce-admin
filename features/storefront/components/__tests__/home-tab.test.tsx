@@ -1,3 +1,4 @@
+import { defaultStorefrontConfig } from "@mono/commerce";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -112,6 +113,32 @@ describe("HomeTab", () => {
     await user.click(screen.getByRole("button", { name: "Tambah section" }));
     await user.click(await screen.findByRole("menuitem", { name: "Keunggulan" }));
     expect(editor.addSection).toHaveBeenCalledWith("usp");
+  });
+
+  it("marks unfilled sections, and the contact card until WhatsApp is set", () => {
+    const config = defaultStorefrontConfig("Toko 1");
+    const { unmount } = render(<HomeTab editor={fakeEditor(config)} errors={{}} media={{}} />);
+    const marked = () => rows().filter((r) => r.textContent?.includes("Contoh"));
+    expect(marked()).toHaveLength(7);
+    expect(rows()[0]).not.toHaveTextContent("Contoh");
+    expect(rows().at(-1)).toHaveTextContent("Isi nomor WhatsApp di tab Footer");
+    unmount();
+    config.footer.socials.whatsapp = "6281234567890";
+    render(<HomeTab editor={fakeEditor(config)} errors={{}} media={{}} />);
+    expect(marked()).toHaveLength(6);
+  });
+
+  it("offers the sections a draft lacks, until it has them all", async () => {
+    const editor = fakeEditor();
+    const { unmount } = render(<HomeTab editor={editor} errors={{}} media={{}} />);
+    await user.click(screen.getByRole("button", { name: "Tampilkan semua section" }));
+    expect(editor.addMissingSections).toHaveBeenCalled();
+    unmount();
+    const full = fakeEditor(defaultStorefrontConfig("Toko 1"));
+    render(<HomeTab editor={full} errors={{}} media={{}} />);
+    expect(
+      screen.queryByRole("button", { name: "Tampilkan semua section" })
+    ).not.toBeInTheDocument();
   });
 
   it("stops adding at 20 sections", () => {

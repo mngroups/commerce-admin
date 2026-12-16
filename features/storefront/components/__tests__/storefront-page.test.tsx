@@ -1,3 +1,4 @@
+import { defaultStorefrontConfig } from "@mono/commerce";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,7 +26,7 @@ vi.mock("../theme-tab", async () => {
       editor: {
         config: { theme: { preset: string } };
         setTheme: (p: object) => void;
-        addSection: (t: string) => void;
+        setBrand: (p: object) => void;
       };
     }) => (
       <>
@@ -36,8 +37,8 @@ vi.mock("../theme-tab", async () => {
         <PlainButton type="button" onClick={() => editor.setTheme({ preset: "minimal" })}>
           Ubah lagi
         </PlainButton>
-        <PlainButton type="button" onClick={() => editor.addSection("testimonials")}>
-          Tambah testimoni
+        <PlainButton type="button" onClick={() => editor.setBrand({ announcement: { text: "" } })}>
+          Kosongkan pengumuman
         </PlainButton>
       </>
     ),
@@ -146,28 +147,32 @@ describe("StorefrontPage", () => {
     );
   });
 
-  it("keeps saving while a new section is unfinished, and blocks only publishing", async () => {
+  it("says what keeps the draft from being saved, and does not publish it", async () => {
     renderShop(<StorefrontPage />);
-    await editPreset();
-    await userEvent.click(screen.getByRole("button", { name: "Tambah testimoni" }));
-    await waitFor(() => expect(actions.saveDraftAction).toHaveBeenCalledTimes(1));
-    const sent = actions.saveDraftAction.mock.calls[0][0];
-    expect(sent.theme.preset).toBe("elegan");
-    expect(sent.home.sections.map((s: { id: string }) => s.id)).toEqual(["hero", "new-arrivals"]);
+    await userEvent.click(await screen.findByRole("tab", { name: "Tema" }));
+    await userEvent.click(screen.getByRole("button", { name: "Kosongkan pengumuman" }));
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Testimoni belum ikut tersimpan: Tambahkan minimal satu item"
+      "Perubahan belum tersimpan: Teks pengumuman wajib diisi"
     );
     await userEvent.click(screen.getByRole("button", { name: "Terbitkan" }));
     const buttons = screen.getAllByRole("button", { name: "Terbitkan" });
     await userEvent.click(buttons[buttons.length - 1]);
     expect(
-      await screen.findByText("Periksa isian: Tambahkan minimal satu item")
+      await screen.findByText("Periksa isian: Teks pengumuman wajib diisi")
     ).toBeInTheDocument();
+    expect(actions.saveDraftAction).not.toHaveBeenCalled();
     expect(actions.publishAction).not.toHaveBeenCalled();
-    // jsdom never ends the dialog's closing animation, so the page behind it still counts as hidden.
-    expect(screen.getByRole("tab", { name: "Beranda", hidden: true })).toHaveAttribute(
-      "aria-selected",
-      "true"
+  });
+
+  it("names the sections buyers will not see before publishing", async () => {
+    actions.getStorefrontAction.mockResolvedValue({
+      ...DATA,
+      view: { ...VIEW, draft: defaultStorefrontConfig("Toko 1") },
+    });
+    renderShop(<StorefrontPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Terbitkan" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      /Belum diisi, jadi tidak tampil ke pembeli: Keunggulan, Kategori, Produk pilihan, Banner promo, Testimoni, Tentang, Kontak/
     );
   });
 
@@ -226,7 +231,7 @@ describe("StorefrontPage", () => {
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Tambah testimoni" }));
+    await userEvent.click(screen.getByRole("button", { name: "Kosongkan pengumuman" }));
     expect(click()).toBe(false);
     expect(confirm).toHaveBeenCalledWith(
       "Ada perubahan yang belum tersimpan. Tinggalkan halaman ini?"
