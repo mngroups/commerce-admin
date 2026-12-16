@@ -45,12 +45,13 @@ describe("ImportThemePage", () => {
     expect(screen.queryByTitle("Pratinjau toko")).not.toBeInTheDocument();
 
     await user().click(await screen.findByRole("combobox", { name: "Lihat di toko" }));
-    await user().click(await screen.findByRole("option", { name: /Toko Budi.*ditangguhkan/ }));
+    expect(screen.queryByRole("option", { name: /Toko Budi/ })).not.toBeInTheDocument(); // suspended
+    await user().click(await screen.findByRole("option", { name: /Toko Contoh/ }));
     expect(await screen.findByTitle("Pratinjau toko")).toHaveAttribute(
       "src",
-      "https://toko-budi.omza.test/api/preview?token=tk"
+      "https://toko-contoh.omza.test/api/preview?token=tk"
     );
-    expect(actions.themePreviewTokenAction).toHaveBeenCalledWith("s2", { manifest: MANIFEST });
+    expect(actions.themePreviewTokenAction).toHaveBeenCalledWith("s1", { manifest: MANIFEST });
     expect(actions.saveThemeAction).not.toHaveBeenCalled();
 
     await user().click(await saveButton());
@@ -118,6 +119,15 @@ describe("ImportThemePage", () => {
     expect(await screen.findByText("Server tidak merespons")).toBeInTheDocument();
     await user().click(screen.getByRole("button", { name: "Periksa lagi" }));
     expect(await saveButton()).toBeEnabled();
+  });
+
+  it("locks the file while it is being saved", async () => {
+    actions.saveThemeAction.mockReturnValue(new Promise(() => {}));
+    renderShop(<ImportThemePage />);
+    await pick(json(MANIFEST));
+    expect(screen.getByText("Ganti file")).toBeInTheDocument();
+    await user().click(await saveButton());
+    await waitFor(() => expect(screen.queryByText("Ganti file")).not.toBeInTheDocument());
   });
 
   it("checks again when someone else imported the theme meanwhile", async () => {

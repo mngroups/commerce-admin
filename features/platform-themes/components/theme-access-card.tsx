@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, DynamicModal, StatusLabel } from "@mono/ui";
+import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
 import { useState } from "react";
 
+import { ListError } from "@/components/list-states";
 import { SettingsCard } from "@/features/shop/components/settings-card";
 import { formatDate } from "@/lib/format";
 
@@ -12,8 +13,10 @@ import { ShopSelect } from "./shop-select";
 
 /** What taking the theme away means for this shop. */
 function consequence({ live, in_draft }: ThemeAccess): string {
-  if (live)
+  if (live && in_draft)
     return "Toko ini sedang memakai tema ini. Tampilannya tidak berubah, tetapi penjual tidak bisa menyimpan perubahan tampilan apa pun sampai memilih tema lain.";
+  if (live)
+    return "Toko ini sedang memakai tema ini. Tampilannya tidak berubah sampai penjual menerbitkan drafnya, yang sudah memakai tema lain.";
   if (in_draft)
     return "Draf toko ini memakai tema ini. Penjual tidak bisa menyimpan atau menerbitkannya sampai memilih tema lain.";
   return "Tema ini hilang dari pilihan tema toko tersebut.";
@@ -21,7 +24,7 @@ function consequence({ live, in_draft }: ThemeAccess): string {
 
 /** Which shops may pick the theme, and which still use it. */
 export function ThemeAccessCard({ theme }: { theme: PlatformThemeDetail }) {
-  const { data: shops } = useThemeShops();
+  const { data: shops, isPending, isError, refetch } = useThemeShops();
   const grant = useGrantTheme(theme.id);
   const revoke = useRevokeTheme(theme.id);
   const [picked, setPicked] = useState("");
@@ -78,7 +81,11 @@ export function ThemeAccessCard({ theme }: { theme: PlatformThemeDetail }) {
           </ul>
         )}
         <div className="space-y-3 border-t pt-4">
-          <ShopSelect label="Beri akses ke" shops={others} value={picked} onChange={setPicked} />
+          {isPending && <Skeleton className="h-12" />}
+          {isError && <ListError message="Gagal memuat daftar toko" onRetry={() => refetch()} />}
+          {shops && (
+            <ShopSelect label="Beri akses ke" shops={others} value={picked} onChange={setPicked} />
+          )}
           <Button
             type="button"
             className="min-h-10 w-full"

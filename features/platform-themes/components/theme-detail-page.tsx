@@ -3,7 +3,7 @@
 import { Button, InfoNote, PageHeader, Skeleton } from "@mono/ui";
 import { ArrowLeft, Upload } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { ListError } from "@/components/list-states";
 import { SettingsCard } from "@/features/shop/components/settings-card";
@@ -47,6 +47,8 @@ export function ThemeDetailPage({ id }: { id: string }) {
 
 function ThemeDetail({ theme }: { theme: PlatformThemeDetail }) {
   const { id, look, version, versions, shops } = theme;
+  // Read once: giving or taking access must not move the preview to another shop.
+  const [preferred] = useState(() => shops.map((s) => s.id));
   const source = useMemo(() => ({ theme_id: id }), [id]);
   return (
     <div className="mx-auto max-w-screen-2xl min-w-0 space-y-6 md:space-y-8">
@@ -82,7 +84,7 @@ function ThemeDetail({ theme }: { theme: PlatformThemeDetail }) {
           </SettingsCard>
         </div>
         {look ? (
-          <ThemePreview key={version} source={source} defaultShopId={shops[0]?.id} />
+          <ThemePreview key={version} source={source} preferred={preferred} />
         ) : (
           <InfoNote
             type="warning"

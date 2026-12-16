@@ -49,7 +49,7 @@ describe("ThemeDetailPage", () => {
     );
     show();
     expect(await screen.findByRole("button", { name: "Beri akses" })).toBeDisabled();
-    await user().click(screen.getByRole("combobox", { name: "Beri akses ke" }));
+    await user().click(await screen.findByRole("combobox", { name: "Beri akses ke" }));
     expect(screen.queryByRole("option", { name: /Toko Contoh/ })).not.toBeInTheDocument();
     await user().click(await screen.findByRole("option", { name: /Toko Budi/ }));
     await user().click(screen.getByRole("button", { name: "Beri akses" }));
@@ -79,6 +79,7 @@ describe("ThemeDetailPage", () => {
   });
 
   it.each([
+    [{ live: true, in_draft: false }, "drafnya, yang sudah memakai tema lain"],
     [{ live: false, in_draft: true }, "Draf toko ini memakai tema ini"],
     [{ live: false, in_draft: false }, "hilang dari pilihan tema"],
   ])("words the confirmation for %o", async (use, text) => {
@@ -107,6 +108,32 @@ describe("ThemeDetailPage", () => {
     show();
     expect(await screen.findByText("Belum ada toko yang punya akses.")).toBeInTheDocument();
     expect(screen.queryByTitle("Pratinjau toko")).not.toBeInTheDocument();
+  });
+
+  it("keeps the preview on its shop when another one gets access", async () => {
+    const first = { ...SHOP, id: "s0", name: "Aaa", live: false, in_draft: false };
+    actions.listThemeShopsAction.mockResolvedValue([
+      ...THEME_SHOPS,
+      { ...THEME_SHOPS[0], id: "s0", name: "Aaa", preview_origin: "https://aaa.omza.test" },
+    ]);
+    actions.grantThemeAction.mockResolvedValue(
+      ok({ ...THEME_DETAIL, shops: [first, ...THEME_DETAIL.shops] })
+    );
+    show();
+    const before = await screen.findByTitle("Pratinjau toko");
+    await user().click(await screen.findByRole("combobox", { name: "Beri akses ke" }));
+    await user().click(await screen.findByRole("option", { name: /Aaa/ }));
+    await user().click(screen.getByRole("button", { name: "Beri akses" }));
+    await screen.findByRole("button", { name: "Cabut akses Aaa" });
+    expect(screen.getByTitle("Pratinjau toko")).toBe(before);
+  });
+
+  it("offers a retry when the shops to give access to did not load", async () => {
+    actions.getPlatformThemeAction.mockResolvedValue({ ...THEME_DETAIL, look: null });
+    actions.listThemeShopsAction.mockRejectedValueOnce(new Error("down"));
+    show();
+    await user().click(await screen.findByRole("button", { name: "Coba lagi" }));
+    expect(await screen.findByRole("combobox", { name: "Beri akses ke" })).toBeInTheDocument();
   });
 
   it("opens a theme whose format is too old, without a preview", async () => {

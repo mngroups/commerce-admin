@@ -16,16 +16,19 @@ import { ShopSelect } from "./shop-select";
 /** A theme on a real store: its published look and products, with only the theme swapped. */
 export function ThemePreview({
   source,
-  defaultShopId,
+  preferred,
 }: {
   /** Keep it stable: a new object loads the preview again. */
   source: PreviewSource;
-  defaultShopId?: string;
+  /** Shops to start on: the first one whose store is open. */
+  preferred: string[];
 }) {
-  const { data: shops, isPending, isError, refetch } = useThemeShops();
+  const { data, isPending, isError, refetch } = useThemeShops();
   const [picked, setPicked] = useState<string>();
-  const shopId = picked ?? defaultShopId ?? "";
-  const shop = shops?.find((s) => s.id === shopId);
+  // A suspended shop has no store to look at.
+  const shops = data?.filter((s) => !s.suspended) ?? [];
+  const find = (id?: string) => shops.find((s) => s.id === id);
+  const shop = find(picked) ?? find(preferred.find(find));
 
   let body: React.ReactNode;
   if (isPending) body = <Skeleton data-testid="theme-preview-skeleton" className="h-12" />;
@@ -34,7 +37,12 @@ export function ThemePreview({
   else
     body = (
       <div className="min-w-0 space-y-4">
-        <ShopSelect label="Lihat di toko" shops={shops} value={shopId} onChange={setPicked} />
+        <ShopSelect
+          label="Lihat di toko"
+          shops={shops}
+          value={shop?.id ?? ""}
+          onChange={setPicked}
+        />
         {shop && <ShopPreview key={shop.id} shop={shop} source={source} />}
       </div>
     );

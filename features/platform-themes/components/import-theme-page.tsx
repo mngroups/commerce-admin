@@ -88,6 +88,7 @@ export function ImportThemePage() {
               onChange={(f: File | null) => void read(f)}
               accept=".json"
               maxSizeMB={1}
+              readOnly={save.isPending || save.isSuccess}
               testId="theme-file"
             />
             {reading?.state === "checking" && (
@@ -120,7 +121,10 @@ export function ImportThemePage() {
         {ready && (
           <>
             <div className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-              <ThemePreview source={ready.source} defaultShopId={ready.check.live_shops[0]?.id} />
+              <ThemePreview
+                source={ready.source}
+                preferred={ready.check.live_shops.map((s) => s.id)}
+              />
             </div>
             <SettingsCard id="theme-save" title="Simpan">
               <div className="min-w-0 space-y-4">
