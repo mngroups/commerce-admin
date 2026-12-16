@@ -29,6 +29,9 @@ describe("OrderStatusLabel", () => {
     ["completed", "Selesai", "success"],
     ["cancelled", "Dibatalkan", "danger"],
     ["expired", "Kedaluwarsa", "default"],
+    ["awaiting_confirmation", "Perlu dikonfirmasi", "warning"],
+    ["returning", "Dikembalikan ke toko", "warning"],
+    ["returned", "Sudah kembali", "default"],
   ] as const)("renders %s as %s", (status, label, tone) => {
     render(<OrderStatusLabel status={status} />);
     expect(screen.getByText(label).closest("[data-tone]")).toHaveAttribute("data-tone", tone);

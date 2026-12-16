@@ -10,6 +10,9 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   cancelled: "Dibatalkan",
   expired: "Kedaluwarsa",
   refunded: "Dikembalikan",
+  awaiting_confirmation: "Perlu dikonfirmasi",
+  returning: "Dikembalikan ke toko",
+  returned: "Sudah kembali",
 };
 
 const TONE: Record<OrderStatus, StatusTone> = {
@@ -21,6 +24,9 @@ const TONE: Record<OrderStatus, StatusTone> = {
   cancelled: "danger",
   expired: "default",
   refunded: "default",
+  awaiting_confirmation: "warning",
+  returning: "warning",
+  returned: "default",
 };
 
 export function OrderStatusLabel({ status }: { status: OrderStatus }) {
