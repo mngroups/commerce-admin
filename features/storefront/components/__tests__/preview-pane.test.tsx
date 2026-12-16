@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -52,6 +52,44 @@ describe("PreviewPane", () => {
     await user.click(screen.getByRole("button", { name: "Muat ulang" }));
     await waitFor(() => expect(screen.getByTitle("Pratinjau toko")).not.toBe(before));
     expect(actions.previewTokenAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes a listening preview in place, keeping its frame", async () => {
+    const { rerender } = renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    const before = (await frame()) as HTMLIFrameElement;
+    const post = vi.spyOn(before.contentWindow as Window, "postMessage");
+    const ready = (origin: string) =>
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data: { type: "omza:preview-ready" },
+            origin,
+            source: before.contentWindow,
+          })
+        );
+      });
+    ready(ORIGIN);
+    rerender(<PreviewPane origin={ORIGIN} reloadKey={1} />);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith({ type: "omza:preview-refresh" }, ORIGIN)
+    );
+    expect(screen.getByTitle("Pratinjau toko")).toBe(before);
+  });
+
+  it("does not trust a ready message from another site", async () => {
+    const { rerender } = renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    const before = (await frame()) as HTMLIFrameElement;
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "omza:preview-ready" },
+          origin: "https://evil.test",
+          source: before.contentWindow,
+        })
+      );
+    });
+    rerender(<PreviewPane origin={ORIGIN} reloadKey={1} />);
+    await waitFor(() => expect(screen.getByTitle("Pratinjau toko")).not.toBe(before));
   });
 
   it("narrows to a phone width", async () => {

@@ -6,11 +6,27 @@ import { fakeEditor } from "@/test-utils/fixtures/editor";
 import { DRAFT } from "@/test-utils/fixtures/storefront";
 
 vi.mock("../section-sheet", () => ({
-  SectionSheet: ({ section, onSave }: { section: { id: string }; onSave: (s: object) => void }) => (
+  SectionSheet: ({
+    section,
+    onSave,
+    onPreview,
+    onOpenChange,
+  }: {
+    section: { id: string };
+    onSave: (s: object) => void;
+    onPreview: (s: object) => void;
+    onOpenChange: (open: boolean) => void;
+  }) => (
     <div role="dialog" aria-label="sheet">
       <p>Mengubah {section.id}</p>
       <button type="button" onClick={() => onSave({ ...section, visible: false })}>
         Simpan section
+      </button>
+      <button type="button" onClick={() => onPreview({ ...section, model: "theme" })}>
+        Coba section
+      </button>
+      <button type="button" onClick={() => onOpenChange(false)}>
+        Batal section
       </button>
     </div>
   ),
@@ -52,6 +68,34 @@ describe("HomeTab", () => {
       "hero",
       expect.objectContaining({ visible: false })
     );
+  });
+
+  it("previews while the sheet is open and puts the section back on cancel", async () => {
+    const editor = fakeEditor();
+    const original = editor.config.home.sections[0];
+    render(<HomeTab editor={editor} errors={{}} media={{}} />);
+    await user.click(screen.getByRole("button", { name: "Ubah Banner utama" }));
+    await user.click(screen.getByRole("button", { name: "Coba section" }));
+    expect(editor.updateSection).toHaveBeenLastCalledWith(
+      "hero",
+      expect.objectContaining({ model: "theme" })
+    );
+    await user.click(screen.getByRole("button", { name: "Batal section" }));
+    expect(editor.updateSection).toHaveBeenLastCalledWith("hero", original);
+    expect(screen.queryByRole("dialog", { name: "sheet" })).not.toBeInTheDocument();
+  });
+
+  it("offers the theme's layouts for all sections, unless all have them", async () => {
+    const editor = fakeEditor();
+    const { unmount } = render(<HomeTab editor={editor} errors={{}} media={{}} />);
+    await user.click(screen.getByRole("button", { name: "Pakai bawaan tema untuk semua" }));
+    expect(editor.resetLayouts).toHaveBeenCalled();
+    unmount();
+    for (const s of editor.config.home.sections) s.model = "theme";
+    render(<HomeTab editor={editor} errors={{}} media={{}} />);
+    expect(
+      screen.queryByRole("button", { name: "Pakai bawaan tema untuk semua" })
+    ).not.toBeInTheDocument();
   });
 
   it("removes a section after the confirm", async () => {

@@ -10,7 +10,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@mono/ui";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -18,9 +18,10 @@ import { ListError } from "@/components/list-states";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { type EditorErrors, useConfigEditor } from "../hooks/use-config-editor";
-import { usePublish, useSaveDraft, useStorefront } from "../hooks/use-storefront";
-import type { StorefrontPageData } from "../schema";
+import { useAutosave } from "../hooks/use-autosave";
+import { useConfigEditor } from "../hooks/use-config-editor";
+import { usePublish, useStorefront } from "../hooks/use-storefront";
+import { SECTION_LABELS, type StorefrontPageData } from "../schema";
 import { DomainTab } from "./domain-tab";
 import { FooterTab } from "./footer-tab";
 import { HomeTab } from "./home-tab";
@@ -59,18 +60,24 @@ export function StorefrontPage() {
   );
 }
 
-const LEAVE_PROMPT = "Perubahan belum disimpan. Tinggalkan halaman ini?";
+const LEAVE_PROMPT = "Ada perubahan yang belum tersimpan. Tinggalkan halaman ini?";
 
 function StorefrontEditor({ data }: { data: StorefrontPageData }) {
   const { view, store, media } = data;
   const editor = useConfigEditor(view.draft);
-  const [errors, setErrors] = useState<EditorErrors>({});
   const [tab, setTab] = useState<Tab>("tema");
   const [confirming, setConfirming] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const saveDraft = useSaveDraft();
+  const [reverting, setReverting] = useState(false);
+  /** Remounts the tabs after a revert: they keep typed text of their own. */
+  const [revision, setRevision] = useState(0);
+  const { status, flush } = useAutosave(editor, () => setReloadKey((k) => k + 1));
   const publish = usePublish();
   const { dirty } = editor;
+  const { errors } = editor.savable();
+  const [firstError] = Object.entries(errors);
+  /** Waiting will not save these; anything else is saved on the way out. */
+  const stuck = dirty && (status === "failed" || firstError !== undefined);
 
   useEffect(() => {
     if (!dirty) return;
@@ -86,6 +93,7 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
       const a = (e.target as Element | null)?.closest?.("a[href]");
       if (!(a instanceof HTMLAnchorElement) || a.target === "_blank" || a.hasAttribute("download"))
         return;
+      if (!stuck) return;
       const to = new URL(a.href, window.location.href);
       if (to.origin !== window.location.origin || to.pathname === window.location.pathname) return;
       if (!window.confirm(LEAVE_PROMPT)) {
@@ -99,40 +107,43 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", guard, true);
     };
-  }, [dirty]);
+  }, [dirty, stuck]);
 
-  /** Validates, then saves; false when nothing was saved. */
-  async function save(): Promise<boolean> {
+  async function confirmPublish() {
     const res = editor.validate();
     if (!res.ok) {
-      setErrors(res.errors);
       const [key, message] = Object.entries(res.errors)[0];
       setTab(tabOf(key));
       toast.error(`Periksa isian: ${message}`);
-      return false;
+      return setConfirming(false);
     }
     try {
-      await saveDraft.mutateAsync(res.config);
-      editor.markSaved(res.config);
-      setErrors({});
-      setReloadKey((k) => k + 1);
-      return true;
+      if (await flush()) await publish.mutateAsync(undefined);
     } catch {
-      return false; // the hook already showed the API's message
-    }
-  }
-
-  async function confirmPublish() {
-    if (dirty && !(await save())) return setConfirming(false);
-    try {
-      await publish.mutateAsync(undefined);
+      // the hook already showed the API's message
     } finally {
       setConfirming(false);
     }
   }
 
-  const busy = saveDraft.isPending || publish.isPending;
+  function revert() {
+    if (view.published) editor.replaceAll(view.published);
+    setRevision((n) => n + 1);
+    setReverting(false);
+  }
+
   const unpublished = dirty || JSON.stringify(view.draft) !== JSON.stringify(view.published);
+
+  const saveLine = () => {
+    if (status === "failed") return "Draf gagal disimpan.";
+    if (firstError) {
+      const [key, message] = firstError;
+      const section = editor.config.home.sections.find((s) => s.id === key);
+      const name = section ? SECTION_LABELS[section.type] : "Perubahan";
+      return `${name} belum ikut tersimpan: ${message}`;
+    }
+    return status === "saving" || editor.unsaved ? "Menyimpan draf…" : "Draf tersimpan otomatis";
+  };
 
   return (
     <div className="min-w-0 space-y-6">
@@ -150,10 +161,13 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
               </a>
             </Button>
           )}
-          <Button variant="outline" size="sm" disabled={!dirty || busy} onClick={() => save()}>
-            Simpan draf
-          </Button>
-          <Button size="sm" disabled={busy} onClick={() => setConfirming(true)}>
+          {view.published && unpublished && (
+            <Button variant="outline" size="sm" onClick={() => setReverting(true)}>
+              <Undo2 aria-hidden />
+              Kembalikan ke versi terbit
+            </Button>
+          )}
+          <Button size="sm" disabled={publish.isPending} onClick={() => setConfirming(true)}>
             Terbitkan
           </Button>
         </div>
@@ -165,10 +179,25 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
           : "Belum pernah diterbitkan"}
         {view.published_at && unpublished && " · Ada perubahan yang belum diterbitkan"}
       </p>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <p role="status" className={stuck ? "text-destructive" : "text-muted-foreground"}>
+          {saveLine()}
+        </p>
+        {status === "failed" && (
+          <Button variant="outline" size="sm" onClick={() => void flush()}>
+            Coba lagi
+          </Button>
+        )}
+      </div>
       {!store && <p className="text-sm text-muted-foreground">Alamat toko belum dikonfigurasi</p>}
 
       <div className="grid min-w-0 gap-6 md:grid-cols-[420px_1fr]">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0">
+        <Tabs
+          key={revision}
+          value={tab}
+          onValueChange={(v) => setTab(v as Tab)}
+          className="min-w-0"
+        >
           <TabsList className="w-full">
             <TabsTrigger value="tema">Tema</TabsTrigger>
             <TabsTrigger value="beranda">Beranda</TabsTrigger>
@@ -198,7 +227,16 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
         description="Pengunjung toko akan langsung melihat perubahan ini."
         confirmLabel="Terbitkan"
         onConfirm={() => confirmPublish()}
-        loading={busy}
+        loading={publish.isPending || status === "saving"}
+      />
+      <DynamicModal
+        open={reverting}
+        onOpenChange={setReverting}
+        title="Kembalikan ke versi terbit?"
+        description="Semua perubahan sejak terakhir diterbitkan akan hilang dari draf."
+        confirmLabel="Kembalikan"
+        variant="danger"
+        onConfirm={revert}
       />
     </div>
   );

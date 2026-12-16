@@ -1,6 +1,7 @@
 "use client";
 
 import { SECTION_MODELS, type StorefrontSection, storefrontSectionSchema } from "@mono/commerce";
+import { useIsMobile } from "@mono/hooks";
 import {
   Button,
   Input,
@@ -15,7 +16,7 @@ import {
   Textarea,
 } from "@mono/ui";
 import { Plus, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { issueMessage } from "../helpers/issue-message";
 import { MODEL_LABELS, SECTION_LABELS } from "../schema";
@@ -27,6 +28,8 @@ export type SectionSheetProps = {
   section: StorefrontSection;
   media: Record<string, string>;
   onSave: (next: StorefrontSection) => void;
+  /** Each valid change while the sheet is open, so the shop preview follows along. */
+  onPreview: (next: StorefrontSection) => void;
   onOpenChange: (open: boolean) => void;
 };
 
@@ -43,11 +46,28 @@ function patched(content: Content, patch: Content): Content {
 /** The theme's own layout leads the list; the rest keep their order. */
 const themeFirst = (a: string, b: string) => Number(b === "theme") - Number(a === "theme");
 
-/** Edits one homepage section on a local copy; "Simpan" hands it back only when it is valid. */
-export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSheetProps) {
+/**
+ * Edits one homepage section on a local copy; "Simpan" hands it back only when it is valid. On
+ * desktop it sits on the left and leaves the page usable, so the preview stays in view.
+ */
+export function SectionSheet({
+  section,
+  media,
+  onSave,
+  onPreview,
+  onOpenChange,
+}: SectionSheetProps) {
   const [draft, setDraft] = useState<StorefrontSection>(() => structuredClone(section));
   const [error, setError] = useState<string | null>(null);
   const uid = useId();
+  const isMobile = useIsMobile();
+  const shown = useRef(draft);
+  useEffect(() => {
+    if (shown.current === draft) return;
+    shown.current = draft;
+    const parsed = storefrontSectionSchema.safeParse(draft);
+    if (parsed.success) onPreview(parsed.data);
+  }, [draft, onPreview]);
   const content = draft.content as Content;
   const models = [...SECTION_MODELS[draft.type]].sort(themeFirst);
 
@@ -96,8 +116,13 @@ export function SectionSheet({ section, media, onSave, onOpenChange }: SectionSh
   };
 
   return (
-    <Sheet open onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 sm:max-w-md">
+    <Sheet open modal={isMobile} onOpenChange={onOpenChange}>
+      <SheetContent
+        side={isMobile ? "right" : "left"}
+        className="flex w-full flex-col gap-0 sm:max-w-md"
+        // Only Batal, Simpan, the cross and Escape close it: a click in the preview must not.
+        onInteractOutside={(e) => !isMobile && e.preventDefault()}
+      >
         <SheetHeader>
           <SheetTitle>Ubah {SECTION_LABELS[draft.type]}</SheetTitle>
         </SheetHeader>

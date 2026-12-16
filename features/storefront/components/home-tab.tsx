@@ -12,7 +12,7 @@ import {
   Switch,
 } from "@mono/ui";
 
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Palette, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import type { ConfigEditor, EditorErrors } from "../hooks/use-config-editor";
@@ -34,8 +34,17 @@ export function HomeTab({ editor, errors, media }: HomeTabProps) {
   const [editing, setEditing] = useState<StorefrontSection | null>(null);
   const [removing, setRemoving] = useState<StorefrontSection | null>(null);
 
+  const customized = sections.some(
+    (s) => s.model !== "theme" && (SECTION_MODELS[s.type] as readonly string[]).includes("theme")
+  );
+
   return (
     <div className="space-y-4">
+      {customized && (
+        <Button type="button" variant="outline" size="sm" onClick={editor.resetLayouts}>
+          <Palette /> Pakai bawaan tema untuk semua
+        </Button>
+      )}
       <ol aria-label="Section beranda" className="space-y-2">
         {sections.map((s, i) => {
           const label = SECTION_LABELS[s.type];
@@ -126,7 +135,12 @@ export function HomeTab({ editor, errors, media }: HomeTabProps) {
         <SectionSheet
           section={editing}
           media={media}
-          onOpenChange={(open) => !open && setEditing(null)}
+          onPreview={(next) => editor.updateSection(editing.id, next)}
+          onOpenChange={(open) => {
+            if (open) return;
+            editor.updateSection(editing.id, editing);
+            setEditing(null);
+          }}
           onSave={(next) => {
             editor.updateSection(editing.id, next);
             setEditing(null);
