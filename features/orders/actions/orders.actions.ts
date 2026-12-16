@@ -2,6 +2,7 @@
 
 import { wrapServerAction } from "@mono/auth";
 
+import type { ServiceChoice } from "@/features/shop/schema";
 import { apiData } from "@/lib/api";
 
 import {
@@ -9,7 +10,9 @@ import {
   type Order,
   type OrderList,
   type OrderListParams,
+  type OrderRates,
   orderListSchema,
+  orderRatesSchema,
   orderSchema,
   type ShipBody,
 } from "../schema";
@@ -52,4 +55,30 @@ export async function completeOrderAction(id: string) {
 
 export async function cancelOrderAction(id: string, body: CancelBody) {
   return post(id, "cancel", body);
+}
+
+export async function receiveReturnAction(id: string) {
+  return post(id, "received");
+}
+
+export async function refundOrderAction(id: string) {
+  return post(id, "refund");
+}
+
+export async function getCourierRatesAction(id: string): Promise<OrderRates> {
+  return apiData(`${orderPath(id)}/courier/rates`, { method: "GET" }, orderRatesSchema);
+}
+
+export async function bookCourierAction(id: string, choice: ServiceChoice) {
+  return post(id, "courier", choice);
+}
+
+export async function checkCourierAction(id: string) {
+  return post(id, "courier/check");
+}
+
+export async function cancelCourierAction(id: string) {
+  return wrapServerAction(() =>
+    apiData(`${orderPath(id)}/courier`, { method: "DELETE" }, orderSchema)
+  );
 }

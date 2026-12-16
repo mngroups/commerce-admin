@@ -14,6 +14,7 @@ import { formatRupiah } from "@/lib/money";
 
 import { useOrder } from "../hooks/use-orders";
 import { formatAddress, type Order } from "../schema";
+import { CourierPanel } from "./courier-panel";
 import { OrderActions } from "./order-actions";
 import { OrderDetailSkeleton } from "./order-detail-skeleton";
 import { OrderTimeline } from "./order-timeline";
@@ -213,6 +214,11 @@ export function OrderDetailPage({ id }: { id: string }) {
           <Section id="order-payment" title="Pembayaran & pengiriman">
             <PaymentAndShipment order={order} />
           </Section>
+          {order.courier && (
+            <Section id="order-courier" title="Kurir">
+              <CourierPanel courier={order.courier} />
+            </Section>
+          )}
           {order.ledger.length > 0 && (
             <Section id="order-ledger" title="Pembukuan">
               <Ledger ledger={order.ledger} />

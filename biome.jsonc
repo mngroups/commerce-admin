@@ -17,6 +17,8 @@
       "!ios",
       "!www",
       "!pnpm-lock.yaml",
+      // A copy of commerce-api's generated spec, kept byte for byte.
+      "!contract",
       // Written by release-it on every release; its format is not ours to enforce.
       "!CHANGELOG.md"
     ]

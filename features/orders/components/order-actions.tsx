@@ -9,10 +9,56 @@ import { toast } from "@/lib/toast";
 
 import { useOrderAction } from "../hooks/use-orders";
 import { availableActions, type Order } from "../schema";
+import { BookCourierModal } from "./book-courier-modal";
 import { CancelOrderModal } from "./cancel-order-modal";
 import { ShipOrderModal } from "./ship-order-modal";
 
-type Dialog = "confirm" | "ship" | "cancel" | null;
+type Dialog =
+  | "confirm"
+  | "book"
+  | "ship"
+  | "cancel_courier"
+  | "received"
+  | "refund"
+  | "cancel"
+  | null;
+
+/** Steps that only need a yes. */
+const CONFIRMS = {
+  confirm: {
+    title: "Konfirmasi pembayaran?",
+    description: (o: Order) => `Pastikan transfer ${formatRupiah(o.total)} sudah masuk`,
+    label: "Konfirmasi",
+    done: "Pembayaran dikonfirmasi",
+    danger: false,
+  },
+  cancel_courier: {
+    title: "Batalkan kurir?",
+    description: (o: Order) =>
+      o.courier?.status === "booking"
+        ? "Biteship belum memastikan kurir ini. Cek dulu di dasbor Biteship. Kalau kurirnya sudah terpesan, batalkan juga di sana supaya tidak datang dua kurir."
+        : "Pesanan tetap diproses. Anda bisa memesan kurir lain sesudahnya.",
+    label: "Batalkan kurir",
+    done: "Kurir dibatalkan",
+    danger: true,
+  },
+  received: {
+    title: "Barang sudah diterima?",
+    description: () =>
+      "Stok kembali tersedia untuk dijual. Pastikan paket sudah sampai di toko dan isinya lengkap.",
+    label: "Sudah diterima",
+    done: "Barang diterima kembali",
+    danger: false,
+  },
+  refund: {
+    title: "Catat dana dikembalikan?",
+    description: (o: Order) =>
+      `Pastikan ${formatRupiah(o.total)} sudah Anda kirim ke pembeli. Omza hanya mencatatnya di pembukuan.`,
+    label: "Catat",
+    done: "Dana dikembalikan",
+    danger: false,
+  },
+} as const;
 
 /** The seller's next steps for this order. Every button waits while any action runs. */
 function OrderActionButtons({ order }: { order: Order }) {
@@ -49,9 +95,59 @@ function OrderActionButtons({ order }: { order: Order }) {
           Periksa pembayaran
         </Button>
       )}
+      {kinds.includes("book") && (
+        <Button className="min-h-10" disabled={busy} onClick={() => setDialog("book")}>
+          Pesan kurir
+        </Button>
+      )}
       {kinds.includes("ship") && (
-        <Button className="min-h-10" disabled={busy} onClick={() => setDialog("ship")}>
-          Kirim pesanan
+        <Button
+          variant={kinds.includes("book") ? "outline" : "default"}
+          className="min-h-10"
+          disabled={busy}
+          onClick={() => setDialog("ship")}
+        >
+          {kinds.includes("book") ? "Isi resi manual" : "Kirim pesanan"}
+        </Button>
+      )}
+      {kinds.includes("received") && (
+        <Button className="min-h-10" disabled={busy} onClick={() => setDialog("received")}>
+          Barang sudah diterima
+        </Button>
+      )}
+      {kinds.includes("refund") && (
+        <Button className="min-h-10" disabled={busy} onClick={() => setDialog("refund")}>
+          Catat dana dikembalikan
+        </Button>
+      )}
+      {kinds.includes("check_courier") && (
+        <Button
+          variant="outline"
+          className="min-h-10"
+          disabled={busy}
+          onClick={() =>
+            action.mutate(
+              { id: order.id, kind: "check_courier" },
+              {
+                onSuccess: (next) =>
+                  next.courier?.status === order.courier?.status
+                    ? toast.info("Belum ada perubahan")
+                    : toast.success("Status diperbarui"),
+              }
+            )
+          }
+        >
+          Periksa status
+        </Button>
+      )}
+      {kinds.includes("cancel_courier") && (
+        <Button
+          variant="outline"
+          className="min-h-10"
+          disabled={busy}
+          onClick={() => setDialog("cancel_courier")}
+        >
+          Batalkan kurir
         </Button>
       )}
       {kinds.includes("complete") && (
@@ -79,24 +175,26 @@ function OrderActionButtons({ order }: { order: Order }) {
         </Button>
       )}
 
-      <DynamicModal
-        open={dialog === "confirm"}
-        onOpenChange={close}
-        title="Konfirmasi pembayaran?"
-        description={`Pastikan transfer ${formatRupiah(order.total)} sudah masuk`}
-        confirmLabel="Konfirmasi"
-        cancelLabel="Batal"
-        loading={busy}
-        onConfirm={() =>
-          action.mutate(
-            { id: order.id, kind: "confirm" },
-            {
-              onSuccess: () => toast.success("Pembayaran dikonfirmasi"),
-              onSettled: close,
-            }
-          )
-        }
-      />
+      {(Object.keys(CONFIRMS) as (keyof typeof CONFIRMS)[]).map((kind) => (
+        <DynamicModal
+          key={kind}
+          open={dialog === kind}
+          onOpenChange={close}
+          title={CONFIRMS[kind].title}
+          description={CONFIRMS[kind].description(order)}
+          confirmLabel={CONFIRMS[kind].label}
+          cancelLabel="Batal"
+          variant={CONFIRMS[kind].danger ? "danger" : "default"}
+          loading={busy}
+          onConfirm={() =>
+            action.mutate(
+              { id: order.id, kind },
+              { onSuccess: () => toast.success(CONFIRMS[kind].done), onSettled: close }
+            )
+          }
+        />
+      ))}
+      <BookCourierModal order={order} open={dialog === "book"} onClose={close} action={action} />
       <ShipOrderModal order={order} open={dialog === "ship"} onClose={close} action={action} />
       <CancelOrderModal order={order} open={dialog === "cancel"} onClose={close} action={action} />
     </div>

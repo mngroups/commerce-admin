@@ -4,16 +4,23 @@ import { unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { ServiceChoice } from "@/features/shop/schema";
 import { shopKey, useShopId } from "@/features/shop/shop-context";
 import { toast } from "@/lib/toast";
 
 import {
+  bookCourierAction,
+  cancelCourierAction,
   cancelOrderAction,
+  checkCourierAction,
   checkPaymentAction,
   completeOrderAction,
   confirmPaymentAction,
+  getCourierRatesAction,
   getOrderAction,
   listOrdersAction,
+  receiveReturnAction,
+  refundOrderAction,
   shipOrderAction,
 } from "../actions/orders.actions";
 import type { CancelBody, OrderListParams, ShipBody } from "../schema";
@@ -38,23 +45,45 @@ export function useOrder(id: string) {
   });
 }
 
+/** Live prices for this order's route, asked only while the booking form is open. */
+export function useCourierRates(id: string, enabled: boolean) {
+  const shopId = useShopId();
+  return useQuery({
+    queryKey: shopKey(shopId, "courier-rates", id),
+    queryFn: () => getCourierRatesAction(id),
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/** Steps that need nothing but the order. */
+const SIMPLE_ACTIONS = {
+  confirm: (id: string) => confirmPaymentAction(id),
+  check: (id: string) => checkPaymentAction(id),
+  complete: (id: string) => completeOrderAction(id),
+  check_courier: (id: string) => checkCourierAction(id),
+  cancel_courier: (id: string) => cancelCourierAction(id),
+  received: (id: string) => receiveReturnAction(id),
+  refund: (id: string) => refundOrderAction(id),
+};
+
 export type OrderActionVars =
-  | { id: string; kind: "confirm" | "check" | "complete" }
+  | { id: string; kind: keyof typeof SIMPLE_ACTIONS }
+  | { id: string; kind: "book"; choice: ServiceChoice }
   | { id: string; kind: "ship"; body: ShipBody }
   | { id: string; kind: "cancel"; body: CancelBody };
 
 async function runOrderAction(vars: OrderActionVars) {
   switch (vars.kind) {
-    case "confirm":
-      return unwrapServerAction(await confirmPaymentAction(vars.id));
-    case "check":
-      return unwrapServerAction(await checkPaymentAction(vars.id));
-    case "complete":
-      return unwrapServerAction(await completeOrderAction(vars.id));
+    case "book":
+      return unwrapServerAction(await bookCourierAction(vars.id, vars.choice));
     case "ship":
       return unwrapServerAction(await shipOrderAction(vars.id, vars.body));
     case "cancel":
       return unwrapServerAction(await cancelOrderAction(vars.id, vars.body));
+    default:
+      return unwrapServerAction(await SIMPLE_ACTIONS[vars.kind](vars.id));
   }
 }
 

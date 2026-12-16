@@ -69,6 +69,8 @@ describe("OrdersPage", () => {
       "Diproses",
       "Dikirim",
       "Selesai",
+      "Dikembalikan ke toko",
+      "Sudah kembali",
       "Dibatalkan",
       "Kedaluwarsa",
     ]);
