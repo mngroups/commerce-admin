@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCATION } from "@/test-utils/fixtures/location";
 import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { SETTINGS } from "@/test-utils/fixtures/shop";
+import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
 
@@ -89,6 +90,39 @@ describe("SettingsPage", () => {
       )
     ).toBeInTheDocument();
     expect(within(profile).getByRole("textbox", { name: "Domain" })).toBeDisabled();
+  });
+
+  it("lets a locked shop take its old domain away, after a confirmation", async () => {
+    getShopPlanAction.mockResolvedValue(SHOP_PLAN);
+    actions.getShopSettingsAction.mockResolvedValue({ ...SETTINGS, domain: "toko.contoh.id" });
+    renderShop(<SettingsPage />);
+    const profile = await section("Profil toko");
+    await userEvent.click(await within(profile).findByRole("button", { name: "Hapus domain" }));
+    const modal = await screen.findByRole("dialog");
+    expect(modal).toHaveTextContent("toko.contoh.id");
+    expect(actions.updateShopSettingsAction).not.toHaveBeenCalled();
+    await userEvent.click(within(modal).getByRole("button", { name: "Hapus domain" }));
+    await waitFor(() =>
+      expect(actions.updateShopSettingsAction).toHaveBeenCalledWith({ domain: null })
+    );
+    await waitForModalClosed();
+    expect(within(profile).getByRole("textbox", { name: "Domain", hidden: true })).toHaveValue("");
+    expect(
+      within(profile).queryByRole("button", { name: "Hapus domain", hidden: true })
+    ).toBeNull();
+  });
+
+  it("offers no domain removal without a domain, or when the field is open", async () => {
+    const { unmount } = renderShop(<SettingsPage />);
+    await section("Profil toko");
+    expect(screen.queryByRole("button", { name: "Hapus domain" })).toBeNull();
+    unmount();
+    getShopPlanAction.mockResolvedValue(SHOP_PLAN);
+    actions.getShopSettingsAction.mockResolvedValue({ ...SETTINGS, domain: null });
+    renderShop(<SettingsPage />);
+    const profile = await section("Profil toko");
+    await within(profile).findByText(/Domain sendiri tidak termasuk/);
+    expect(screen.queryByRole("button", { name: "Hapus domain" })).toBeNull();
   });
 
   it("shows the shop location read-only, except in a single-shop deployment", async () => {
