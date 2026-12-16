@@ -1,6 +1,8 @@
 import { CHANNEL_TYPES, LEDGER_TYPES, ORDER_STATUSES } from "@mono/commerce";
 import { z } from "zod";
 
+import { courierRateSchema, pickupSchema } from "@/features/shop/schema";
+
 const statusSchema = z.enum(ORDER_STATUSES);
 const channelSchema = z.object({ id: z.string(), type: z.enum(CHANNEL_TYPES), name: z.string() });
 
@@ -15,6 +17,37 @@ export const orderListItemSchema = z.object({
   created_at: z.string(),
 });
 export const orderListSchema = z.object({ items: z.array(orderListItemSchema), total: z.number() });
+
+export const COURIER_STATUSES = [
+  "booking",
+  "pending",
+  "picked_up",
+  "in_transit",
+  "delivered",
+  "returning",
+  "failed",
+  "returned",
+] as const;
+/** The order's latest courier booking. */
+export const orderCourierSchema = z.object({
+  status: z.enum(COURIER_STATUSES),
+  courier_code: z.string(),
+  service_code: z.string(),
+  cost: z.number(),
+  tracking_url: z.string().nullable(),
+  failure: z.string().nullable(),
+  mode: z.enum(["sandbox", "live"]),
+});
+export type OrderCourier = z.infer<typeof orderCourierSchema>;
+
+/** GET /v1/orders/{id}/courier/rates */
+export const orderRatesSchema = z.object({
+  rates: z.array(courierRateSchema),
+  /** What the buyer picked at checkout; null at the flat rate. */
+  chosen: courierRateSchema.pick({ courier_code: true, service_code: true }).nullable(),
+  pickup: pickupSchema,
+});
+export type OrderRates = z.infer<typeof orderRatesSchema>;
 
 export const ORDER_SOURCES = ["seller", "buyer", "system", "channel"] as const;
 
@@ -42,6 +75,9 @@ export const orderSchema = orderListItemSchema.extend({
     service: z.string(),
     tracking_number: z.string().nullable(),
   }),
+  // Defaults: an API from before couriers sends neither.
+  courier: orderCourierSchema.nullable().default(null),
+  can_book: z.boolean().default(false),
   lines: z.array(
     z.object({
       variant_id: z.string(),
@@ -83,9 +119,20 @@ export type OrderListParams = {
 export type ShipBody = { courier?: string; tracking_number: string };
 export type CancelBody = { reason: string; refunded: boolean };
 
-export type OrderActionKind = "confirm" | "check" | "ship" | "complete" | "cancel";
+export type OrderActionKind =
+  | "confirm"
+  | "check"
+  | "book"
+  | "ship"
+  | "cancel_courier"
+  | "check_courier"
+  | "complete"
+  | "received"
+  | "refund"
+  | "cancel";
 
 const DIRECT_CHANNELS = new Set<string>(["own_store", "mall"]);
+const ON_THE_WAY = new Set<OrderCourier["status"]>(["picked_up", "in_transit"]);
 
 /**
  * What the seller may do next, mirroring commerce-api's state machine for source `seller`.
@@ -93,7 +140,7 @@ const DIRECT_CHANNELS = new Set<string>(["own_store", "mall"]);
  * The API still decides, so a refusal is shown as-is.
  */
 export function availableActions(
-  order: Pick<Order, "status" | "channel" | "payment">
+  order: Pick<Order, "status" | "channel" | "payment" | "courier" | "can_book">
 ): OrderActionKind[] {
   const direct = DIRECT_CHANNELS.has(order.channel.type);
   // A gateway order is confirmed by the gateway; the seller can only ask it again.
@@ -105,9 +152,20 @@ export function availableActions(
       return direct ? [pay] : [];
     case "paid":
     case "processing":
-      return direct ? ["ship", "cancel"] : ["ship"];
+      if (!direct) return ["ship"];
+      // Not known yet whether a courier is coming: nothing else is safe to do.
+      if (order.courier?.status === "booking") return ["check_courier"];
+      if (order.courier?.status === "pending") return ["cancel_courier", "check_courier", "cancel"];
+      return order.can_book ? ["book", "ship", "cancel"] : ["ship", "cancel"];
     case "shipped":
-      return direct ? ["complete"] : [];
+      if (!direct) return [];
+      return order.courier && ON_THE_WAY.has(order.courier.status)
+        ? ["check_courier", "complete"]
+        : ["complete"];
+    case "returning":
+      return direct ? ["received"] : [];
+    case "returned":
+      return direct ? ["refund"] : [];
     default:
       return [];
   }

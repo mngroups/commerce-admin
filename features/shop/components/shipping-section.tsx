@@ -17,6 +17,7 @@ import {
   useUpdateShipping,
 } from "../hooks/use-shipping-account";
 import {
+  BITESHIP_DASHBOARD,
   type ConnectShippingForm,
   connectShippingFormSchema,
   type ShippingAccount,
@@ -79,7 +80,7 @@ function ConnectForm({
           <p className="text-xs text-muted-foreground">
             Buat kunci API di{" "}
             <a
-              href="https://dashboard.biteship.com"
+              href={BITESHIP_DASHBOARD}
               target="_blank"
               rel="noopener noreferrer"
               className="underline underline-offset-2"

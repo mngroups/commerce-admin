@@ -119,7 +119,7 @@ export const paymentAccountFormSchema = z.object({
 });
 export type PaymentAccountForm = z.infer<typeof paymentAccountFormSchema>;
 
-const pickupSchema = z.object({
+export const pickupSchema = z.object({
   name: z.string(),
   phone: z.string(),
   address: z.string(),
@@ -182,6 +182,10 @@ export type CourierRate = z.infer<typeof courierRateSchema>;
 export type ServiceChoice = Pick<CourierRate, "courier_code" | "service_code">;
 /** Unique within one list of prices. */
 export const rateKey = (r: ServiceChoice) => `${r.courier_code}:${r.service_code}`;
+
+/** `1-2` → `1-2 hari`; nothing when Biteship gave no estimate. */
+export const deliveryTime = (etd: string) => (etd ? `${etd} hari` : "");
+export const BITESHIP_DASHBOARD = "https://dashboard.biteship.com";
 
 /** `POST /v1/shop/shipping-account/try`, test keys only. */
 export const tryCourierResultSchema = z.object({

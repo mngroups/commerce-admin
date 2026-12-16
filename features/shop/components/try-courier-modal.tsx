@@ -6,10 +6,7 @@ import { useState } from "react";
 import { formatRupiah } from "@/lib/money";
 
 import { useTryCourier } from "../hooks/use-shipping-account";
-import { type CourierRate, rateKey } from "../schema";
-
-/** `1-2` → `1-2 hari`; nothing when Biteship gave no estimate. */
-export const deliveryTime = (etd: string) => (etd ? `${etd} hari` : "");
+import { type CourierRate, deliveryTime, rateKey } from "../schema";
 
 /** Test keys only: real prices and a pretend booking, so a seller sees that the key works. */
 export function TryCourierModal({ open, onClose }: { open: boolean; onClose: () => void }) {

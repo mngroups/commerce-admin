@@ -62,11 +62,14 @@ export function CancelOrderModal({
       open={open}
       onOpenChange={onClose}
       title="Batalkan pesanan?"
-      description={
+      description={[
+        order.courier?.status === "pending" && "Kurir ikut dibatalkan.",
         paid
           ? "Stok kembali tersedia. Kembalikan dana pembeli lewat rekening Anda."
-          : "Stok yang dipesan kembali tersedia."
-      }
+          : "Stok yang dipesan kembali tersedia.",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       confirmLabel="Batalkan pesanan"
       cancelLabel="Batal"
       variant="danger"

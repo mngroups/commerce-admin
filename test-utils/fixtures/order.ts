@@ -1,4 +1,4 @@
-import type { Order } from "@/features/orders/schema";
+import type { Order, OrderCourier, OrderRates } from "@/features/orders/schema";
 
 export const ORDER: Order = {
   id: "o1",
@@ -26,6 +26,8 @@ export const ORDER: Order = {
   tax_amount: 0,
   payment: { method: "manual_transfer", expires_at: "2026-12-11T02:00:00Z", paid_at: null },
   shipment: { courier: "Flat", service: "Reguler", tracking_number: null },
+  courier: null,
+  can_book: false,
   lines: [
     {
       variant_id: "v1",
@@ -48,4 +50,52 @@ export const ORDER: Order = {
     },
   ],
   ledger: [],
+};
+
+export const COURIER: OrderCourier = {
+  status: "pending",
+  courier_code: "jne",
+  service_code: "reg",
+  cost: 18500,
+  tracking_url: "https://track.biteship.com/1",
+  failure: null,
+  mode: "live",
+};
+
+/** A paid order the seller can book a courier for; the buyer paid Rp 15.000 shipping. */
+export const BOOKABLE: Order = {
+  ...ORDER,
+  status: "paid",
+  can_book: true,
+  shipment: { courier: "JNE", service: "Reguler", tracking_number: null },
+};
+
+export const ORDER_RATES: OrderRates = {
+  rates: [
+    {
+      courier_code: "sicepat",
+      courier: "SiCepat",
+      service_code: "reg",
+      service: "Reguler",
+      cost: 15000,
+      etd_days: "2-3",
+      cod: false,
+    },
+    {
+      courier_code: "jne",
+      courier: "JNE",
+      service_code: "reg",
+      service: "Reguler",
+      cost: 17000,
+      etd_days: "1-2",
+      cod: true,
+    },
+  ],
+  chosen: { courier_code: "jne", service_code: "reg" },
+  pickup: {
+    name: "Gudang Toko",
+    phone: "081234567890",
+    address: "Jl. Gudang 5, Makassar",
+    postal_code: "90231",
+  },
 };

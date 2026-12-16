@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { contractKeys } from "@/test-utils/contract";
-import { ORDER } from "@/test-utils/fixtures/order";
-import { availableActions, formatAddress, orderListItemSchema, orderSchema } from "../schema";
+import { BOOKABLE, COURIER, ORDER, ORDER_RATES } from "@/test-utils/fixtures/order";
+import {
+  availableActions,
+  formatAddress,
+  orderListItemSchema,
+  orderRatesSchema,
+  orderSchema,
+} from "../schema";
 
 describe("order schemas mirror the API", () => {
   it("list item", () => {
@@ -13,6 +19,16 @@ describe("order schemas mirror the API", () => {
   it("detail", () => {
     expect(Object.keys(orderSchema.shape).sort()).toEqual(contractKeys("/v1/orders/{id}", "get"));
     expect(orderSchema.parse(ORDER)).toEqual(ORDER);
+  });
+  it("courier prices", () => {
+    expect(Object.keys(orderRatesSchema.shape).sort()).toEqual(
+      contractKeys("/v1/orders/{id}/courier/rates", "get")
+    );
+    expect(orderRatesSchema.parse(ORDER_RATES)).toEqual(ORDER_RATES);
+  });
+  it("reads an order from an API without couriers", () => {
+    const { courier, can_book, ...older } = ORDER;
+    expect(orderSchema.parse(older)).toEqual({ ...older, courier, can_book });
   });
 });
 
@@ -58,6 +74,36 @@ describe("availableActions for a Xendit order", () => {
 
   it("manual pending order still offers confirm", () => {
     expect(availableActions(ORDER)).toEqual(["confirm", "cancel"]);
+  });
+});
+
+describe("availableActions with couriers", () => {
+  const withCourier = (
+    status: (typeof ORDER)["status"],
+    courier: (typeof COURIER)["status"] | null,
+    can_book = false
+  ) =>
+    availableActions({
+      ...BOOKABLE,
+      status,
+      can_book,
+      courier: courier && { ...COURIER, status: courier },
+    });
+
+  it.each([
+    ["paid", null, true, ["book", "ship", "cancel"]],
+    ["processing", "failed", true, ["book", "ship", "cancel"]],
+    ["processing", "failed", false, ["ship", "cancel"]],
+    ["paid", "booking", false, ["check_courier"]],
+    ["processing", "pending", false, ["cancel_courier", "check_courier", "cancel"]],
+    ["shipped", "in_transit", false, ["check_courier", "complete"]],
+    ["shipped", "failed", false, ["complete"]],
+    ["shipped", null, false, ["complete"]],
+    ["returning", "returning", false, ["received"]],
+    ["returned", "returned", false, ["refund"]],
+    ["completed", "delivered", false, []],
+  ] as const)("%s, courier %s, can book %s → %j", (status, courier, can, expected) => {
+    expect(withCourier(status, courier, can)).toEqual(expected);
   });
 });
 

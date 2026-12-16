@@ -44,12 +44,34 @@ describe("order actions", () => {
       "/v1/orders/o1/cancel",
       { reason: "Stok habis", refunded: true },
     ],
+    ["receive", () => actions.receiveReturnAction("o1"), "/v1/orders/o1/received", undefined],
+    ["refund", () => actions.refundOrderAction("o1"), "/v1/orders/o1/refund", undefined],
+    [
+      "book",
+      () => actions.bookCourierAction("o1", { courier_code: "jne", service_code: "reg" }),
+      "/v1/orders/o1/courier",
+      { courier_code: "jne", service_code: "reg" },
+    ],
+    [
+      "check courier",
+      () => actions.checkCourierAction("o1"),
+      "/v1/orders/o1/courier/check",
+      undefined,
+    ],
   ])("%s posts to its endpoint", async (_n, run, path, body) => {
     expect(await run()).toEqual({ ok: true, data: { id: "o1" } });
     const [p, init] = call();
     expect(p).toBe(path);
     expect(init.method).toBe("POST");
     expect(init.body === undefined ? undefined : JSON.parse(init.body)).toEqual(body);
+  });
+
+  it("reads courier prices and cancels a courier", async () => {
+    await actions.getCourierRatesAction("o1");
+    expect(call()).toEqual(["/v1/orders/o1/courier/rates", { method: "GET" }]);
+    apiData.mockClear();
+    expect(await actions.cancelCourierAction("o1")).toEqual({ ok: true, data: { id: "o1" } });
+    expect(call()).toEqual(["/v1/orders/o1/courier", { method: "DELETE" }]);
   });
 
   it("keeps the API's refusal message", async () => {

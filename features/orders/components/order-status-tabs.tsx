@@ -16,6 +16,8 @@ const TAB_STATUSES: OrderStatus[] = [
   "processing",
   "shipped",
   "completed",
+  "returning",
+  "returned",
   "cancelled",
   "expired",
 ];
