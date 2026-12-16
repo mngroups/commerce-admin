@@ -13,6 +13,7 @@ import { LocationSection } from "./location-section";
 import { OrderSection } from "./order-section";
 import { PaymentSection } from "./payment-section";
 import { ProfileSection } from "./profile-section";
+import { ShippingSection } from "./shipping-section";
 import { StaffSection } from "./staff-section";
 import { StorefrontSection } from "./storefront-section";
 
@@ -41,6 +42,7 @@ export function SettingsPage({ portalUrl }: { portalUrl: string | null }) {
         <ProfileSection settings={settings} />
         <BankSection settings={settings} />
         <PaymentSection />
+        <ShippingSection />
         <OrderSection settings={settings} />
         <StorefrontSection settings={settings} />
         {!singleShop && <LocationSection />}

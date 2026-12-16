@@ -1,0 +1,324 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Can } from "@mono/auth/react";
+import { Badge, Button, DynamicModal, FloatingInput, Form, InfoNote, Skeleton } from "@mono/ui";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+
+import { ListError } from "@/components/list-states";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { toast } from "@/lib/toast";
+
+import {
+  useConnectShipping,
+  useDisconnectShipping,
+  useShippingAccount,
+  useUpdateShipping,
+} from "../hooks/use-shipping-account";
+import {
+  type ConnectShippingForm,
+  connectShippingFormSchema,
+  type ShippingAccount,
+  type ShippingDetailsForm,
+  type ShippingSettings,
+  shippingDetailsFormSchema,
+} from "../schema";
+import { SettingsCard } from "./settings-card";
+import { ShippingFields } from "./shipping-fields";
+import { TryCourierModal } from "./try-courier-modal";
+
+/** Well-known couriers to start with: as many as Biteship's Starter plan allows. */
+const FIRST_COURIERS = ["jne", "jnt", "sicepat"];
+const NO_PICKUP = { name: "", phone: "", address: "", postal_code: "" };
+
+/** The shop's own Biteship key: write-only, tested by the API before it is stored. */
+function ConnectForm({
+  settings,
+  onCancel,
+  onDone,
+}: {
+  settings: ShippingSettings;
+  onCancel?: () => void;
+  onDone: () => void;
+}) {
+  const connect = useConnectShipping();
+  const { account, suggested_pickup, available_couriers } = settings;
+  const form = useForm<ConnectShippingForm>({
+    resolver: zodResolver(connectShippingFormSchema),
+    mode: "onChange",
+    defaultValues: {
+      api_key: "",
+      couriers:
+        account?.couriers ??
+        available_couriers.map((c) => c.code).filter((c) => FIRST_COURIERS.includes(c)),
+      pickup: account?.pickup ?? suggested_pickup ?? NO_PICKUP,
+    },
+  });
+  const submit = form.handleSubmit((values) =>
+    connect.mutate(values, {
+      onSuccess: () => {
+        toast.success("Biteship terhubung");
+        form.resetField("api_key");
+        onDone();
+      },
+    })
+  );
+
+  return (
+    <form onSubmit={submit} className="min-w-0 space-y-5">
+      <Form {...form}>
+        <div className="space-y-2">
+          <FloatingInput
+            control={form.control}
+            name="api_key"
+            label="Kunci API Biteship"
+            type="password"
+            autoComplete="off"
+          />
+          <p className="text-xs text-muted-foreground">
+            Buat kunci API di{" "}
+            <a
+              href="https://dashboard.biteship.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2"
+            >
+              dasbor Biteship
+            </a>
+            . Kunci uji coba bisa dipakai untuk mencoba dulu. Untuk kunci live, minta Biteship
+            mengaktifkan Order API dan isi saldo.
+          </p>
+        </div>
+        <ShippingFields control={form.control} couriers={available_couriers} />
+      </Form>
+      <div className="flex flex-wrap justify-end gap-2">
+        {onCancel && (
+          <Button type="button" variant="outline" className="min-h-10" onClick={onCancel}>
+            Batal
+          </Button>
+        )}
+        <Button
+          type="submit"
+          className="min-h-10"
+          disabled={!form.formState.isValid || connect.isPending}
+        >
+          Hubungkan Biteship
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function CopyRow({ label, value }: { label: string; value: string }) {
+  const copy = () =>
+    navigator.clipboard.writeText(value).then(
+      () => toast.success(`${label} disalin`),
+      () => toast.error(`Gagal menyalin ${label}`)
+    );
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <div className="flex min-w-0 items-center gap-2">
+        <code className="min-w-0 flex-1 rounded-md bg-muted px-3 py-2 text-xs break-all">
+          {value}
+        </code>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-10 shrink-0"
+          aria-label={`Salin ${label}`}
+          onClick={copy}
+        >
+          Salin
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function WebhookValues({ webhook }: { webhook: ShippingAccount["webhook"] }) {
+  return (
+    <div className="min-w-0 space-y-3">
+      <CopyRow label="URL webhook" value={webhook.url} />
+      <CopyRow label="Nama header" value={webhook.header} />
+      <CopyRow label="Secret" value={webhook.secret} />
+      <p className="text-xs text-muted-foreground">
+        Nyalakan retry di Biteship supaya status tidak terlewat.
+      </p>
+    </div>
+  );
+}
+
+function Webhook({ account }: { account: ShippingAccount }) {
+  if (account.last_webhook_at)
+    return (
+      <details className="min-w-0">
+        <summary className="min-h-10 cursor-pointer py-2 text-sm">
+          Webhook aktif · terakhir {formatDateTime(account.last_webhook_at)}
+        </summary>
+        <WebhookValues webhook={account.webhook} />
+      </details>
+    );
+  return (
+    <div className="min-w-0 space-y-3">
+      <InfoNote
+        type="warning"
+        title="Belum ada webhook masuk"
+        description="Tambahkan webhook di dasbor Biteship dengan isian ini, supaya status paket masuk sendiri ke pesanan."
+      />
+      <WebhookValues webhook={account.webhook} />
+    </div>
+  );
+}
+
+function DetailsForm({
+  account,
+  couriers,
+}: {
+  account: ShippingAccount;
+  couriers: ShippingSettings["available_couriers"];
+}) {
+  const update = useUpdateShipping();
+  const form = useForm<ShippingDetailsForm>({
+    resolver: zodResolver(shippingDetailsFormSchema),
+    mode: "onChange",
+    values: { couriers: account.couriers, pickup: account.pickup },
+  });
+  const submit = form.handleSubmit((values) =>
+    update.mutate(values, { onSuccess: () => toast.success("Pengiriman disimpan") })
+  );
+  const { isDirty, isValid } = form.formState;
+  return (
+    <form onSubmit={submit} className="min-w-0 space-y-5">
+      <Form {...form}>
+        <ShippingFields control={form.control} couriers={couriers} />
+      </Form>
+      <div className="flex justify-end">
+        <Button
+          type="submit"
+          className="min-h-10"
+          disabled={!isDirty || !isValid || update.isPending}
+        >
+          Simpan
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Connected({
+  account,
+  couriers,
+  onReplace,
+}: {
+  account: ShippingAccount;
+  couriers: ShippingSettings["available_couriers"];
+  onReplace: () => void;
+}) {
+  const disconnect = useDisconnectShipping();
+  const [dialog, setDialog] = useState<"disconnect" | "try" | null>(null);
+  const close = () => setDialog(null);
+
+  return (
+    <div className="min-w-0 space-y-5">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span>Biteship · Terhubung sejak {formatDate(account.connected_at)}</span>
+        {account.mode === "sandbox" && <Badge variant="secondary">Mode uji coba</Badge>}
+      </div>
+      {account.mode === "sandbox" && (
+        <div className="min-w-0 space-y-3">
+          <InfoNote
+            type="info"
+            description="Pembeli masih melihat ongkir tetap. Ganti dengan kunci live untuk memakai kurir sungguhan."
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-10"
+            onClick={() => setDialog("try")}
+          >
+            Coba ongkir dan pesan kurir
+          </Button>
+        </div>
+      )}
+      <Webhook account={account} />
+      <DetailsForm account={account} couriers={couriers} />
+      <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-10"
+          onClick={() => setDialog("disconnect")}
+        >
+          Putuskan
+        </Button>
+        <Button type="button" variant="outline" className="min-h-10" onClick={onReplace}>
+          Ganti kunci
+        </Button>
+      </div>
+      <TryCourierModal open={dialog === "try"} onClose={close} />
+      <DynamicModal
+        open={dialog === "disconnect"}
+        onOpenChange={close}
+        title="Putuskan Biteship?"
+        description="Pembeli kembali melihat ongkir tetap. Paket yang sedang jalan tetap dilacak sampai selesai, lalu kunci dihapus."
+        confirmLabel="Putuskan"
+        cancelLabel="Batal"
+        loading={disconnect.isPending}
+        onConfirm={() =>
+          disconnect.mutate(undefined, {
+            onSuccess: () => toast.success("Biteship diputuskan"),
+            onSettled: close,
+          })
+        }
+      />
+    </div>
+  );
+}
+
+function ShippingCard() {
+  const { data, isLoading, isError, refetch } = useShippingAccount();
+  const [replacing, setReplacing] = useState(false);
+  if (data?.available === false) return null;
+
+  let body: React.ReactNode;
+  if (isLoading) body = <Skeleton data-testid="shipping-skeleton" className="h-24 rounded-xl" />;
+  else if (isError || !data)
+    body = <ListError message="Gagal memuat pengiriman" onRetry={() => refetch()} />;
+  else if (!data.settings.account || replacing)
+    body = (
+      <ConnectForm
+        settings={data.settings}
+        onCancel={replacing ? () => setReplacing(false) : undefined}
+        onDone={() => setReplacing(false)}
+      />
+    );
+  else
+    body = (
+      <Connected
+        account={data.settings.account}
+        couriers={data.settings.available_couriers}
+        onReplace={() => setReplacing(true)}
+      />
+    );
+
+  return (
+    <SettingsCard
+      id="settings-shipping"
+      title="Pengiriman"
+      description="Ongkir asli dari kurir di halaman checkout, dan kurir dipesan langsung dari pesanan. Biaya dipotong dari saldo Biteship toko Anda."
+    >
+      {body}
+    </SettingsCard>
+  );
+}
+
+/** Settings card for couriers; owners and staff with shop.settings:manage only. */
+export function ShippingSection() {
+  return (
+    <Can perm="shop.settings:manage">
+      <ShippingCard />
+    </Can>
+  );
+}

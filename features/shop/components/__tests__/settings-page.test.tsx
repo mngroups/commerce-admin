@@ -19,6 +19,13 @@ vi.mock("../../actions/payment-account.actions", () => ({
   connectPaymentAccountAction: vi.fn(),
   disconnectPaymentAccountAction: vi.fn(),
 }));
+vi.mock("../../actions/shipping-account.actions", () => ({
+  getShippingAccountAction: vi.fn().mockResolvedValue({ available: false }),
+  connectShippingAction: vi.fn(),
+  updateShippingAction: vi.fn(),
+  disconnectShippingAction: vi.fn(),
+  tryCourierAction: vi.fn(),
+}));
 
 const getShopPlanAction = vi.fn();
 vi.mock("@/features/plan/actions/plan.actions", () => ({ getShopPlanAction }));

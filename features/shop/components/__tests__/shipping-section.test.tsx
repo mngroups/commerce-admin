@@ -1,0 +1,215 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { COURIER_RATE, SHIPPING_ACCOUNT, SHIPPING_SETTINGS } from "@/test-utils/fixtures/shop";
+import { waitForModalClosed } from "@/test-utils/modal";
+import { fail, ok } from "@/test-utils/query";
+import { OWNER, renderShop } from "@/test-utils/render-shop";
+
+const actions = {
+  getShippingAccountAction: vi.fn(),
+  connectShippingAction: vi.fn(),
+  updateShippingAction: vi.fn(),
+  disconnectShippingAction: vi.fn(),
+  tryCourierAction: vi.fn(),
+};
+vi.mock("../../actions/shipping-account.actions", () => actions);
+
+const { ShippingSection } = await import("../shipping-section");
+
+const CONNECTED = { ...SHIPPING_SETTINGS, account: SHIPPING_ACCOUNT };
+const SANDBOX = { ...CONNECTED, account: { ...SHIPPING_ACCOUNT, mode: "sandbox" as const } };
+const answer = (settings: object) =>
+  actions.getShippingAccountAction.mockResolvedValue({ available: true, settings });
+const user = userEvent.setup();
+
+async function card() {
+  const region = await screen.findByRole("region", { name: "Pengiriman" });
+  await waitFor(() =>
+    expect(within(region).queryByTestId("shipping-skeleton")).not.toBeInTheDocument()
+  );
+  return within(region);
+}
+
+describe("ShippingSection", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    answer(SHIPPING_SETTINGS);
+    actions.connectShippingAction.mockResolvedValue(ok(CONNECTED));
+    actions.updateShippingAction.mockResolvedValue(ok(CONNECTED));
+    actions.disconnectShippingAction.mockResolvedValue(ok(SHIPPING_SETTINGS));
+  });
+
+  it("starts the pickup form with the shop's own address", async () => {
+    renderShop(<ShippingSection />);
+    const region = await card();
+    expect(region.getByLabelText("Kunci API Biteship")).toHaveAttribute("type", "password");
+    expect(region.getByLabelText("Alamat penjemputan")).toHaveValue("Jl. Contoh 1, Makassar");
+    expect(region.getByLabelText("Kode pos")).toHaveValue("90111");
+    expect(region.getByText(/Paket Starter Biteship hanya bisa 3 kurir/)).toBeInTheDocument();
+    expect(region.getByRole("button", { name: "Hubungkan Biteship" })).toBeDisabled();
+  });
+
+  it("connects, then shows the webhook to set up and no key", async () => {
+    actions.connectShippingAction.mockResolvedValue(
+      ok({ ...CONNECTED, account: { ...SHIPPING_ACCOUNT, last_webhook_at: null } })
+    );
+    renderShop(<ShippingSection />);
+    const region = await card();
+    await user.type(region.getByLabelText("Kunci API Biteship"), "biteship_live.1");
+    await user.type(region.getByLabelText("Nomor HP"), "081234567890");
+    await user.click(region.getByRole("checkbox", { name: "AnterAja" }));
+    // More than the Starter plan allows is the seller's own business: warn, but save.
+    await user.click(region.getByRole("button", { name: "Hubungkan Biteship" }));
+    await waitFor(() =>
+      expect(actions.connectShippingAction).toHaveBeenCalledWith({
+        api_key: "biteship_live.1",
+        couriers: ["jne", "jnt", "sicepat", "anteraja"],
+        pickup: {
+          name: "Toko Contoh",
+          phone: "081234567890",
+          address: "Jl. Contoh 1, Makassar",
+          postal_code: "90111",
+        },
+      })
+    );
+    expect(await region.findByText("Belum ada webhook masuk")).toBeInTheDocument();
+    expect(region.getByText(SHIPPING_ACCOUNT.webhook.url)).toBeInTheDocument();
+    expect(region.getByText(SHIPPING_ACCOUNT.webhook.header)).toBeInTheDocument();
+    expect(region.getByText(SHIPPING_ACCOUNT.webhook.secret)).toBeInTheDocument();
+    expect(region.getByText(/Nyalakan retry di Biteship/)).toBeInTheDocument();
+    expect(region.queryByLabelText("Kunci API Biteship")).not.toBeInTheDocument();
+    expect(region.queryByDisplayValue("biteship_live.1")).not.toBeInTheDocument();
+  });
+
+  it("warns about the Starter plan above three couriers", async () => {
+    renderShop(<ShippingSection />);
+    const region = await card();
+    const note = () => region.getByTestId("starter-note");
+    const calm = note().className;
+    await user.click(region.getByRole("checkbox", { name: "AnterAja" }));
+    expect(note().className).not.toBe(calm);
+  });
+
+  it("needs at least one courier and valid pickup details", async () => {
+    renderShop(<ShippingSection />);
+    const region = await card();
+    for (const name of ["JNE", "J&T Express", "SiCepat"])
+      await user.click(region.getByRole("checkbox", { name }));
+    expect(await region.findByText("Pilih minimal satu kurir")).toBeInTheDocument();
+    await user.clear(region.getByLabelText("Kode pos"));
+    await user.type(region.getByLabelText("Kode pos"), "12");
+    expect(await region.findByText("Kode pos harus 5 angka")).toBeInTheDocument();
+    expect(region.getByRole("button", { name: "Hubungkan Biteship" })).toBeDisabled();
+  });
+
+  it("shows an API error as it is", async () => {
+    actions.connectShippingAction.mockResolvedValue(fail("Kunci API Biteship tidak valid"));
+    renderShop(<ShippingSection />);
+    const region = await card();
+    await user.type(region.getByLabelText("Kunci API Biteship"), "x");
+    await user.type(region.getByLabelText("Nomor HP"), "081234567890");
+    await user.click(region.getByRole("button", { name: "Hubungkan Biteship" }));
+    expect(await screen.findByText("Kunci API Biteship tidak valid")).toBeInTheDocument();
+  });
+
+  it("shows an active webhook, copies a value and saves edits", async () => {
+    answer(CONNECTED);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderShop(<ShippingSection />);
+    const region = await card();
+    expect(region.getByText(/Webhook aktif/)).toBeInTheDocument();
+    expect(region.queryByText("Mode uji coba")).not.toBeInTheDocument();
+    await user.click(region.getByRole("button", { name: "Salin Secret" }));
+    expect(writeText).toHaveBeenCalledWith("rahasia-webhook");
+    const save = region.getByRole("button", { name: "Simpan" });
+    expect(save).toBeDisabled();
+    await user.clear(region.getByLabelText("Kode pos"));
+    await user.type(region.getByLabelText("Kode pos"), "90222");
+    await user.click(save);
+    await waitFor(() =>
+      expect(actions.updateShippingAction).toHaveBeenCalledWith({
+        couriers: ["jne", "sicepat"],
+        pickup: { ...SHIPPING_ACCOUNT.pickup, postal_code: "90222" },
+      })
+    );
+  });
+
+  it("replaces the key, keeping couriers and pickup", async () => {
+    answer(CONNECTED);
+    renderShop(<ShippingSection />);
+    const region = await card();
+    await user.click(region.getByRole("button", { name: "Ganti kunci" }));
+    expect(region.getByLabelText("Alamat penjemputan")).toHaveValue("Jl. Gudang 5, Makassar");
+    expect(region.getByRole("checkbox", { name: "SiCepat" })).toBeChecked();
+    expect(region.getByRole("checkbox", { name: "J&T Express" })).not.toBeChecked();
+    await user.click(region.getByRole("button", { name: "Batal" }));
+    expect(region.queryByLabelText("Kunci API Biteship")).not.toBeInTheDocument();
+  });
+
+  it("disconnects after confirming", async () => {
+    answer(CONNECTED);
+    renderShop(<ShippingSection />);
+    const region = await card();
+    await user.click(region.getByRole("button", { name: "Putuskan" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(/pembeli kembali melihat ongkir tetap/i)).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Putuskan" }));
+    await waitFor(() => expect(actions.disconnectShippingAction).toHaveBeenCalled());
+    await waitForModalClosed();
+    expect(await region.findByLabelText("Kunci API Biteship")).toBeInTheDocument();
+  });
+
+  it("says a test key does not serve buyers, and lets the seller try it", async () => {
+    answer(SANDBOX);
+    actions.tryCourierAction.mockResolvedValueOnce(ok({ rates: [COURIER_RATE], booking: null }));
+    actions.tryCourierAction.mockResolvedValueOnce(
+      ok({ rates: [], booking: { tracking_number: "WYB-1", status: "confirmed" } })
+    );
+    renderShop(<ShippingSection />);
+    const region = await card();
+    expect(region.getByText("Mode uji coba")).toBeInTheDocument();
+    expect(region.getByText(/Pembeli masih melihat ongkir tetap/)).toBeInTheDocument();
+    await user.click(region.getByRole("button", { name: "Coba ongkir dan pesan kurir" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByLabelText("Kode pos tujuan"), "12810");
+    await user.click(dialog.getByRole("button", { name: "Cek ongkir" }));
+    await user.click(await dialog.findByRole("radio", { name: /JNE Reguler/ }));
+    expect(dialog.getByText(/Rp\s?18\.500/)).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Pesan kurir uji coba" }));
+    expect(await dialog.findByText(/WYB-1/)).toBeInTheDocument();
+    expect(actions.tryCourierAction).toHaveBeenLastCalledWith({
+      postal_code: "12810",
+      book: { courier_code: "jne", service_code: "reg" },
+    });
+  });
+
+  it("says when no courier reaches the trial address", async () => {
+    answer(SANDBOX);
+    actions.tryCourierAction.mockResolvedValue(ok({ rates: [], booking: null }));
+    renderShop(<ShippingSection />);
+    const region = await card();
+    await user.click(region.getByRole("button", { name: "Coba ongkir dan pesan kurir" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByLabelText("Kode pos tujuan"), "12810");
+    await user.click(dialog.getByRole("button", { name: "Cek ongkir" }));
+    expect(await dialog.findByText("Tidak ada kurir ke kode pos ini")).toBeInTheDocument();
+  });
+
+  it("is hidden on 503 and without shop.settings:manage", async () => {
+    actions.getShippingAccountAction.mockResolvedValue({ available: false });
+    const { unmount } = renderShop(<ShippingSection />);
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Pengiriman" })).not.toBeInTheDocument()
+    );
+    unmount();
+    actions.getShippingAccountAction.mockClear();
+    renderShop(<ShippingSection />, {
+      permissions: OWNER.filter((p) => p !== "shop.settings:manage"),
+    });
+    expect(actions.getShippingAccountAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Pengiriman" })).not.toBeInTheDocument();
+  });
+});

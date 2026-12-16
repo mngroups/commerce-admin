@@ -118,3 +118,75 @@ export const paymentAccountFormSchema = z.object({
   callback_token: z.string().trim().min(1, "Wajib diisi").max(200),
 });
 export type PaymentAccountForm = z.infer<typeof paymentAccountFormSchema>;
+
+const pickupSchema = z.object({
+  name: z.string(),
+  phone: z.string(),
+  address: z.string(),
+  postal_code: z.string(),
+});
+
+/** The shop's own Biteship account. The API key never comes back; the webhook secret must. */
+export const shippingAccountSchema = z.object({
+  mode: z.enum(["sandbox", "live"]),
+  couriers: z.array(z.string()),
+  pickup: pickupSchema,
+  connected_at: z.string(),
+  last_webhook_at: z.string().nullable(),
+  webhook: z.object({ url: z.string(), header: z.string(), secret: z.string() }),
+});
+/** `GET /v1/shop/shipping-account`; connect, edit and disconnect answer the same. */
+export const shippingSettingsSchema = z.object({
+  account: shippingAccountSchema.nullable(),
+  suggested_pickup: pickupSchema.nullable(),
+  available_couriers: z.array(z.object({ code: z.string(), name: z.string() })),
+});
+export type ShippingAccount = z.infer<typeof shippingAccountSchema>;
+export type ShippingSettings = z.infer<typeof shippingSettingsSchema>;
+/** Couriers are off when the API has no `PAYMENT_CREDENTIALS_KEY`. */
+export type ShippingState = { available: false } | { available: true; settings: ShippingSettings };
+
+/** The limits mirror the API's. */
+export const shippingDetailsFormSchema = z.object({
+  couriers: z.array(z.string()).min(1, "Pilih minimal satu kurir"),
+  pickup: z.object({
+    name: z.string().trim().min(1, "Wajib diisi").max(100, "Maksimal 100 karakter"),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\+?\d{8,15}$/, "Nomor HP tidak valid"),
+    address: z.string().trim().min(1, "Wajib diisi").max(255, "Maksimal 255 karakter"),
+    postal_code: z
+      .string()
+      .trim()
+      .regex(/^\d{5}$/, "Kode pos harus 5 angka"),
+  }),
+});
+export const connectShippingFormSchema = shippingDetailsFormSchema.extend({
+  api_key: z.string().trim().min(1, "Wajib diisi").max(500),
+});
+export type ShippingDetailsForm = z.infer<typeof shippingDetailsFormSchema>;
+export type ConnectShippingForm = z.infer<typeof connectShippingFormSchema>;
+
+/** One courier service with its price. */
+export const courierRateSchema = z.object({
+  courier_code: z.string(),
+  courier: z.string(),
+  service_code: z.string(),
+  service: z.string(),
+  cost: z.number(),
+  etd_days: z.string(),
+  cod: z.boolean(),
+});
+export type CourierRate = z.infer<typeof courierRateSchema>;
+export type ServiceChoice = Pick<CourierRate, "courier_code" | "service_code">;
+/** Unique within one list of prices. */
+export const rateKey = (r: ServiceChoice) => `${r.courier_code}:${r.service_code}`;
+
+/** `POST /v1/shop/shipping-account/try`, test keys only. */
+export const tryCourierResultSchema = z.object({
+  rates: z.array(courierRateSchema),
+  booking: z.object({ tracking_number: z.string().nullable(), status: z.string() }).nullable(),
+});
+export type TryCourierForm = { postal_code: string; book?: ServiceChoice };
+export type TryCourierResult = z.infer<typeof tryCourierResultSchema>;
