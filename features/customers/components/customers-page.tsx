@@ -99,7 +99,7 @@ function ExportAction() {
   const lock = exportLock(useShopPlan().data);
   if (!lock) return <ExportButton />;
   return (
-    <div className="flex max-w-xs flex-col items-end gap-1 text-right">
+    <div className="flex max-w-xs flex-col gap-1 max-md:items-start md:items-end md:text-right">
       <Button variant="outline" className="min-h-10" disabled>
         <Download />
         Ekspor CSV

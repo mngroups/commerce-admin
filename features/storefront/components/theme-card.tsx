@@ -40,11 +40,15 @@ export function ThemeCard({ option, selected }: ThemeCardProps) {
         <span className="text-xs leading-snug font-normal text-muted-foreground">
           {description}
         </span>{" "}
-        {note && (
-          <Badge variant="secondary" className="h-auto whitespace-normal">
-            {note}
-          </Badge>
-        )}
+        {note &&
+          (locked ? (
+            <Badge variant="secondary" className="h-auto whitespace-normal">
+              {note}
+            </Badge>
+          ) : (
+            // Too long for a badge, which would clip it.
+            <span className="text-xs leading-snug font-medium">{note}</span>
+          ))}
         {custom && <Badge variant="secondary">Tema khusus</Badge>}
       </span>
     </Label>
