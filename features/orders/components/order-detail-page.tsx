@@ -28,6 +28,8 @@ const LEDGER_LABEL: Record<LedgerType, string> = {
   refund: "Pengembalian dana",
   payout: "Pencairan",
   channel_payout: "Pencairan channel",
+  courier_cost: "Biaya kurir",
+  cod_fee: "Biaya COD",
 };
 
 const PAYMENT_LABEL: Record<string, string> = {

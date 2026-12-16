@@ -2585,7 +2585,6 @@
                                                 "maxLength": 60
                                               },
                                               "product_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -2670,7 +2669,6 @@
                                                 "maxLength": 60
                                               },
                                               "category_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -2731,7 +2729,6 @@
                                                 "maxLength": 30
                                               }
                                             },
-                                            "required": ["image_key"],
                                             "additionalProperties": false
                                           }
                                         },
@@ -2761,7 +2758,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 6,
                                                 "type": "array",
                                                 "items": {
@@ -2813,7 +2809,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 4,
                                                 "type": "array",
                                                 "items": {
@@ -2870,7 +2865,6 @@
                                               },
                                               "text": {
                                                 "type": "string",
-                                                "minLength": 1,
                                                 "maxLength": 1000
                                               },
                                               "image_key": {
@@ -3117,7 +3111,6 @@
                                                 "maxLength": 60
                                               },
                                               "product_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -3202,7 +3195,6 @@
                                                 "maxLength": 60
                                               },
                                               "category_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -3263,7 +3255,6 @@
                                                 "maxLength": 30
                                               }
                                             },
-                                            "required": ["image_key"],
                                             "additionalProperties": false
                                           }
                                         },
@@ -3293,7 +3284,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 6,
                                                 "type": "array",
                                                 "items": {
@@ -3345,7 +3335,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 4,
                                                 "type": "array",
                                                 "items": {
@@ -3402,7 +3391,6 @@
                                               },
                                               "text": {
                                                 "type": "string",
-                                                "minLength": 1,
                                                 "maxLength": 1000
                                               },
                                               "image_key": {
@@ -3778,7 +3766,6 @@
                                       "maxLength": 60
                                     },
                                     "product_ids": {
-                                      "minItems": 1,
                                       "maxItems": 12,
                                       "type": "array",
                                       "items": {
@@ -3859,7 +3846,6 @@
                                       "maxLength": 60
                                     },
                                     "category_ids": {
-                                      "minItems": 1,
                                       "maxItems": 12,
                                       "type": "array",
                                       "items": {
@@ -3917,8 +3903,7 @@
                                       "type": "string",
                                       "maxLength": 30
                                     }
-                                  },
-                                  "required": ["image_key"]
+                                  }
                                 }
                               },
                               "required": ["id", "type", "model", "visible", "content"]
@@ -3946,7 +3931,6 @@
                                   "type": "object",
                                   "properties": {
                                     "items": {
-                                      "minItems": 1,
                                       "maxItems": 6,
                                       "type": "array",
                                       "items": {
@@ -3995,7 +3979,6 @@
                                   "type": "object",
                                   "properties": {
                                     "items": {
-                                      "minItems": 1,
                                       "maxItems": 4,
                                       "type": "array",
                                       "items": {
@@ -4049,7 +4032,6 @@
                                     },
                                     "text": {
                                       "type": "string",
-                                      "minLength": 1,
                                       "maxLength": 1000
                                     },
                                     "image_key": {
@@ -4318,7 +4300,6 @@
                                                 "maxLength": 60
                                               },
                                               "product_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -4403,7 +4384,6 @@
                                                 "maxLength": 60
                                               },
                                               "category_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -4464,7 +4444,6 @@
                                                 "maxLength": 30
                                               }
                                             },
-                                            "required": ["image_key"],
                                             "additionalProperties": false
                                           }
                                         },
@@ -4494,7 +4473,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 6,
                                                 "type": "array",
                                                 "items": {
@@ -4546,7 +4524,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 4,
                                                 "type": "array",
                                                 "items": {
@@ -4603,7 +4580,6 @@
                                               },
                                               "text": {
                                                 "type": "string",
-                                                "minLength": 1,
                                                 "maxLength": 1000
                                               },
                                               "image_key": {
@@ -4850,7 +4826,6 @@
                                                 "maxLength": 60
                                               },
                                               "product_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -4935,7 +4910,6 @@
                                                 "maxLength": 60
                                               },
                                               "category_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -4996,7 +4970,6 @@
                                                 "maxLength": 30
                                               }
                                             },
-                                            "required": ["image_key"],
                                             "additionalProperties": false
                                           }
                                         },
@@ -5026,7 +4999,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 6,
                                                 "type": "array",
                                                 "items": {
@@ -5078,7 +5050,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 4,
                                                 "type": "array",
                                                 "items": {
@@ -5135,7 +5106,6 @@
                                               },
                                               "text": {
                                                 "type": "string",
-                                                "minLength": 1,
                                                 "maxLength": 1000
                                               },
                                               "image_key": {
@@ -5542,7 +5512,6 @@
                                                 "maxLength": 60
                                               },
                                               "product_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -5627,7 +5596,6 @@
                                                 "maxLength": 60
                                               },
                                               "category_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -5688,7 +5656,6 @@
                                                 "maxLength": 30
                                               }
                                             },
-                                            "required": ["image_key"],
                                             "additionalProperties": false
                                           }
                                         },
@@ -5718,7 +5685,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 6,
                                                 "type": "array",
                                                 "items": {
@@ -5770,7 +5736,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 4,
                                                 "type": "array",
                                                 "items": {
@@ -5827,7 +5792,6 @@
                                               },
                                               "text": {
                                                 "type": "string",
-                                                "minLength": 1,
                                                 "maxLength": 1000
                                               },
                                               "image_key": {
@@ -6074,7 +6038,6 @@
                                                 "maxLength": 60
                                               },
                                               "product_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -6159,7 +6122,6 @@
                                                 "maxLength": 60
                                               },
                                               "category_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -6220,7 +6182,6 @@
                                                 "maxLength": 30
                                               }
                                             },
-                                            "required": ["image_key"],
                                             "additionalProperties": false
                                           }
                                         },
@@ -6250,7 +6211,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 6,
                                                 "type": "array",
                                                 "items": {
@@ -6302,7 +6262,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 4,
                                                 "type": "array",
                                                 "items": {
@@ -6359,7 +6318,6 @@
                                               },
                                               "text": {
                                                 "type": "string",
-                                                "minLength": 1,
                                                 "maxLength": 1000
                                               },
                                               "image_key": {
@@ -10685,7 +10643,10 @@
                 "completed",
                 "cancelled",
                 "expired",
-                "refunded"
+                "refunded",
+                "awaiting_confirmation",
+                "returning",
+                "returned"
               ]
             },
             "in": "query",
@@ -10784,7 +10745,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "channel": {
@@ -10912,7 +10876,10 @@
                             "completed",
                             "cancelled",
                             "expired",
-                            "refunded"
+                            "refunded",
+                            "awaiting_confirmation",
+                            "returning",
+                            "returned"
                           ]
                         },
                         "channel": {
@@ -11087,7 +11054,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "to_status": {
@@ -11100,7 +11070,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "source": {
@@ -11144,7 +11117,9 @@
                                   "marketplace_fee",
                                   "refund",
                                   "payout",
-                                  "channel_payout"
+                                  "channel_payout",
+                                  "courier_cost",
+                                  "cod_fee"
                                 ]
                               },
                               "amount": {
@@ -11251,7 +11226,10 @@
                             "completed",
                             "cancelled",
                             "expired",
-                            "refunded"
+                            "refunded",
+                            "awaiting_confirmation",
+                            "returning",
+                            "returned"
                           ]
                         },
                         "channel": {
@@ -11426,7 +11404,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "to_status": {
@@ -11439,7 +11420,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "source": {
@@ -11483,7 +11467,9 @@
                                   "marketplace_fee",
                                   "refund",
                                   "payout",
-                                  "channel_payout"
+                                  "channel_payout",
+                                  "courier_cost",
+                                  "cod_fee"
                                 ]
                               },
                               "amount": {
@@ -11590,7 +11576,10 @@
                             "completed",
                             "cancelled",
                             "expired",
-                            "refunded"
+                            "refunded",
+                            "awaiting_confirmation",
+                            "returning",
+                            "returned"
                           ]
                         },
                         "channel": {
@@ -11765,7 +11754,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "to_status": {
@@ -11778,7 +11770,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "source": {
@@ -11822,7 +11817,9 @@
                                   "marketplace_fee",
                                   "refund",
                                   "payout",
-                                  "channel_payout"
+                                  "channel_payout",
+                                  "courier_cost",
+                                  "cod_fee"
                                 ]
                               },
                               "amount": {
@@ -11952,7 +11949,10 @@
                             "completed",
                             "cancelled",
                             "expired",
-                            "refunded"
+                            "refunded",
+                            "awaiting_confirmation",
+                            "returning",
+                            "returned"
                           ]
                         },
                         "channel": {
@@ -12127,7 +12127,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "to_status": {
@@ -12140,7 +12143,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "source": {
@@ -12184,7 +12190,9 @@
                                   "marketplace_fee",
                                   "refund",
                                   "payout",
-                                  "channel_payout"
+                                  "channel_payout",
+                                  "courier_cost",
+                                  "cod_fee"
                                 ]
                               },
                               "amount": {
@@ -12291,7 +12299,10 @@
                             "completed",
                             "cancelled",
                             "expired",
-                            "refunded"
+                            "refunded",
+                            "awaiting_confirmation",
+                            "returning",
+                            "returned"
                           ]
                         },
                         "channel": {
@@ -12466,7 +12477,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "to_status": {
@@ -12479,7 +12493,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "source": {
@@ -12523,7 +12540,9 @@
                                   "marketplace_fee",
                                   "refund",
                                   "payout",
-                                  "channel_payout"
+                                  "channel_payout",
+                                  "courier_cost",
+                                  "cod_fee"
                                 ]
                               },
                               "amount": {
@@ -12652,7 +12671,10 @@
                             "completed",
                             "cancelled",
                             "expired",
-                            "refunded"
+                            "refunded",
+                            "awaiting_confirmation",
+                            "returning",
+                            "returned"
                           ]
                         },
                         "channel": {
@@ -12827,7 +12849,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "to_status": {
@@ -12840,7 +12865,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "source": {
@@ -12884,7 +12912,9 @@
                                   "marketplace_fee",
                                   "refund",
                                   "payout",
-                                  "channel_payout"
+                                  "channel_payout",
+                                  "courier_cost",
+                                  "cod_fee"
                                 ]
                               },
                               "amount": {
@@ -13231,7 +13261,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "total": {
@@ -13382,7 +13415,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "total": {
@@ -13532,7 +13568,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "total": {
@@ -15916,7 +15955,6 @@
                                                 "maxLength": 60
                                               },
                                               "product_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -16001,7 +16039,6 @@
                                                 "maxLength": 60
                                               },
                                               "category_ids": {
-                                                "minItems": 1,
                                                 "maxItems": 12,
                                                 "type": "array",
                                                 "items": {
@@ -16062,7 +16099,6 @@
                                                 "maxLength": 30
                                               }
                                             },
-                                            "required": ["image_key"],
                                             "additionalProperties": false
                                           }
                                         },
@@ -16092,7 +16128,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 6,
                                                 "type": "array",
                                                 "items": {
@@ -16144,7 +16179,6 @@
                                             "type": "object",
                                             "properties": {
                                               "items": {
-                                                "minItems": 1,
                                                 "maxItems": 4,
                                                 "type": "array",
                                                 "items": {
@@ -16201,7 +16235,6 @@
                                               },
                                               "text": {
                                                 "type": "string",
-                                                "minLength": 1,
                                                 "maxLength": 1000
                                               },
                                               "image_key": {
@@ -17498,6 +17531,11 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "payment": {
+                    "default": "online",
+                    "type": "string",
+                    "enum": ["online", "cod"]
                   }
                 },
                 "required": [
@@ -17574,7 +17612,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "lines": {
@@ -17682,9 +17723,19 @@
                                   "tracking_number": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "tracking_url": {
+                                    "default": null,
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
-                                "required": ["courier", "service", "tracking_number"],
+                                "required": [
+                                  "courier",
+                                  "service",
+                                  "tracking_number",
+                                  "tracking_url"
+                                ],
                                 "additionalProperties": false
                               },
                               "address_masked": {
@@ -17797,7 +17848,10 @@
                             "completed",
                             "cancelled",
                             "expired",
-                            "refunded"
+                            "refunded",
+                            "awaiting_confirmation",
+                            "returning",
+                            "returned"
                           ]
                         },
                         "lines": {
@@ -17905,9 +17959,14 @@
                             "tracking_number": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "tracking_url": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
-                          "required": ["courier", "service", "tracking_number"],
+                          "required": ["courier", "service", "tracking_number", "tracking_url"],
                           "additionalProperties": false
                         },
                         "address_masked": {
@@ -18069,9 +18128,13 @@
                           },
                           "etd_days": {
                             "type": "string"
+                          },
+                          "cod": {
+                            "default": false,
+                            "type": "boolean"
                           }
                         },
-                        "required": ["option_id", "courier", "service", "cost", "etd_days"],
+                        "required": ["option_id", "courier", "service", "cost", "etd_days", "cod"],
                         "additionalProperties": false
                       }
                     }
@@ -18153,7 +18216,10 @@
                             "completed",
                             "cancelled",
                             "expired",
-                            "refunded"
+                            "refunded",
+                            "awaiting_confirmation",
+                            "returning",
+                            "returned"
                           ]
                         },
                         "lines": {
@@ -18261,9 +18327,14 @@
                             "tracking_number": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "tracking_url": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
-                          "required": ["courier", "service", "tracking_number"],
+                          "required": ["courier", "service", "tracking_number", "tracking_url"],
                           "additionalProperties": false
                         },
                         "address_masked": {
@@ -18364,7 +18435,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "lines": {
@@ -18472,9 +18546,19 @@
                                   "tracking_number": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "tracking_url": {
+                                    "default": null,
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
-                                "required": ["courier", "service", "tracking_number"],
+                                "required": [
+                                  "courier",
+                                  "service",
+                                  "tracking_number",
+                                  "tracking_url"
+                                ],
                                 "additionalProperties": false
                               },
                               "address_masked": {
@@ -18619,6 +18703,11 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "payment": {
+                    "default": "online",
+                    "type": "string",
+                    "enum": ["online", "cod"]
                   }
                 },
                 "required": [
@@ -18695,7 +18784,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "lines": {
@@ -18803,9 +18895,19 @@
                                   "tracking_number": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "tracking_url": {
+                                    "default": null,
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
-                                "required": ["courier", "service", "tracking_number"],
+                                "required": [
+                                  "courier",
+                                  "service",
+                                  "tracking_number",
+                                  "tracking_url"
+                                ],
                                 "additionalProperties": false
                               },
                               "address_masked": {
@@ -18911,7 +19013,10 @@
                                   "completed",
                                   "cancelled",
                                   "expired",
-                                  "refunded"
+                                  "refunded",
+                                  "awaiting_confirmation",
+                                  "returning",
+                                  "returned"
                                 ]
                               },
                               "lines": {
@@ -19019,9 +19124,19 @@
                                   "tracking_number": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "tracking_url": {
+                                    "default": null,
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
-                                "required": ["courier", "service", "tracking_number"],
+                                "required": [
+                                  "courier",
+                                  "service",
+                                  "tracking_number",
+                                  "tracking_url"
+                                ],
                                 "additionalProperties": false
                               },
                               "address_masked": {
