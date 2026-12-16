@@ -10,7 +10,7 @@ import {
 import { useCallback, useMemo, useReducer } from "react";
 
 import { issueMessage } from "../helpers/issue-message";
-import { newSection } from "../helpers/section-defaults";
+import { newSection, starters } from "../helpers/section-defaults";
 
 type Brand = StorefrontConfig["brand"];
 type Footer = StorefrontConfig["footer"];
@@ -21,7 +21,7 @@ export type Validation =
   | { ok: true; config: StorefrontConfig }
   | { ok: false; errors: EditorErrors };
 
-/** What a save can carry now: everything but unfinished sections, or null when that is invalid too. */
+/** What a save can carry now: the draft, or null with the reasons while it is invalid. */
 export type Savable = { config: StorefrontConfig | null; errors: EditorErrors };
 
 type State = { config: StorefrontConfig; saved: string };
@@ -52,16 +52,6 @@ function check(config: StorefrontConfig): Validation {
     errors[key] ??= issueMessage(issue);
   }
   return { ok: false, errors };
-}
-
-/** A section just added has no picks or items yet: it waits here while the rest is saved. */
-function savablePart(config: StorefrontConfig): Savable {
-  const all = check(config);
-  if (all.ok) return { config, errors: {} };
-  const finished = sections(config).filter((s) => !(s.id in all.errors));
-  if (finished.length === sections(config).length) return { config: null, errors: all.errors };
-  const part = { ...config, home: { ...config.home, sections: finished } };
-  return { config: check(part).ok ? part : null, errors: all.errors };
 }
 
 function reducer(state: State, action: Action): State {
@@ -100,6 +90,19 @@ export function useConfigEditor(initial: StorefrontConfig) {
               sections(c).map((s) => s.id)
             )
           );
+        }),
+      /** One starter section for every type the homepage has none of. */
+      addMissingSections: () =>
+        edit((c) => {
+          const have = new Set(sections(c).map((s) => s.type));
+          for (const { type } of starters())
+            if (!have.has(type))
+              sections(c).push(
+                newSection(
+                  type,
+                  sections(c).map((s) => s.id)
+                )
+              );
         }),
       updateSection: (id: string, next: StorefrontSection) =>
         edit((c) => {
@@ -144,12 +147,15 @@ export function useConfigEditor(initial: StorefrontConfig) {
 
   const { config } = state;
   const validate = useCallback(() => check(config), [config]);
-  const part = useMemo(() => savablePart(config), [config]);
+  const part = useMemo((): Savable => {
+    const res = check(config);
+    return res.ok ? { config, errors: {} } : { config: null, errors: res.errors };
+  }, [config]);
   const savable = useCallback(() => part, [part]);
 
   return {
     config,
-    /** Something differs from the last save, unfinished sections included. */
+    /** Something differs from the last save. */
     dirty: JSON.stringify(config) !== state.saved,
     /** Something can be saved now and is not. */
     unsaved: part.config !== null && JSON.stringify(part.config) !== state.saved,

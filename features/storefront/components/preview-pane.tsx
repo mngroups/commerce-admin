@@ -2,7 +2,7 @@
 
 import { useIsMobile } from "@mono/hooks";
 import { Button, TabBar } from "@mono/ui";
-import { Eye, RotateCw } from "lucide-react";
+import { ExternalLink, Eye, RotateCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { usePreviewToken } from "../hooks/use-storefront";
@@ -20,6 +20,11 @@ const WIDTHS = [
   { key: "390", label: "390 px" },
   { key: "desktop", label: "Desktop" },
 ] as const;
+/** The screen each mode stands for. The shop lays itself out for it; the pane only scales it. */
+const SCREENS: Record<Width, { w: number; h: number }> = {
+  "390": { w: 390, h: 844 },
+  desktop: { w: 1440, h: 900 },
+};
 
 /** A token is reused only while it has more than this left. */
 const MIN_LIFE_MS = 60_000;
@@ -43,7 +48,14 @@ export function PreviewPane({ origin, reloadKey }: PreviewPaneProps) {
   const [failed, setFailed] = useState(false);
   const [mount, setMount] = useState(0);
   const [width, setWidth] = useState<Width>("desktop");
+  const [boxWidth, setBoxWidth] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
+  const box = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setBoxWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   /** The iframe window that said it listens. */
   const listening = useRef<Window | null>(null);
 
@@ -116,16 +128,16 @@ export function PreviewPane({ origin, reloadKey }: PreviewPaneProps) {
     );
   }
 
+  const openPreview = () => {
+    // A held token opens synchronously, so the browser doesn't treat it as a popup.
+    if (fresh(held.current)) return void window.open(url(held.current.token), "_blank", "noopener");
+    ensure().then(
+      (t) => window.open(url(t.token), "_blank", "noopener"),
+      () => setFailed(true)
+    );
+  };
+
   if (isMobile) {
-    const openPreview = () => {
-      // A held token opens synchronously, so the browser doesn't treat it as a popup.
-      if (fresh(held.current))
-        return void window.open(url(held.current.token), "_blank", "noopener");
-      ensure().then(
-        (t) => window.open(url(t.token), "_blank", "noopener"),
-        () => setFailed(true)
-      );
-    };
     return (
       <div className="space-y-2">
         <Button type="button" variant="outline" className="w-full" onClick={openPreview}>
@@ -136,9 +148,11 @@ export function PreviewPane({ origin, reloadKey }: PreviewPaneProps) {
     );
   }
 
+  const size = SCREENS[width];
   return (
-    // Sticky: the preview stays in view while the seller scrolls a long list of sections.
-    <div className="min-w-0 space-y-3 self-start md:sticky md:top-4">
+    // Beside the form it is sticky, so it stays in view along a long list of sections. Where both
+    // do not fit side by side, it goes above the form.
+    <div className="min-w-0 space-y-3 self-start max-xl:order-first xl:sticky xl:top-4">
       <div className="flex items-center justify-between gap-2">
         <TabBar
           aria-label="Lebar pratinjau"
@@ -147,20 +161,44 @@ export function PreviewPane({ origin, reloadKey }: PreviewPaneProps) {
           onChange={setWidth}
           className="border-b-0"
         />
-        <Button type="button" variant="outline" size="sm" onClick={() => reload()}>
-          <RotateCw /> Muat ulang
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Muat ulang"
+            onClick={() => reload()}
+          >
+            <RotateCw />
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={openPreview}>
+            <ExternalLink /> Buka penuh
+          </Button>
+        </div>
       </div>
       {failed && <p className="text-sm text-destructive">Pratinjau gagal dimuat.</p>}
-      <div className="overflow-hidden rounded-lg border bg-muted/40">
+      <div
+        ref={box}
+        className="mx-auto overflow-hidden rounded-lg bg-muted/40 ring-1 ring-border"
+        style={{
+          aspectRatio: `${size.w} / ${size.h}`,
+          // The whole screen fits the pane's width and the window's height.
+          maxWidth: `min(${size.w}px, calc((100dvh - 8rem) * ${size.w / size.h}))`,
+        }}
+      >
         {token && (
           <iframe
             key={`${token}-${mount}`}
             ref={frame}
             title="Pratinjau toko"
             src={url(token)}
-            className="mx-auto block border-0 bg-background"
-            style={{ width: width === "390" ? "390px" : "100%", height: "calc(100dvh - 8rem)" }}
+            className="block origin-top-left border-0 bg-background"
+            style={{
+              width: size.w,
+              height: size.h,
+              maxWidth: "none",
+              transform: `scale(${Math.min(1, boxWidth / size.w)})`,
+            }}
           />
         )}
       </div>

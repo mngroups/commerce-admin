@@ -1,3 +1,4 @@
+import { SECTION_MODELS } from "@mono/commerce";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -53,13 +54,11 @@ describe("useConfigEditor", () => {
 
   it("explains problems in Indonesian", () => {
     const { result } = renderHook(() => useConfigEditor(DRAFT));
-    act(() => result.current.addSection("featured_products"));
     act(() => result.current.setBrand({ announcement: { text: "" } }));
     act(() => result.current.setFooter({ socials: { whatsapp: "123" } }));
     const res = result.current.validate();
     expect(res.ok).toBe(false);
     if (res.ok) return;
-    expect(res.errors["featured-products"]).toBe("Pilih minimal satu produk");
     expect(res.errors.brand).toBe("Teks pengumuman wajib diisi");
     expect(res.errors.footer).toBe("Nomor WhatsApp tidak valid");
   });
@@ -82,12 +81,10 @@ describe("useConfigEditor", () => {
         content: { title: "Halo" },
       })
     );
-    act(() => result.current.addSection("featured_products"));
     const res = result.current.validate();
     expect(res.ok).toBe(false);
     if (res.ok) return;
     expect(res.errors.hero).toBe("Model hero ini membutuhkan gambar");
-    expect(res.errors["featured-products"]).toBeDefined();
   });
 
   it("validates a good config", () => {
@@ -106,17 +103,24 @@ describe("useConfigEditor", () => {
     expect(Object.keys(res.errors).sort()).toEqual(["footer", "theme"]);
   });
 
-  it("leaves unfinished new sections out of what can be saved", () => {
+  it("can save a section right after it is added", () => {
     const { result } = renderHook(() => useConfigEditor(DRAFT));
     act(() => result.current.addSection("testimonials"));
-    act(() => result.current.setTheme({ preset: "elegan" }));
     const s = result.current.savable();
-    expect(s.config?.theme.preset).toBe("elegan");
-    expect(s.config?.home.sections.map((x) => x.id)).toEqual(["hero", "new-arrivals"]);
-    expect(Object.keys(s.errors)).toEqual(["testimonials"]);
-    act(() => result.current.markSaved(s.config as NonNullable<typeof s.config>));
-    expect(result.current.dirty).toBe(true);
-    expect(result.current.unsaved).toBe(false);
+    expect(s.errors).toEqual({});
+    expect(s.config?.home.sections.map((x) => x.id)).toContain("testimonials");
+    expect(result.current.unsaved).toBe(true);
+  });
+
+  it("adds one section of every type the homepage lacks", () => {
+    const { result } = renderHook(() => useConfigEditor(DRAFT));
+    act(() => result.current.addMissingSections());
+    const { sections } = result.current.config.home;
+    expect(sections.slice(0, 2)).toEqual(DRAFT.home.sections);
+    expect(sections.map((s) => s.type).sort()).toEqual(Object.keys(SECTION_MODELS).sort());
+    const before = result.current.config;
+    act(() => result.current.addMissingSections());
+    expect(result.current.config).toEqual(before);
   });
 
   it("has nothing to save while another area is invalid", () => {

@@ -1,33 +1,45 @@
-import type { SectionType, StorefrontSection } from "@mono/commerce";
+import {
+  defaultStorefrontConfig,
+  type SectionType,
+  type StorefrontConfig,
+  type StorefrontSection,
+} from "@mono/commerce";
 
-/** Starter content per type. Some starters are incomplete on purpose (no picks, no image). */
-const CONTENT: Record<SectionType, Record<string, unknown>> = {
-  hero: { title: "Selamat datang" },
-  featured_products: { title: "Produk pilihan", product_ids: [] },
-  new_arrivals: { title: "Produk terbaru", limit: 8 },
-  featured_categories: { title: "Kategori", category_ids: [] },
-  promo_banner: {},
-  testimonials: { items: [] },
-  usp: { items: [] },
-  about: { title: "Tentang kami", text: "" },
-  contact: { title: "Hubungi kami" },
-};
+/** One starter section of every type, in homepage order: what a new shop begins with. */
+export const starters = (): StorefrontSection[] =>
+  defaultStorefrontConfig("Selamat datang").home.sections;
 
 /**
- * A new homepage section of `type`. Its id is the dashed type (like the default config's
- * `new-arrivals`), numbered when taken. It starts on the theme's own layout, where there is one.
- * The result may not pass the schema yet; the editor's validate() catches that before a save.
+ * A new homepage section of `type`, on the theme's own layout where there is one. Its id is the
+ * dashed type, numbered when taken.
  */
 export function newSection(type: SectionType, takenIds: string[]): StorefrontSection {
-  const base = type.replaceAll("_", "-");
-  let id = base;
-  for (let n = 2; takenIds.includes(id); n++) id = `${base}-${n}`;
-  const model = type === "contact" ? "whatsapp_card" : "theme";
-  return {
-    id,
-    type,
-    model,
-    visible: true,
-    content: structuredClone(CONTENT[type]),
-  } as StorefrontSection;
+  const starter = starters().find((s) => s.type === type) as StorefrontSection;
+  let { id } = starter;
+  for (let n = 2; takenIds.includes(id); n++) id = `${starter.id}-${n}`;
+  return { ...starter, id };
+}
+
+/**
+ * The section has nothing of the shop's own yet: the preview shows a sample and buyers do not see
+ * it. The same rule as the storefront's `renderSection`.
+ */
+export function isUnfilled(s: StorefrontSection, { footer }: StorefrontConfig): boolean {
+  switch (s.type) {
+    case "featured_products":
+      return s.content.product_ids.length === 0;
+    case "featured_categories":
+      return s.content.category_ids.length === 0;
+    case "testimonials":
+    case "usp":
+      return s.content.items.length === 0;
+    case "promo_banner":
+      return !s.content.image_key && !s.content.title && !s.content.text;
+    case "about":
+      return !s.content.text && !s.content.image_key;
+    case "contact":
+      return !footer.socials.whatsapp;
+    default:
+      return false;
+  }
 }

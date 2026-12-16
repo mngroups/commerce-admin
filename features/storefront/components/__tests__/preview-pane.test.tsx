@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
@@ -92,12 +92,49 @@ describe("PreviewPane", () => {
     await waitFor(() => expect(screen.getByTitle("Pratinjau toko")).not.toBe(before));
   });
 
-  it("narrows to a phone width", async () => {
-    const user = userEvent.setup();
-    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
-    expect((await frame()).style.width).toBe("100%");
-    await user.click(screen.getByRole("tab", { name: "390 px" }));
-    expect(screen.getByTitle("Pratinjau toko").style.width).toBe("390px");
+  describe("screen size", () => {
+    const original = globalThis.ResizeObserver;
+    let resize: (width: number) => void = () => {};
+    beforeEach(() => {
+      globalThis.ResizeObserver = class {
+        constructor(cb: ResizeObserverCallback) {
+          resize = (width) =>
+            act(() => cb([{ contentRect: { width } } as ResizeObserverEntry], this));
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      };
+    });
+    afterEach(() => {
+      globalThis.ResizeObserver = original;
+    });
+
+    it("shows a whole 1440 x 900 desktop screen, scaled down to the pane", async () => {
+      renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+      const el = await frame();
+      resize(720);
+      expect(el).toHaveStyle({ width: "1440px", height: "900px", transform: "scale(0.5)" });
+      expect(el.parentElement).toHaveStyle({ aspectRatio: "1440 / 900" });
+    });
+
+    it("never enlarges the screen past its real size", async () => {
+      renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+      const el = await frame();
+      resize(1800);
+      expect(el).toHaveStyle({ transform: "scale(1)" });
+    });
+
+    it("switches to a phone screen in the same frame", async () => {
+      const user = userEvent.setup();
+      renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+      const el = await frame();
+      await user.click(screen.getByRole("tab", { name: "390 px" }));
+      resize(390);
+      expect(screen.getByTitle("Pratinjau toko")).toBe(el);
+      expect(el).toHaveStyle({ width: "390px", height: "844px", transform: "scale(1)" });
+      expect(el.parentElement).toHaveStyle({ aspectRatio: "390 / 844" });
+    });
   });
 
   it("opens the preview in a new tab on mobile", async () => {
@@ -110,6 +147,15 @@ describe("PreviewPane", () => {
       expect(open).toHaveBeenCalledWith(`${ORIGIN}/api/preview?token=t1`, "_blank", "noopener")
     );
     expect(screen.queryByTitle("Pratinjau toko")).not.toBeInTheDocument();
+  });
+
+  it("opens the preview at full size from the desktop pane", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const user = userEvent.setup();
+    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+    await frame();
+    await user.click(screen.getByRole("button", { name: "Buka penuh" }));
+    expect(open).toHaveBeenCalledWith(`${ORIGIN}/api/preview?token=t1`, "_blank", "noopener");
   });
 
   it("keeps a fresh token on mobile so the tab opens without a popup block", async () => {

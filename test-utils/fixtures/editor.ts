@@ -17,6 +17,7 @@ export function fakeEditor(config: StorefrontConfig = DRAFT): ConfigEditor {
     setBrand: vi.fn(),
     setFooter: vi.fn(),
     addSection: vi.fn(),
+    addMissingSections: vi.fn(),
     updateSection: vi.fn(),
     moveSection: vi.fn(),
     toggleSection: vi.fn(),

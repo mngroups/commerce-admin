@@ -12,9 +12,10 @@ import {
   Switch,
 } from "@mono/ui";
 
-import { ArrowDown, ArrowUp, Palette, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, LayoutList, Palette, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { isUnfilled } from "../helpers/section-defaults";
 import type { ConfigEditor, EditorErrors } from "../hooks/use-config-editor";
 import { MODEL_LABELS, SECTION_LABELS } from "../schema";
 import { SectionSheet } from "./section-sheet";
@@ -38,17 +39,29 @@ export function HomeTab({ editor, errors, media }: HomeTabProps) {
     (s) => s.model !== "theme" && (SECTION_MODELS[s.type] as readonly string[]).includes("theme")
   );
 
+  const missing = TYPES.some((t) => !sections.some((s) => s.type === t));
+
   return (
     <div className="space-y-4">
-      {customized && (
-        <Button type="button" variant="outline" size="sm" onClick={editor.resetLayouts}>
-          <Palette /> Pakai bawaan tema untuk semua
-        </Button>
+      {(customized || missing) && (
+        <div className="flex flex-wrap gap-2">
+          {missing && (
+            <Button type="button" variant="outline" size="sm" onClick={editor.addMissingSections}>
+              <LayoutList /> Tampilkan semua section
+            </Button>
+          )}
+          {customized && (
+            <Button type="button" variant="outline" size="sm" onClick={editor.resetLayouts}>
+              <Palette /> Pakai bawaan tema untuk semua
+            </Button>
+          )}
+        </div>
       )}
       <ol aria-label="Section beranda" className="space-y-2">
         {sections.map((s, i) => {
           const label = SECTION_LABELS[s.type];
           const error = errors[s.id];
+          const unfilled = s.visible && isUnfilled(s, editor.config);
           return (
             <li key={s.id} className="rounded-lg border p-3">
               <div className="flex items-start justify-between gap-2">
@@ -59,6 +72,14 @@ export function HomeTab({ editor, errors, media }: HomeTabProps) {
                     <Badge variant="secondary" className="mt-1">
                       Tersembunyi
                     </Badge>
+                  )}
+                  {unfilled && (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      <Badge variant="secondary">Contoh</Badge>{" "}
+                      {s.type === "contact"
+                        ? "Isi nomor WhatsApp di tab Footer agar tampil ke pembeli."
+                        : "Isi dulu agar tampil ke pembeli."}
+                    </p>
                   )}
                 </div>
                 <Switch
