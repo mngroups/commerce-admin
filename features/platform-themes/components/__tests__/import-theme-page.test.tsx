@@ -77,6 +77,14 @@ describe("ImportThemePage", () => {
     );
   });
 
+  it("puts the preview before the save button, for phones and screen readers", async () => {
+    renderShop(<ImportThemePage />);
+    await pick(json(MANIFEST));
+    const save = await saveButton();
+    const preview = await screen.findByRole("heading", { name: "Pratinjau" });
+    expect(preview.compareDocumentPosition(save)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("lists what is wrong by field and offers no save", async () => {
     actions.checkThemeAction.mockResolvedValue(
       ok({

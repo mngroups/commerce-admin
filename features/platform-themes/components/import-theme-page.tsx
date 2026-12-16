@@ -71,11 +71,12 @@ export function ImportThemePage() {
     <div className="mx-auto max-w-screen-2xl min-w-0 space-y-6 md:space-y-8">
       <PageHeader
         title="Impor tema"
-        subtitle="Periksa dan lihat temanya di toko sebelum disimpan"
+        subtitle="Lihat dulu di toko, baru simpan"
         back={BACK}
         linkComponent={Link}
       />
-      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
+      {/* Below xl the preview comes before "Simpan"; beside it, the file and "Simpan" share a column. */}
+      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[360px_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">
         <SettingsCard
           id="theme-file"
           title="File tema"
@@ -109,8 +110,21 @@ export function ImportThemePage() {
               <Issues issues={reading.check.issues} />
             )}
             {ready?.check.theme && (
-              <>
-                <Summary check={ready.check} theme={ready.check.theme} />
+              <div className="min-w-0 space-y-3">
+                <ThemeHeading id={ready.check.theme.id} look={ready.check.theme} />
+                <p className="text-sm text-muted-foreground">{ready.check.theme.description}</p>
+              </div>
+            )}
+          </div>
+        </SettingsCard>
+        {ready && (
+          <>
+            <div className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+              <ThemePreview source={ready.source} defaultShopId={ready.check.live_shops[0]?.id} />
+            </div>
+            <SettingsCard id="theme-save" title="Simpan">
+              <div className="min-w-0 space-y-4">
+                <Effect check={ready.check} />
                 <Button
                   type="button"
                   className="min-h-10 w-full"
@@ -119,12 +133,9 @@ export function ImportThemePage() {
                 >
                   Simpan tema
                 </Button>
-              </>
-            )}
-          </div>
-        </SettingsCard>
-        {ready && (
-          <ThemePreview source={ready.source} defaultShopId={ready.check.live_shops[0]?.id} />
+              </div>
+            </SettingsCard>
+          </>
         )}
       </div>
     </div>
@@ -151,18 +162,11 @@ function Issues({ issues }: { issues: ThemeCheck["issues"] }) {
   );
 }
 
-function Summary({
-  check: { base_version, live_shops },
-  theme,
-}: {
-  check: ThemeCheck;
-  theme: NonNullable<ThemeCheck["theme"]>;
-}) {
+/** What saving does, and to whose store. */
+function Effect({ check: { base_version, live_shops } }: { check: ThemeCheck }) {
   return (
-    <div className="min-w-0 space-y-3">
-      <ThemeHeading id={theme.id} look={theme} />
-      <p className="text-sm text-muted-foreground">{theme.description}</p>
-      <p className="text-sm font-medium">
+    <>
+      <p className="text-sm">
         {base_version === 0
           ? "Tema baru, akan menjadi versi 1"
           : `Tema ini sudah ada, akan menjadi versi ${base_version + 1}`}
@@ -176,6 +180,6 @@ function Summary({
             .join(", ")}.`}
         />
       )}
-    </div>
+    </>
   );
 }

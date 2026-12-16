@@ -25,7 +25,7 @@ export function ShopSelect({
         <SelectTrigger id={id} className="w-full min-w-0">
           <SelectValue placeholder="Pilih toko" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent position="popper" className="max-w-(--radix-select-trigger-width)">
           {shops.map((s) => (
             <SelectItem key={s.id} value={s.id}>
               {s.name} ({s.slug}){s.suspended && " · ditangguhkan"}
