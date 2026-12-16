@@ -43,21 +43,35 @@ describe("PlanPage", () => {
       within(limits)
         .getAllByRole("term")
         .map((t) => t.textContent)
-    ).toEqual(["Produk", "Staf", "Tema", "Domain sendiri", "Voucher", "Ekspor pelanggan"]);
+    ).toEqual([
+      "Produk",
+      "Staf",
+      "Tema",
+      "Domain sendiri",
+      "Voucher",
+      "Ekspor pelanggan",
+      "Logo sendiri di panel",
+    ]);
     expect(await row("Produk")).toBe("42 / 100");
     expect(await row("Staf")).toBe("1 / 1Tersedia di paket Omza Tumbuh");
     expect(await row("Tema")).toBe("1 tema");
     for (const label of ["Domain sendiri", "Voucher", "Ekspor pelanggan"]) {
       expect(await row(label)).toBe("TidakTersedia di paket Omza Tumbuh");
     }
+    expect(await row("Logo sendiri di panel")).toBe("TidakTersedia di paket Omza Multi-channel");
   });
 
   it("has nothing to unlock where the plan has it all", async () => {
-    getShopPlanAction.mockResolvedValue(OPEN_PLAN);
+    getShopPlanAction.mockResolvedValue({
+      ...OPEN_PLAN,
+      limits: { ...OPEN_PLAN.limits, custom_logo: true },
+      unlocks: { ...OPEN_PLAN.unlocks, custom_logo: null },
+    });
     getStaffUsageAction.mockResolvedValue({ max: 5, used: 2 });
     renderShop(<PlanPage />);
     expect(await row("Voucher")).toBe("Ya");
     expect(await row("Ekspor pelanggan")).toBe("Ya");
+    expect(await row("Logo sendiri di panel")).toBe("Ya");
     expect(await row("Tema")).toBe("Semua tema");
     expect(screen.queryByText(/Tersedia di paket/)).not.toBeInTheDocument();
   });

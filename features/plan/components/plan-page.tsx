@@ -107,6 +107,9 @@ function PlanLimitsCard({ limits, data }: { limits: PlanLimits; data: ShopPlan }
         <Row label="Ekspor pelanggan" unlockedBy={unlocks.customer_export}>
           {yesNo(limits.customer_export)}
         </Row>
+        <Row label="Logo sendiri di panel" unlockedBy={unlocks.custom_logo}>
+          {yesNo(limits.custom_logo)}
+        </Row>
       </dl>
     </SettingsCard>
   );

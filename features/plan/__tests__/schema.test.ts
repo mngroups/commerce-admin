@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-
+import { shopBrandSchema } from "@/lib/shop-logo";
 import { contractKeys } from "@/test-utils/contract";
 import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
-
 import { planLimitsSchema, shopPlanSchema, staffUsageSchema } from "../schema";
 
 describe("shop plan schema mirrors the API", () => {
@@ -10,6 +9,7 @@ describe("shop plan schema mirrors the API", () => {
     expect(Object.keys(shopPlanSchema.shape).sort()).toEqual(contractKeys("/v1/shop/plan", "get"));
     expect(Object.keys(planLimitsSchema.shape).sort()).toEqual([
       "custom_domain",
+      "custom_logo",
       "customer_export",
       "marketplace_channels",
       "max_products",
@@ -35,5 +35,11 @@ describe("shop plan schema mirrors the API", () => {
       mall_fee_bps: null,
     };
     expect(shopPlanSchema.parse(none)).toEqual(none);
+  });
+});
+
+describe("shop brand schema", () => {
+  it("mirrors the API", () => {
+    expect(Object.keys(shopBrandSchema.shape)).toEqual(contractKeys("/v1/shop/brand", "get"));
   });
 });

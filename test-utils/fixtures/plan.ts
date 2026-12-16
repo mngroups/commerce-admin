@@ -12,6 +12,7 @@ export const SHOP_PLAN: ShopPlan = {
     custom_domain: false,
     vouchers: false,
     customer_export: false,
+    custom_logo: false,
     themes: 1,
     marketplace_channels: 0,
   },
@@ -23,6 +24,7 @@ export const SHOP_PLAN: ShopPlan = {
     more_staff: "Omza Tumbuh",
     vouchers: "Omza Tumbuh",
     customer_export: "Omza Tumbuh",
+    custom_logo: "Omza Multi-channel",
   },
   single_shop: false,
 };
@@ -37,6 +39,7 @@ export const OPEN_PLAN: ShopPlan = {
     custom_domain: true,
     vouchers: true,
     customer_export: true,
+    custom_logo: false,
     themes: null,
     marketplace_channels: 0,
   },
@@ -47,6 +50,7 @@ export const OPEN_PLAN: ShopPlan = {
     more_staff: "Omza Multi-channel",
     vouchers: null,
     customer_export: null,
+    custom_logo: "Omza Multi-channel",
   },
 };
 
@@ -63,7 +67,7 @@ export const SUBSCRIPTION: Subscription = {
   created_at: "2026-12-15T04:00:00.000Z",
 };
 
-const LIMITS = { themes: 1, marketplace_channels: 0, max_staff: 1 };
+const LIMITS = { themes: 1, marketplace_channels: 0, max_staff: 1, custom_logo: false };
 export const PLANS: Plan[] = [
   {
     code: "mulai",

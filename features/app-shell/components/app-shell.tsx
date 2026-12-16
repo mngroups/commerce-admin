@@ -30,7 +30,7 @@ export function AppShell({
   /** The token's active org; null shows the app name. */
   org?: Org | null;
   orgCount?: number;
-  /** The client company's logo; null (or a failed load) shows the Omza logo. */
+  /** The shop's or client company's own logo; null (or a failed load) shows the Omza logo. */
   companyLogoUrl?: string | null;
 }) {
   const pathname = usePathname();
