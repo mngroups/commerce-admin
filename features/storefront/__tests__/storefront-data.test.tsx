@@ -56,6 +56,16 @@ describe("storefront data", () => {
     expect(data.custom_domain).toBe("kopiku.id");
   });
 
+  it("has the published look's media too, for going back to it", async () => {
+    const other = "uploads/33333333-3333-4333-8333-333333333333/lama.png";
+    const published = { ...draft, brand: { ...draft.brand, logo_key: other } };
+    apiData.mockImplementation(async (path: string) =>
+      path === "/v1/storefront/config" ? { ...VIEW, published } : SETTINGS
+    );
+    const { media } = await getStorefrontAction();
+    expect(Object.keys(media).sort()).toEqual([HERO_KEY, LOGO_KEY, other].sort());
+  });
+
   it("has no store addresses without the host suffix", async () => {
     vi.stubEnv("STOREFRONT_HOST_SUFFIX", "");
     answerReads();

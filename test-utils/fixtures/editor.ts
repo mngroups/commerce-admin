@@ -10,6 +10,8 @@ export function fakeEditor(config: StorefrontConfig = DRAFT): ConfigEditor {
   return {
     config: structuredClone(config),
     dirty: false,
+    unsaved: false,
+    savable: vi.fn(() => ({ config, errors: {} })),
     validate: vi.fn(() => ({ ok: true as const, config })),
     setTheme: vi.fn(),
     setBrand: vi.fn(),
@@ -19,6 +21,8 @@ export function fakeEditor(config: StorefrontConfig = DRAFT): ConfigEditor {
     moveSection: vi.fn(),
     toggleSection: vi.fn(),
     removeSection: vi.fn(),
+    resetLayouts: vi.fn(),
+    replaceAll: vi.fn(),
     markSaved: vi.fn(),
   };
 }

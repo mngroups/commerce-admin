@@ -17,7 +17,15 @@ const user = userEvent.setup();
 
 function open(section: StorefrontSection) {
   const onSave = vi.fn();
-  render(<SectionSheet section={section} media={{}} onSave={onSave} onOpenChange={vi.fn()} />);
+  render(
+    <SectionSheet
+      section={section}
+      media={{}}
+      onSave={onSave}
+      onPreview={vi.fn()}
+      onOpenChange={vi.fn()}
+    />
+  );
   return onSave;
 }
 
@@ -50,6 +58,35 @@ describe("SectionSheet", () => {
     await user.click(screen.getByRole("button", { name: "Simpan" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ content: { title: "Tentang kami", text: "Kopi sejak 1998" } })
+    );
+  });
+
+  it("shows each valid change at once, and only valid ones", async () => {
+    const onPreview = vi.fn();
+    const section: StorefrontSection = {
+      id: "hero",
+      type: "hero",
+      model: "minimal",
+      visible: true,
+      content: { title: "Halo" },
+    };
+    render(
+      <SectionSheet
+        section={section}
+        media={{}}
+        onSave={vi.fn()}
+        onPreview={onPreview}
+        onOpenChange={vi.fn()}
+      />
+    );
+    expect(onPreview).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("radio", { name: "Gambar penuh" }));
+    expect(onPreview).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("radio", { name: "Bawaan tema" }));
+    expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({ model: "theme" }));
+    await user.type(screen.getByLabelText("Judul"), "!");
+    expect(onPreview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ content: { title: "Halo!" } })
     );
   });
 

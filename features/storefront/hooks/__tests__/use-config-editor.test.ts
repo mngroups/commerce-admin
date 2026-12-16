@@ -105,4 +105,39 @@ describe("useConfigEditor", () => {
     if (res.ok) return;
     expect(Object.keys(res.errors).sort()).toEqual(["footer", "theme"]);
   });
+
+  it("leaves unfinished new sections out of what can be saved", () => {
+    const { result } = renderHook(() => useConfigEditor(DRAFT));
+    act(() => result.current.addSection("testimonials"));
+    act(() => result.current.setTheme({ preset: "elegan" }));
+    const s = result.current.savable();
+    expect(s.config?.theme.preset).toBe("elegan");
+    expect(s.config?.home.sections.map((x) => x.id)).toEqual(["hero", "new-arrivals"]);
+    expect(Object.keys(s.errors)).toEqual(["testimonials"]);
+    act(() => result.current.markSaved(s.config as NonNullable<typeof s.config>));
+    expect(result.current.dirty).toBe(true);
+    expect(result.current.unsaved).toBe(false);
+  });
+
+  it("has nothing to save while another area is invalid", () => {
+    const { result } = renderHook(() => useConfigEditor(DRAFT));
+    act(() => result.current.setBrand({ announcement: { text: "" } }));
+    expect(result.current.savable().config).toBeNull();
+    expect(Object.keys(result.current.savable().errors)).toEqual(["brand"]);
+  });
+
+  it("puts every section on the theme's layout, and can go back to another config", () => {
+    const { result } = renderHook(() => useConfigEditor(DRAFT));
+    act(() => result.current.addSection("contact"));
+    act(() => result.current.resetLayouts());
+    expect(result.current.config.home.sections.map((s) => s.model)).toEqual([
+      "theme",
+      "theme",
+      "whatsapp_card",
+    ]);
+    expect(result.current.config.home.sections[0].content).toEqual(DRAFT.home.sections[0].content);
+    act(() => result.current.replaceAll(DRAFT));
+    expect(result.current.config).toEqual(DRAFT);
+    expect(result.current.dirty).toBe(false);
+  });
 });

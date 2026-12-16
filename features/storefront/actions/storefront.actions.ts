@@ -21,7 +21,9 @@ export async function getStorefrontAction(): Promise<StorefrontPageData> {
     apiData(CONFIG, { method: "GET" }, sellerViewSchema),
     apiData("/v1/shop/settings", { method: "GET" }, shopSettingsSchema),
   ]);
-  const media = Object.fromEntries(configMediaKeys(view.draft).map((k) => [k, mediaUrl(k)]));
+  // The published look's media too: the editor can go back to it.
+  const keys = [view.draft, view.published].flatMap((c) => (c ? configMediaKeys(c) : []));
+  const media = Object.fromEntries(keys.map((k) => [k, mediaUrl(k)]));
   return {
     view,
     media,

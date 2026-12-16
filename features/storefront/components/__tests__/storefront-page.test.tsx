@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VIEW } from "@/test-utils/fixtures/storefront";
-import { ok } from "@/test-utils/query";
+import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
 
 import type { StorefrontPageData } from "../../schema";
@@ -19,10 +19,27 @@ vi.mock("../../actions/storefront.actions", () => actions);
 vi.mock("../theme-tab", async () => {
   const { PlainButton } = await import("@mono/ui");
   return {
-    ThemeTab: ({ editor }: { editor: { setTheme: (p: object) => void } }) => (
-      <PlainButton type="button" onClick={() => editor.setTheme({ preset: "elegan" })}>
-        Ubah tema
-      </PlainButton>
+    ThemeTab: ({
+      editor,
+    }: {
+      editor: {
+        config: { theme: { preset: string } };
+        setTheme: (p: object) => void;
+        addSection: (t: string) => void;
+      };
+    }) => (
+      <>
+        <p>Tema kini: {editor.config.theme.preset}</p>
+        <PlainButton type="button" onClick={() => editor.setTheme({ preset: "elegan" })}>
+          Ubah tema
+        </PlainButton>
+        <PlainButton type="button" onClick={() => editor.setTheme({ preset: "minimal" })}>
+          Ubah lagi
+        </PlainButton>
+        <PlainButton type="button" onClick={() => editor.addSection("testimonials")}>
+          Tambah testimoni
+        </PlainButton>
+      </>
     ),
   };
 });
@@ -69,7 +86,8 @@ describe("StorefrontPage", () => {
       "https://toko-1.omza.mngroup.id"
     );
     expect(screen.getByText("Belum pernah diterbitkan")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Simpan draf" })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Draf tersimpan otomatis");
+    expect(screen.queryByRole("button", { name: "Simpan draf" })).not.toBeInTheDocument();
   });
 
   it("explains a missing store address", async () => {
@@ -93,82 +111,128 @@ describe("StorefrontPage", () => {
     );
   });
 
-  it("reloads the preview after a save", async () => {
+  it("saves an edit by itself and then renews the preview", async () => {
     renderShop(<StorefrontPage />);
     const before = await screen.findByTitle("Pratinjau toko");
     expect(before).toHaveAttribute("src", "https://toko-1.omza.mngroup.id/api/preview?token=t1");
     await editPreset();
-    await userEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ubah lagi" }));
     await waitFor(() => expect(screen.getByTitle("Pratinjau toko")).not.toBe(before));
+    // Quick edits travel together.
+    expect(actions.saveDraftAction).toHaveBeenCalledTimes(1);
+    expect(actions.saveDraftAction.mock.calls[0][0].theme.preset).toBe("minimal");
+    expect(screen.getByRole("status")).toHaveTextContent("Draf tersimpan otomatis");
+    expect(actions.publishAction).not.toHaveBeenCalled();
   });
 
-  it("blocks an invalid draft before calling the API", async () => {
+  it("saves one at a time, and sends what changed meanwhile", async () => {
+    const finish: (() => void)[] = [];
+    actions.saveDraftAction.mockImplementation(
+      (config) => new Promise((r) => finish.push(() => r(ok({ ...VIEW, draft: config }))))
+    );
+    renderShop(<StorefrontPage />);
+    await editPreset();
+    await waitFor(() => expect(finish).toHaveLength(1));
+    await userEvent.click(screen.getByRole("button", { name: "Ubah lagi" }));
+    await new Promise((r) => setTimeout(r, 900));
+    expect(finish).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Menyimpan draf…");
+    finish[0]();
+    await waitFor(() => expect(finish).toHaveLength(2));
+    expect(actions.saveDraftAction.mock.calls[1][0].theme.preset).toBe("minimal");
+    finish[1]();
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Draf tersimpan otomatis")
+    );
+  });
+
+  it("keeps saving while a new section is unfinished, and blocks only publishing", async () => {
+    renderShop(<StorefrontPage />);
+    await editPreset();
+    await userEvent.click(screen.getByRole("button", { name: "Tambah testimoni" }));
+    await waitFor(() => expect(actions.saveDraftAction).toHaveBeenCalledTimes(1));
+    const sent = actions.saveDraftAction.mock.calls[0][0];
+    expect(sent.theme.preset).toBe("elegan");
+    expect(sent.home.sections.map((s: { id: string }) => s.id)).toEqual(["hero", "new-arrivals"]);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Testimoni belum ikut tersimpan: Tambahkan minimal satu item"
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Terbitkan" }));
+    const buttons = screen.getAllByRole("button", { name: "Terbitkan" });
+    await userEvent.click(buttons[buttons.length - 1]);
+    expect(
+      await screen.findByText("Periksa isian: Tambahkan minimal satu item")
+    ).toBeInTheDocument();
+    expect(actions.publishAction).not.toHaveBeenCalled();
+    // jsdom never ends the dialog's closing animation, so the page behind it still counts as hidden.
+    expect(screen.getByRole("tab", { name: "Beranda", hidden: true })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+  });
+
+  it("says when a save failed, and tries again on request", async () => {
+    actions.saveDraftAction.mockResolvedValueOnce(fail("Server sibuk"));
+    renderShop(<StorefrontPage />);
+    await editPreset();
+    expect(await screen.findByText(/Draf gagal disimpan/)).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 900));
+    expect(actions.saveDraftAction).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Draf tersimpan otomatis")
+    );
+    expect(actions.saveDraftAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("goes back to the published look after the confirm", async () => {
     actions.getStorefrontAction.mockResolvedValue({
       ...DATA,
       view: {
         ...VIEW,
-        draft: {
-          ...VIEW.draft,
-          home: {
-            sections: [
-              {
-                id: "hero",
-                type: "hero",
-                model: "split",
-                visible: true,
-                content: { title: "Halo" },
-              },
-            ],
-          },
-        },
+        published_at: "2026-12-14T03:00:00Z",
+        published: { ...VIEW.draft, theme: { ...VIEW.draft.theme, preset: "hangat" } },
       },
     });
     renderShop(<StorefrontPage />);
-    await editPreset();
-    await userEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
-    expect(
-      await screen.findByText("Periksa isian: Model hero ini membutuhkan gambar")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Tema kini: segar")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Kembalikan ke versi terbit" }));
     expect(actions.saveDraftAction).not.toHaveBeenCalled();
-    expect(screen.getByRole("tab", { name: "Beranda" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(await screen.findByRole("button", { name: "Kembalikan" }));
+    expect(screen.getByText("Tema kini: hangat")).toBeInTheDocument();
+    await waitFor(() => expect(actions.saveDraftAction).toHaveBeenCalledTimes(1));
+    expect(actions.saveDraftAction.mock.calls[0][0].theme.preset).toBe("hangat");
   });
 
-  it("guards unsaved edits on leave", async () => {
-    const add = vi.spyOn(window, "addEventListener");
-    renderShop(<StorefrontPage />);
-    await screen.findByRole("tab", { name: "Tema" });
-    expect(add.mock.calls.some(([type]) => type === "beforeunload")).toBe(false);
+  it("saves the last edit when the page is left right away", async () => {
+    const { unmount } = renderShop(<StorefrontPage />);
     await editPreset();
-    expect(add.mock.calls.some(([type]) => type === "beforeunload")).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Simpan draf" })).toBeDisabled());
+    unmount();
+    await waitFor(() => expect(actions.saveDraftAction).toHaveBeenCalledTimes(1));
   });
 
-  it("asks before leaving through an in-app link with unsaved edits", async () => {
+  it("asks before leaving only when something cannot be saved", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const link = document.createElement("a");
     link.href = "/pesanan";
-    link.textContent = "Pesanan";
     document.body.append(link);
+    const click = () =>
+      link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     renderShop(<StorefrontPage />);
-    await screen.findByRole("tab", { name: "Tema" });
-    expect(link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))).toBe(
-      true
-    );
-    expect(confirm).not.toHaveBeenCalled();
     await editPreset();
-    const unload = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent;
+    expect(click()).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    // Closing the tab would cut the save off: that still asks.
+    const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(true);
-    expect(link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))).toBe(
-      false
+    await userEvent.click(screen.getByRole("button", { name: "Tambah testimoni" }));
+    expect(click()).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(
+      "Ada perubahan yang belum tersimpan. Tinggalkan halaman ini?"
     );
-    expect(confirm).toHaveBeenCalledWith("Perubahan belum disimpan. Tinggalkan halaman ini?");
     confirm.mockReturnValue(true);
-    const leave = new MouseEvent("click", { bubbles: true, cancelable: true });
-    link.addEventListener("click", (e) => e.preventDefault(), { once: true });
-    link.dispatchEvent(leave);
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(click()).toBe(true);
     link.remove();
     confirm.mockRestore();
   });

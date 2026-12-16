@@ -28,7 +28,7 @@ export function useStorefront() {
 }
 
 /** Saving or publishing answers the whole seller view, which replaces the cached one. */
-function useViewMutation<A>(run: (arg: A) => Promise<SellerView>, done: string) {
+function useViewMutation<A>(run: (arg: A) => Promise<SellerView>, done?: string) {
   const shopId = useShopId();
   const qc = useQueryClient();
   return useMutation({
@@ -37,16 +37,16 @@ function useViewMutation<A>(run: (arg: A) => Promise<SellerView>, done: string) 
       qc.setQueryData<StorefrontPageData>(shopKey(shopId, STOREFRONT_KEY), (prev) =>
         prev ? { ...prev, view } : prev
       );
-      toast.success(done);
+      if (done) toast.success(done);
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
+/** Quiet on success: the draft saves itself while the seller edits. */
 export function useSaveDraft() {
-  return useViewMutation(
-    async (config: StorefrontConfig) => unwrapServerAction(await saveDraftAction(config)),
-    "Draf disimpan"
+  return useViewMutation(async (config: StorefrontConfig) =>
+    unwrapServerAction(await saveDraftAction(config))
   );
 }
 
