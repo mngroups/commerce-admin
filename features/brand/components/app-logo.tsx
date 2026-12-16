@@ -13,7 +13,7 @@ const OMZA_WIDTH = 657;
 const OMZA_HEIGHT = 240;
 
 /**
- * The panel's logo. The company's when there is one: the client org's logo served by
+ * The panel's logo. The company's own when it may have one (`getPanelLogoUrl`): the org's logo served by
  * monexa-auth, the default in light mode and the white `?variant=dark` one in dark mode
  * (a missing dark variant falls back to the default). The Omza logo otherwise, also when
  * the company's fails to load. Never a broken-image icon. `className` sizes every image.

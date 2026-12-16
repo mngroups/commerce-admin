@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FloatingInput, Form } from "@mono/ui";
+import { Button, FloatingInput, Form } from "@mono/ui";
+import { useState } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import type { z } from "zod";
 
@@ -12,6 +13,7 @@ import { toast } from "@/lib/toast";
 import { useUpdateShopSettings } from "../hooks/use-shop-settings";
 import { profileFormSchema, type ShopSettings, type ShopSettingsPatch } from "../schema";
 import { useSingleShop } from "../shop-context";
+import { RemoveDomainModal } from "./remove-domain-modal";
 import { SettingsCard } from "./settings-card";
 
 type Input = z.input<typeof profileFormSchema>;
@@ -23,6 +25,7 @@ export function ProfileSection({ settings }: { settings: ShopSettings }) {
   const singleShop = useSingleShop();
   const lock = domainLock(useShopPlan().data);
   const save = useUpdateShopSettings();
+  const [removing, setRemoving] = useState(false);
   const form = useForm<Input, unknown, Output>({
     resolver: zodResolver(profileFormSchema),
     mode: "onChange",
@@ -45,31 +48,49 @@ export function ProfileSection({ settings }: { settings: ShopSettings }) {
 
   const { isValid, isDirty } = form.formState;
   return (
-    <SettingsCard
-      id="settings-profile"
-      title="Profil toko"
-      onSubmit={submit}
-      canSave={isValid && isDirty}
-      saving={save.isPending}
-    >
-      <Form {...plain}>
-        <FloatingInput control={plain.control} name="name" label="Nama toko" />
-        {!singleShop && (
-          <div className="space-y-1">
-            <FloatingInput
-              control={plain.control}
-              name="domain"
-              label="Domain"
-              autoCapitalize="none"
-              spellCheck={false}
-              disabled={lock !== null}
-            />
-            <p className="text-xs text-muted-foreground">
-              {lock ?? "Contoh: toko.contoh.id. Kosongkan untuk memakai alamat bawaan."}
-            </p>
-          </div>
-        )}
-      </Form>
-    </SettingsCard>
+    <>
+      <SettingsCard
+        id="settings-profile"
+        title="Profil toko"
+        onSubmit={submit}
+        canSave={isValid && isDirty}
+        saving={save.isPending}
+      >
+        <Form {...plain}>
+          <FloatingInput control={plain.control} name="name" label="Nama toko" />
+          {!singleShop && (
+            <div className="space-y-1">
+              <FloatingInput
+                control={plain.control}
+                name="domain"
+                label="Domain"
+                autoCapitalize="none"
+                spellCheck={false}
+                disabled={lock !== null}
+              />
+              <p className="text-xs text-muted-foreground">
+                {lock ?? "Contoh: toko.contoh.id. Kosongkan untuk memakai alamat bawaan."}
+              </p>
+              {lock && settings.domain && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-10"
+                  onClick={() => setRemoving(true)}
+                >
+                  Hapus domain
+                </Button>
+              )}
+            </div>
+          )}
+        </Form>
+      </SettingsCard>
+      <RemoveDomainModal
+        domain={removing ? settings.domain : null}
+        onClose={() => setRemoving(false)}
+        onRemoved={() => form.resetField("domain", { defaultValue: "" })}
+      />
+    </>
   );
 }

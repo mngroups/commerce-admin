@@ -131,6 +131,14 @@ describe("AppShell", () => {
     );
   });
 
+  it("shows Staf only to who may manage staff", () => {
+    const { unmount } = renderShell(["shop.settings:manage", "shop.staff:manage"]);
+    expect(group("Pengaturan").getByText("Staf")).toBeInTheDocument();
+    unmount();
+    renderShell(["shop.settings:manage"]);
+    expect(group("Pengaturan").queryByText("Staf")).not.toBeInTheDocument();
+  });
+
   it("puts the daily pages in the mobile bottom nav", () => {
     renderShell(ALL);
     expect(mobileTabs()).toEqual(["Dashboard", "Pesanan", "Produk", "Pelanggan"]);

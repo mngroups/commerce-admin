@@ -17,10 +17,9 @@ import { StaffSection } from "./staff-section";
 import { StorefrontSection } from "./storefront-section";
 
 /**
- * Shop settings: each section saves on its own, then the Monexa credit (as on the login
- * card). `portalUrl` comes from the server page.
+ * Shop settings: each section saves on its own, then the Monexa credit (as on the login card).
  */
-export function SettingsPage({ portalUrl }: { portalUrl: string | null }) {
+export function SettingsPage() {
   const { data: settings, isLoading, isError, refetch } = useShopSettings();
   const singleShop = useSingleShop();
 
@@ -44,7 +43,7 @@ export function SettingsPage({ portalUrl }: { portalUrl: string | null }) {
         <OrderSection settings={settings} />
         <StorefrontSection settings={settings} />
         {!singleShop && <LocationSection />}
-        <StaffSection portalUrl={portalUrl} />
+        <StaffSection />
       </div>
     );
   }

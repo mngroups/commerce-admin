@@ -16,6 +16,8 @@ const server = {
 vi.mock("@/lib/permissions/server", () => server);
 const getPageTheme = vi.fn();
 vi.mock("@/lib/org-theme", () => ({ getPageTheme }));
+const getPanelLogoUrl = vi.fn();
+vi.mock("@/lib/shop-logo", () => ({ getPanelLogoUrl }));
 const env = { isSingleShop: vi.fn(() => false) };
 vi.mock("@/lib/env", () => env);
 vi.mock("@/features/shop/shop-context", () => ({
@@ -42,17 +44,20 @@ vi.mock("@/features/app-shell/components/app-shell", () => ({
     userName,
     org,
     orgCount,
+    companyLogoUrl,
   }: {
     children: React.ReactNode;
     userName: string;
     org: { name: string } | null;
     orgCount: number;
+    companyLogoUrl: string | null;
   }) => (
     <div
       data-testid="app-shell"
       data-user-name={userName}
       data-org={org?.name ?? ""}
       data-org-count={orgCount}
+      data-logo={companyLogoUrl ?? ""}
     >
       {children}
     </div>
@@ -95,6 +100,14 @@ describe("protected layout", () => {
     const shell = screen.getByTestId("app-shell");
     expect(shell).toHaveAttribute("data-org", "PT A");
     expect(shell).toHaveAttribute("data-org-count", "2");
+  });
+
+  it("hands the shell the logo of the active shop", async () => {
+    headersGet.mockReturnValue(null);
+    getPanelLogoUrl.mockResolvedValue("https://auth.test/logo");
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(getPanelLogoUrl).toHaveBeenCalledWith({ id: "o1", name: "PT A" });
+    expect(screen.getByTestId("app-shell")).toHaveAttribute("data-logo", "https://auth.test/logo");
   });
 
   it("provides the active shop and the deployment mode", async () => {

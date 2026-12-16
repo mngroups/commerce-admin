@@ -19,6 +19,8 @@ import { useCallback } from "react";
 import { DetailButton } from "@/components/detail-button";
 import { ListFilters } from "@/components/list-filters";
 import { ListEmpty, ListError } from "@/components/list-states";
+import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
+import { exportLock } from "@/features/plan/lock";
 import { formatCount, formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
@@ -89,6 +91,21 @@ function CustomerCard({ customer: c }: { customer: Customer }) {
       </div>
       <div className="flex justify-end border-t bg-muted/30 px-4 py-2.5">{detailButton(c)}</div>
     </article>
+  );
+}
+
+/** "Ekspor CSV", or a disabled one with the reason on a plan without it. */
+function ExportAction() {
+  const lock = exportLock(useShopPlan().data);
+  if (!lock) return <ExportButton />;
+  return (
+    <div className="flex max-w-xs flex-col gap-1 max-md:items-start md:items-end md:text-right">
+      <Button variant="outline" className="min-h-10" disabled>
+        <Download />
+        Ekspor CSV
+      </Button>
+      <p className="text-xs text-muted-foreground">{lock}</p>
+    </div>
   );
 }
 
@@ -170,7 +187,7 @@ export function CustomersPage() {
     <div className="min-w-0 space-y-6 md:space-y-8">
       <PageHeader title="Pelanggan" subtitle="Pembeli yang pernah memesan" linkComponent={Link}>
         <Can perm="shop.customer:export">
-          <ExportButton />
+          <ExportAction />
         </Can>
       </PageHeader>
       <ListFilters

@@ -37,7 +37,17 @@ export const DRAFT: StorefrontConfig = (() => {
 export const THEMES: ThemeOption[] = STOREFRONT_PRESETS.map((id) => {
   const { name, description, brand_color, tokens } = BUILTIN_THEMES[id];
   const locked = id !== "segar";
-  return { id, name, description, brand_color, palette: tokens.light, locked, custom: false };
+  return {
+    id,
+    name,
+    description,
+    brand_color,
+    palette: tokens.light,
+    locked,
+    outside_plan: locked,
+    unlocked_by: locked ? "Omza Tumbuh" : null,
+    custom: false,
+  };
 });
 
 export const VIEW: SellerView = {

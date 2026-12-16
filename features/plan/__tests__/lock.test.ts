@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
+import { OPEN_PLAN, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 
-import { domainLock, productLock } from "../lock";
+import { domainLock, exportLock, productLock, staffLock, staffText, voucherLock } from "../lock";
 
 const at = (products: number, max: number | null = 100) => ({
   ...SHOP_PLAN,
@@ -18,12 +18,12 @@ describe("productLock", () => {
     expect(productLock(at(120))).not.toBeNull();
   });
 
-  it("is open below the limit, unlimited, while loading, single shop or without a plan", () => {
+  it("is open below the limit, unlimited, while loading, single shop or without limits", () => {
     expect(productLock(at(99))).toBeNull();
     expect(productLock(at(5000, null))).toBeNull();
     expect(productLock(undefined)).toBeNull();
     expect(productLock({ ...at(100), single_shop: true })).toBeNull();
-    expect(productLock({ ...at(100), limits: null, plan: null })).toBeNull();
+    expect(productLock({ ...at(100), limits: null, limits_plan_name: null })).toBeNull();
   });
 
   it("asks to contact the team when no plan unlocks more", () => {
@@ -49,5 +49,65 @@ describe("domainLock", () => {
     ).toBeNull();
     expect(domainLock(undefined)).toBeNull();
     expect(domainLock({ ...SHOP_PLAN, single_shop: true })).toBeNull();
+  });
+});
+
+describe("voucherLock and exportLock", () => {
+  it("lock a plan without the feature and name the plan that has it", () => {
+    expect(voucherLock(SHOP_PLAN)).toBe(
+      "Voucher tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+    );
+    expect(exportLock(SHOP_PLAN)).toBe(
+      "Ekspor pelanggan tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+    );
+    const unlocks = { ...SHOP_PLAN.unlocks, vouchers: null };
+    expect(voucherLock({ ...SHOP_PLAN, unlocks })).toBe(
+      "Voucher tidak termasuk paket Omza Mulai. Hubungi tim Omza untuk naik paket."
+    );
+  });
+
+  it.each([voucherLock, exportLock])("are open when nothing limits: %o", (lock) => {
+    expect(lock(OPEN_PLAN)).toBeNull();
+    expect(lock(undefined)).toBeNull();
+    expect(lock({ ...SHOP_PLAN, single_shop: true })).toBeNull();
+    expect(lock({ ...SHOP_PLAN, limits: null, limits_plan_name: null })).toBeNull();
+  });
+});
+
+describe("a shop without a plan", () => {
+  it("is locked by the limits that apply to it", () => {
+    const none = { ...SHOP_PLAN, plan: null, status: null, usage: { products: 100 } };
+    for (const lock of [productLock, domainLock, voucherLock, exportLock]) {
+      expect(lock(none)).toContain("Omza Mulai");
+    }
+  });
+});
+
+describe("staffText", () => {
+  it.each([
+    [{ max: 5, used: 3 }, "3 / 5"],
+    [{ max: 5, used: null }, "Maks. 5"],
+    [{ max: null, used: 3 }, "3 / Tanpa batas"],
+    [{ max: null, used: null }, "Tanpa batas"],
+  ])("writes %o as %s", (usage, text) => {
+    expect(staffText(usage)).toBe(text);
+  });
+});
+
+describe("staffLock", () => {
+  it("locks at the limit and names the unlocking plan", () => {
+    expect(staffLock(SHOP_PLAN, { max: 1, used: 1 })).toBe(
+      "Batas 1 staf paket Omza Mulai sudah tercapai. Tersedia di paket Omza Tumbuh."
+    );
+    expect(staffLock(OPEN_PLAN, { max: 5, used: 7 })).toContain("Omza Multi-channel");
+  });
+
+  it("is open below the limit, unlimited, single shop or while anything is unknown", () => {
+    expect(staffLock(OPEN_PLAN, { max: 5, used: 4 })).toBeNull();
+    expect(staffLock(SHOP_PLAN, { max: null, used: 9 })).toBeNull();
+    expect(staffLock(SHOP_PLAN, { max: 1, used: null })).toBeNull();
+    expect(staffLock(SHOP_PLAN, undefined)).toBeNull();
+    expect(staffLock(undefined, { max: 1, used: 1 })).toBeNull();
+    expect(staffLock({ ...SHOP_PLAN, single_shop: true }, { max: 1, used: 1 })).toBeNull();
   });
 });

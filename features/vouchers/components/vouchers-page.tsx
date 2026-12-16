@@ -11,22 +11,26 @@ import {
   type TableColumn,
   TableSkeleton,
 } from "@mono/ui";
-import { Pencil, Plus } from "lucide-react";
+import { CircleStop, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
 import { ListEmpty, ListError } from "@/components/list-states";
+import { PlanLockNotice } from "@/features/plan/components/plan-lock-notice";
+import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
+import { voucherLock } from "@/features/plan/lock";
 import { formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
 
 import { useVouchers } from "../hooks/use-vouchers";
 import { discountText, usageText, type Voucher, voucherStatus } from "../schema";
+import { EndVoucherModal } from "./end-voucher-modal";
 import { VoucherFormModal, type VoucherModalState } from "./voucher-form-modal";
 
 const PAGE_SIZE = 20;
-const MODES = ["create", "edit"] as const;
+const MODES = ["create", "edit", "end"] as const;
 
 const periodText = (v: Voucher) => `${formatDate(v.starts_at)} – ${formatDate(v.ends_at)}`;
 
@@ -35,22 +39,31 @@ function VoucherStatus({ voucher }: { voucher: Voucher }) {
   return <StatusLabel tone={tone}>{label}</StatusLabel>;
 }
 
-function EditButton({ voucher, onEdit }: { voucher: Voucher; onEdit: (id: string) => void }) {
+/** A plan without vouchers leaves one thing to do with an old one: end it early. */
+type RowActions = { locked: boolean; onEdit: (id: string) => void; onEnd: (id: string) => void };
+
+/** Switched on and not past its end, whether or not it has started. */
+const canEnd = (v: Voucher) => v.active && Date.parse(v.ends_at) >= Date.now();
+
+function RowButton({ voucher, actions }: { voucher: Voucher; actions: RowActions }) {
+  const { locked, onEdit, onEnd } = actions;
+  if (locked && !canEnd(voucher)) return null;
+  const label = locked ? "Akhiri" : "Ubah";
   return (
     <Button
       variant="outline"
       size="sm"
       className="min-h-9"
-      aria-label={`Ubah ${voucher.code}`}
-      onClick={() => onEdit(voucher.id)}
+      aria-label={`${label} ${voucher.code}`}
+      onClick={() => (locked ? onEnd : onEdit)(voucher.id)}
     >
-      <Pencil />
-      Ubah
+      {locked ? <CircleStop /> : <Pencil />}
+      {label}
     </Button>
   );
 }
 
-function columns(onEdit: (id: string) => void): TableColumn<Voucher>[] {
+function columns(actions: RowActions): TableColumn<Voucher>[] {
   return [
     {
       id: "code",
@@ -67,12 +80,12 @@ function columns(onEdit: (id: string) => void): TableColumn<Voucher>[] {
       id: "actions",
       header: "Aksi",
       horizontalAlign: "right",
-      cell: (v) => <EditButton voucher={v} onEdit={onEdit} />,
+      cell: (v) => <RowButton voucher={v} actions={actions} />,
     },
   ];
 }
 
-function VoucherCard({ voucher: v, onEdit }: { voucher: Voucher; onEdit: (id: string) => void }) {
+function VoucherCard({ voucher: v, actions }: { voucher: Voucher; actions: RowActions }) {
   return (
     <article className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-xs">
       <div className="min-w-0 space-y-2 p-4">
@@ -86,9 +99,11 @@ function VoucherCard({ voucher: v, onEdit }: { voucher: Voucher; onEdit: (id: st
         </p>
         <p className="text-xs text-muted-foreground">{periodText(v)}</p>
       </div>
-      <div className="flex justify-end border-t bg-muted/30 px-4 py-2.5">
-        <EditButton voucher={v} onEdit={onEdit} />
-      </div>
+      {(!actions.locked || canEnd(v)) && (
+        <div className="flex justify-end border-t bg-muted/30 px-4 py-2.5">
+          <RowButton voucher={v} actions={actions} />
+        </div>
+      )}
     </article>
   );
 }
@@ -100,19 +115,28 @@ export function VouchersPage() {
   const { data, isLoading, isError, refetch } = useVouchers({ page, page_size: PAGE_SIZE });
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
-  const onEdit = (id: string) => openModal("edit", id);
+  const lock = voucherLock(useShopPlan().data);
+  const locked = lock !== null;
+  const actions: RowActions = {
+    locked,
+    onEdit: (id) => openModal("edit", id),
+    onEnd: (id) => openModal("end", id),
+  };
   const onPage = (next: number) => writeParams({ page: next });
 
   const mode = modal?.mode;
-  const editing = mode === "edit" ? items.find((v) => v.id === modal?.target) : undefined;
+  const target = items.find((v) => v.id === modal?.target);
+  const editing = mode === "edit" ? target : undefined;
+  const ending = mode === "end" && locked && target && canEnd(target) ? target : null;
   // Stable while the same form is open: a new object would re-run the form's reset and wipe input.
   const state = useMemo<VoucherModalState>(() => {
+    if (locked) return null;
     if (mode === "create") return { mode: "create" };
     return editing ? { mode: "edit", voucher: editing } : null;
-  }, [mode, editing]);
+  }, [mode, editing, locked]);
 
   const newButton = (
-    <Button className="min-h-10" onClick={() => openModal("create")}>
+    <Button className="min-h-10" disabled={locked} onClick={() => openModal("create")}>
       <Plus />
       Voucher baru
     </Button>
@@ -134,14 +158,14 @@ export function VouchersPage() {
       <MobileCardList
         items={items}
         keyOf={(v) => v.id}
-        renderCard={(v) => <VoucherCard voucher={v} onEdit={onEdit} />}
+        renderCard={(v) => <VoucherCard voucher={v} actions={actions} />}
         pagination={{ total, page, pageSize: PAGE_SIZE, onChange: onPage }}
       />
     );
   } else {
     body = (
       <DataTable
-        columns={columns(onEdit)}
+        columns={columns(actions)}
         data={items}
         freezeRightColCount={1}
         pagination={{ total, current: page, pageSize: PAGE_SIZE, onChange: onPage }}
@@ -154,8 +178,15 @@ export function VouchersPage() {
       <PageHeader title="Voucher" subtitle="Kode diskon untuk pembeli" linkComponent={Link}>
         {newButton}
       </PageHeader>
+      {lock && (
+        <PlanLockNotice>
+          <p className="font-medium">{lock}</p>
+          <p className="text-muted-foreground">Voucher lama tetap berlaku sampai habis.</p>
+        </PlanLockNotice>
+      )}
       {body}
       <VoucherFormModal state={state} onClose={closeModal} />
+      <EndVoucherModal voucher={ending} onClose={closeModal} />
     </div>
   );
 }
