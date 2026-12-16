@@ -23,14 +23,16 @@ const FAILURE_COPY: Record<string, string> = {
   limit: "Batas pesanan bulanan Biteship sudah habis. Naikkan paket Biteship.",
   plan: "Fitur ini belum ada di paket Biteship toko.",
   key: "Kunci Biteship ditolak. Hubungkan ulang di Pengaturan.",
-  unavailable: "Layanan kurir ini tidak tersedia. Pilih layanan lain.",
+  unavailable:
+    "Biteship menolak layanan ini. Pilih layanan lain, atau pastikan Order API sudah aktif di akun Biteship toko.",
+  unanswered: "Biteship tidak menjawab. Cek dasbor Biteship sebelum memesan kurir lain.",
   cancelled: "Kurir dibatalkan. Pesan kurir lain atau isi resi manual.",
   rejected: NO_PICKUP,
   courier_not_found: NO_PICKUP,
   disposed: "Paket dimusnahkan oleh kurir. Hubungi Biteship.",
 };
 /** Failures the seller solves in Biteship's own dashboard. */
-const IN_DASHBOARD = new Set(["balance", "limit", "plan", "disposed"]);
+const IN_DASHBOARD = new Set(["balance", "limit", "plan", "unavailable", "unanswered", "disposed"]);
 
 export function DashboardLink({ failure }: { failure: string | null | undefined }) {
   if (!failure || !IN_DASHBOARD.has(failure)) return null;
@@ -69,7 +71,7 @@ export function CourierPanel({ courier }: { courier: OrderCourier }) {
       {status === "booking" && (
         <p className="text-xs text-muted-foreground">
           Jawaban Biteship belum diterima. Status diperiksa otomatis, atau tekan Periksa status
-          setelah setengah menit.
+          setelah setengah menit. Kalau setelah 10 menit tetap begini, tekan Batalkan kurir.
         </p>
       )}
       {status === "failed" && (

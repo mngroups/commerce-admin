@@ -34,7 +34,10 @@ const CONFIRMS = {
   },
   cancel_courier: {
     title: "Batalkan kurir?",
-    description: () => "Pesanan tetap diproses. Anda bisa memesan kurir lain sesudahnya.",
+    description: (o: Order) =>
+      o.courier?.status === "booking"
+        ? "Biteship belum memastikan kurir ini. Cek dulu di dasbor Biteship. Kalau kurirnya sudah terpesan, batalkan juga di sana supaya tidak datang dua kurir."
+        : "Pesanan tetap diproses. Anda bisa memesan kurir lain sesudahnya.",
     label: "Batalkan kurir",
     done: "Kurir dibatalkan",
     danger: true,

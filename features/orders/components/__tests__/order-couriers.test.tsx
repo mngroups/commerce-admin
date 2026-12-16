@@ -156,6 +156,8 @@ describe("following a booked courier", () => {
 
   it.each([
     ["balance", /Saldo Biteship tidak cukup/],
+    ["unavailable", /Order API sudah aktif/],
+    ["unanswered", /Cek dasbor Biteship sebelum memesan/],
     ["cancelled", /Kurir dibatalkan/],
     ["courier_not_found", /Kurir tidak bisa menjemput/],
     ["disposed", /Hubungi Biteship/],
@@ -190,6 +192,12 @@ describe("following a booked courier", () => {
     await user.click(modal.getByRole("button", { name: "Batalkan kurir" }));
     await waitForModalClosed();
     expect(actions.cancelCourierAction).toHaveBeenCalledWith("o1");
+  });
+
+  it("warns about a second courier before giving up on an unanswered booking", async () => {
+    await open(order("paid", { status: "booking" }));
+    await press("Batalkan kurir");
+    expect((await dialog()).getByText(/supaya tidak datang dua kurir/)).toBeInTheDocument();
   });
 
   it("says that the courier goes with a cancelled order", async () => {
