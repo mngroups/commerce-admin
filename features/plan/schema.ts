@@ -10,6 +10,8 @@ export const planLimitsSchema = z.object({
   max_products: z.number().nullable(),
   max_staff: z.number().nullable(),
   custom_domain: z.boolean(),
+  vouchers: z.boolean(),
+  customer_export: z.boolean(),
   themes: z.number().nullable(),
   marketplace_channels: z.number().nullable(),
 });
@@ -23,12 +25,25 @@ export const shopPlanSchema = z.object({
   status: z.enum(SUBSCRIPTION_STATUSES).nullable(),
   current_period_end: z.string().nullable(),
   mall_fee_bps: z.number().nullable(),
+  /** Null only when nothing limits the shop; without a plan they are the cheapest plan's. */
   limits: planLimitsSchema.nullable(),
+  /** The plan the limits come from. */
+  limits_plan_name: z.string().nullable(),
   usage: z.object({ products: z.number() }),
   unlocks: z.object({
     more_products: z.string().nullable(),
     custom_domain: z.string().nullable(),
+    more_staff: z.string().nullable(),
+    vouchers: z.string().nullable(),
+    customer_export: z.string().nullable(),
   }),
   single_shop: z.boolean(),
 });
 export type ShopPlan = z.infer<typeof shopPlanSchema>;
+
+/** GET /v1/shop/plan/staff; `max: null` = unlimited, `used: null` = not known right now. */
+export const staffUsageSchema = z.object({
+  max: z.number().nullable(),
+  used: z.number().nullable(),
+});
+export type StaffUsage = z.infer<typeof staffUsageSchema>;

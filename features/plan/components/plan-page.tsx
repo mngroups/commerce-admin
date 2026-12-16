@@ -10,60 +10,105 @@ import { formatFeeBps, SUBSCRIPTION_STATUS_LABELS } from "@/lib/fee";
 import { formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 
-import { useShopPlan } from "../hooks/use-shop-plan";
-import type { ShopPlan } from "../schema";
+import { useShopPlan, useStaffUsage } from "../hooks/use-shop-plan";
+import { staffText } from "../lock";
+import type { PlanLimits, ShopPlan } from "../schema";
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({
+  label,
+  unlockedBy,
+  children,
+}: {
+  label: string;
+  /** The plan that lifts this limit, when it is in the way. */
+  unlockedBy?: string | null;
+  children: ReactNode;
+}) {
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-sm font-medium break-words">{children}</dd>
+      <dd className="min-w-0 text-right text-sm font-medium break-words">
+        {children}
+        {unlockedBy && (
+          <span className="block text-xs font-normal text-muted-foreground">
+            Tersedia di paket {unlockedBy}
+          </span>
+        )}
+      </dd>
     </div>
   );
 }
 
-function PlanCards({ data }: { data: ShopPlan }) {
-  const { plan, status, limits } = data;
-  if (!plan || !limits) {
+function CurrentPlan({ data }: { data: ShopPlan }) {
+  const { plan, status } = data;
+  if (!plan) {
     return (
       <SettingsCard id="plan-current" title="Paket kamu">
-        <p className="text-sm text-muted-foreground">Toko belum punya paket. Hubungi tim Omza.</p>
+        <p className="text-sm text-muted-foreground">
+          {data.limits_plan_name
+            ? `Toko belum punya paket. Batas paket ${data.limits_plan_name} berlaku.`
+            : "Toko belum punya paket. Hubungi tim Omza."}
+        </p>
       </SettingsCard>
     );
   }
   const state = status ? SUBSCRIPTION_STATUS_LABELS[status] : null;
   return (
-    <>
-      <SettingsCard id="plan-current" title="Paket kamu">
-        <dl className="divide-y">
-          <Row label="Paket">{plan.name}</Row>
-          {state && (
-            <Row label="Status">
-              <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
-            </Row>
-          )}
-          {data.current_period_end && (
-            <Row label="Periode berakhir">{formatDate(data.current_period_end)}</Row>
-          )}
-          <Row label="Harga">{`${formatRupiah(plan.monthly_price)} / bulan`}</Row>
-          {data.mall_fee_bps !== null && (
-            <Row label="Fee mall per pesanan">{formatFeeBps(data.mall_fee_bps)}</Row>
-          )}
-        </dl>
-      </SettingsCard>
-      <SettingsCard
-        id="plan-limits"
-        title="Batas paket"
-        description="Untuk naik paket, hubungi tim Omza."
-      >
-        <dl className="divide-y">
-          <Row label="Produk">
-            {`${data.usage.products} / ${limits.max_products ?? "Tanpa batas"}`}
+    <SettingsCard id="plan-current" title="Paket kamu">
+      <dl className="divide-y">
+        <Row label="Paket">{plan.name}</Row>
+        {state && (
+          <Row label="Status">
+            <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
           </Row>
-          <Row label="Domain sendiri">{limits.custom_domain ? "Ya" : "Tidak"}</Row>
-        </dl>
-      </SettingsCard>
-    </>
+        )}
+        {data.current_period_end && (
+          <Row label="Periode berakhir">{formatDate(data.current_period_end)}</Row>
+        )}
+        <Row label="Harga">{`${formatRupiah(plan.monthly_price)} / bulan`}</Row>
+        {data.mall_fee_bps !== null && (
+          <Row label="Fee mall per pesanan">{formatFeeBps(data.mall_fee_bps)}</Row>
+        )}
+      </dl>
+    </SettingsCard>
+  );
+}
+
+const yesNo = (has: boolean) => (has ? "Ya" : "Tidak");
+const isFull = (used: number | null, max: number | null) =>
+  used !== null && max !== null && used >= max;
+
+function PlanLimitsCard({ limits, data }: { limits: PlanLimits; data: ShopPlan }) {
+  const staff = useStaffUsage().data ?? { max: limits.max_staff, used: null };
+  const { usage, unlocks } = data;
+  return (
+    <SettingsCard
+      id="plan-limits"
+      title="Batas paket"
+      description="Untuk naik paket, hubungi tim Omza."
+    >
+      <dl className="divide-y">
+        <Row
+          label="Produk"
+          unlockedBy={isFull(usage.products, limits.max_products) ? unlocks.more_products : null}
+        >
+          {`${usage.products} / ${limits.max_products ?? "Tanpa batas"}`}
+        </Row>
+        <Row label="Staf" unlockedBy={isFull(staff.used, staff.max) ? unlocks.more_staff : null}>
+          {staffText(staff)}
+        </Row>
+        <Row label="Tema">{limits.themes === null ? "Semua tema" : `${limits.themes} tema`}</Row>
+        <Row label="Domain sendiri" unlockedBy={unlocks.custom_domain}>
+          {yesNo(limits.custom_domain)}
+        </Row>
+        <Row label="Voucher" unlockedBy={unlocks.vouchers}>
+          {yesNo(limits.vouchers)}
+        </Row>
+        <Row label="Ekspor pelanggan" unlockedBy={unlocks.customer_export}>
+          {yesNo(limits.customer_export)}
+        </Row>
+      </dl>
+    </SettingsCard>
   );
 }
 
@@ -84,7 +129,8 @@ export function PlanPage() {
   } else {
     body = (
       <div className="min-w-0 space-y-6">
-        <PlanCards data={data} />
+        <CurrentPlan data={data} />
+        {data.limits && <PlanLimitsCard limits={data.limits} data={data} />}
       </div>
     );
   }

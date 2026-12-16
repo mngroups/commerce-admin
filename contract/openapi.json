@@ -1864,6 +1864,12 @@
                                   "custom_domain": {
                                     "type": "boolean"
                                   },
+                                  "vouchers": {
+                                    "type": "boolean"
+                                  },
+                                  "customer_export": {
+                                    "type": "boolean"
+                                  },
                                   "themes": {
                                     "nullable": true,
                                     "type": "number"
@@ -1877,6 +1883,8 @@
                                   "max_products",
                                   "max_staff",
                                   "custom_domain",
+                                  "vouchers",
+                                  "customer_export",
                                   "themes",
                                   "marketplace_channels"
                                 ],
@@ -2337,6 +2345,12 @@
                             "custom_domain": {
                               "type": "boolean"
                             },
+                            "vouchers": {
+                              "type": "boolean"
+                            },
+                            "customer_export": {
+                              "type": "boolean"
+                            },
                             "themes": {
                               "nullable": true,
                               "type": "number"
@@ -2350,10 +2364,16 @@
                             "max_products",
                             "max_staff",
                             "custom_domain",
+                            "vouchers",
+                            "customer_export",
                             "themes",
                             "marketplace_channels"
                           ],
                           "additionalProperties": false
+                        },
+                        "limits_plan_name": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "usage": {
                           "type": "object",
@@ -2375,9 +2395,27 @@
                             "custom_domain": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "more_staff": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "vouchers": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "customer_export": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
-                          "required": ["more_products", "custom_domain"],
+                          "required": [
+                            "more_products",
+                            "custom_domain",
+                            "more_staff",
+                            "vouchers",
+                            "customer_export"
+                          ],
                           "additionalProperties": false
                         },
                         "single_shop": {
@@ -2390,10 +2428,785 @@
                         "current_period_end",
                         "mall_fee_bps",
                         "limits",
+                        "limits_plan_name",
                         "usage",
                         "unlocks",
                         "single_shop"
                       ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "message", "code", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shop/plan/staff": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "max": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "used": {
+                          "nullable": true,
+                          "type": "number"
+                        }
+                      },
+                      "required": ["max", "used"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "message", "code", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shop/staff": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "user_id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "email": {
+                                "type": "string"
+                              },
+                              "roles": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "active": {
+                                "type": "boolean"
+                              },
+                              "can_reset_password": {
+                                "type": "boolean"
+                              },
+                              "is_self": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "user_id",
+                              "name",
+                              "email",
+                              "roles",
+                              "active",
+                              "can_reset_password",
+                              "is_self"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["items"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "message", "code", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "role_ids": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  }
+                },
+                "required": ["email", "name", "role_ids"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "member": {
+                          "type": "object",
+                          "properties": {
+                            "user_id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "roles": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "name"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "active": {
+                              "type": "boolean"
+                            },
+                            "can_reset_password": {
+                              "type": "boolean"
+                            },
+                            "is_self": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "user_id",
+                            "name",
+                            "email",
+                            "roles",
+                            "active",
+                            "can_reset_password",
+                            "is_self"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "created": {
+                          "type": "boolean"
+                        },
+                        "temporary_password": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["member", "created"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "message", "code", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shop/staff/roles": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "name", "description"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["items"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "message", "code", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shop/staff/{userId}/roles": {
+      "put": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role_ids": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  }
+                },
+                "required": ["role_ids"]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "userId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user_id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "name"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "can_reset_password": {
+                          "type": "boolean"
+                        },
+                        "is_self": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "user_id",
+                        "name",
+                        "email",
+                        "roles",
+                        "active",
+                        "can_reset_password",
+                        "is_self"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "message", "code", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shop/staff/{userId}/activate": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "userId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user_id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "name"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "can_reset_password": {
+                          "type": "boolean"
+                        },
+                        "is_self": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "user_id",
+                        "name",
+                        "email",
+                        "roles",
+                        "active",
+                        "can_reset_password",
+                        "is_self"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "message", "code", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shop/staff/{userId}/deactivate": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "userId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user_id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "name"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "can_reset_password": {
+                          "type": "boolean"
+                        },
+                        "is_self": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "user_id",
+                        "name",
+                        "email",
+                        "roles",
+                        "active",
+                        "can_reset_password",
+                        "is_self"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "message", "code", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shop/staff/{userId}/remove": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "userId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user_id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["user_id"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "message", "code", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shop/staff/{userId}/reset-password": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "userId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "temporary_password": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["temporary_password"],
                       "additionalProperties": false
                     }
                   },
@@ -3573,6 +4386,13 @@
                               "locked": {
                                 "type": "boolean"
                               },
+                              "outside_plan": {
+                                "type": "boolean"
+                              },
+                              "unlocked_by": {
+                                "nullable": true,
+                                "type": "string"
+                              },
                               "custom": {
                                 "type": "boolean"
                               }
@@ -3584,6 +4404,8 @@
                               "brand_color",
                               "palette",
                               "locked",
+                              "outside_plan",
+                              "unlocked_by",
                               "custom"
                             ],
                             "additionalProperties": false
@@ -5288,6 +6110,13 @@
                               "locked": {
                                 "type": "boolean"
                               },
+                              "outside_plan": {
+                                "type": "boolean"
+                              },
+                              "unlocked_by": {
+                                "nullable": true,
+                                "type": "string"
+                              },
                               "custom": {
                                 "type": "boolean"
                               }
@@ -5299,6 +6128,8 @@
                               "brand_color",
                               "palette",
                               "locked",
+                              "outside_plan",
+                              "unlocked_by",
                               "custom"
                             ],
                             "additionalProperties": false
@@ -6500,6 +7331,13 @@
                               "locked": {
                                 "type": "boolean"
                               },
+                              "outside_plan": {
+                                "type": "boolean"
+                              },
+                              "unlocked_by": {
+                                "nullable": true,
+                                "type": "string"
+                              },
                               "custom": {
                                 "type": "boolean"
                               }
@@ -6511,6 +7349,8 @@
                               "brand_color",
                               "palette",
                               "locked",
+                              "outside_plan",
+                              "unlocked_by",
                               "custom"
                             ],
                             "additionalProperties": false
