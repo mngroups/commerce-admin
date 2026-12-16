@@ -32,6 +32,16 @@ describe("PreviewPane", () => {
     expect(await frame()).toHaveAttribute("src", `${ORIGIN}/api/preview?token=t1`);
   });
 
+  it("takes its token from another source when given one", async () => {
+    const requestToken = vi.fn(async () => ({
+      token: "tema",
+      expires_at: new Date(Date.now() + 600_000).toISOString(),
+    }));
+    renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} requestToken={requestToken} />);
+    expect(await frame()).toHaveAttribute("src", `${ORIGIN}/api/preview?token=tema`);
+    expect(actions.previewTokenAction).not.toHaveBeenCalled();
+  });
+
   it("fetches a new token after a save when the old one is about to expire", async () => {
     actions.previewTokenAction
       .mockResolvedValueOnce(token("t1", 30_000))
