@@ -14,6 +14,8 @@ const server = {
   getActiveOrg: vi.fn(),
 };
 vi.mock("@/lib/permissions/server", () => server);
+const getPageTheme = vi.fn();
+vi.mock("@/lib/org-theme", () => ({ getPageTheme }));
 const env = { isSingleShop: vi.fn(() => false) };
 vi.mock("@/lib/env", () => env);
 vi.mock("@/features/shop/shop-context", () => ({
@@ -57,14 +59,34 @@ vi.mock("@/features/app-shell/components/app-shell", () => ({
   ),
 }));
 
-const { default: ProtectedLayout } = await import("../layout");
+const { default: ProtectedLayout, generateViewport } = await import("../layout");
 
 describe("protected layout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    getPageTheme.mockResolvedValue({ dark: false, heroColor: null, tokens: {} });
     server.getPermissions.mockResolvedValue(["shop.order:view"]);
     server.resolveLandingRoute.mockResolvedValue("/pesanan");
     server.getActiveOrg.mockResolvedValue({ org: { id: "o1", name: "PT A" }, orgCount: 2 });
+  });
+
+  it("colors the browser bar only for an organization with its own color", async () => {
+    expect(await generateViewport()).toEqual({});
+    getPageTheme.mockResolvedValue({ dark: true, heroColor: "#e11d48", tokens: {} });
+    expect(await generateViewport()).toEqual({ themeColor: "#e11d48" });
+  });
+
+  it("applies the theme after a navigation without a full load, and removes it on leaving", async () => {
+    headersGet.mockReturnValue(null);
+    const tokens = { "--primary": "#e11d48" };
+    getPageTheme.mockResolvedValue({ dark: true, heroColor: "#e11d48", tokens });
+    const root = document.documentElement;
+    const view = render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(root).toHaveClass("dark");
+    expect(root.style.getPropertyValue("--primary")).toBe("#e11d48");
+    view.unmount();
+    expect(root).not.toHaveClass("dark");
+    expect(root.style.getPropertyValue("--primary")).toBe("");
   });
 
   it("hands the active org to the shell", async () => {

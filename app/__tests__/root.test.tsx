@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const resolveLandingRoute = vi.fn();
 vi.mock("@/lib/permissions/server", () => ({ resolveLandingRoute }));
+const getPageTheme = vi.fn();
+vi.mock("@/lib/org-theme", () => ({ getPageTheme }));
 
 const { default: Home } = await import("../page");
 const { default: RootLayout } = await import("../layout");
@@ -26,11 +28,17 @@ describe("/ (landing)", () => {
 });
 
 describe("RootLayout", () => {
-  it("sets the language and the theme bootstrap script", () => {
-    const element = RootLayout({ children: <p>child</p> });
-    expect(element.props.lang).toBe("id");
-    const [head] = element.props.children;
-    expect(head.props.children.props.dangerouslySetInnerHTML.__html).toContain("monexa-theme");
+  it("renders plain <html> for the default theme", async () => {
+    getPageTheme.mockResolvedValue({ dark: false, heroColor: null, tokens: {} });
+    const { props } = await RootLayout({ children: <p>child</p> });
+    expect(props).toMatchObject({ lang: "id", className: undefined, style: {} });
+  });
+
+  it("puts the organization's mode and colors on <html>", async () => {
+    const tokens = { "--primary": "#e11d48" };
+    getPageTheme.mockResolvedValue({ dark: true, heroColor: "#e11d48", tokens });
+    const { props } = await RootLayout({ children: <p>child</p> });
+    expect(props).toMatchObject({ className: "dark", style: tokens });
   });
 });
 

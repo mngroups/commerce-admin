@@ -8,3 +8,8 @@
 
 /* Tailwind must scan the design system so the classes it uses are generated. */
 @source "../node_modules/@mono/ui/dist";
+
+/* Native controls (scrollbars, autofill) follow the organization's mode. */
+.dark {
+  color-scheme: dark;
+}
