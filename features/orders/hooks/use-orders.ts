@@ -18,6 +18,7 @@ import {
   confirmPaymentAction,
   getCourierRatesAction,
   getOrderAction,
+  linkCourierAction,
   listOrdersAction,
   receiveReturnAction,
   refundOrderAction,
@@ -71,6 +72,7 @@ const SIMPLE_ACTIONS = {
 export type OrderActionVars =
   | { id: string; kind: keyof typeof SIMPLE_ACTIONS }
   | { id: string; kind: "book"; choice: ServiceChoice }
+  | { id: string; kind: "link_courier"; externalId: string }
   | { id: string; kind: "ship"; body: ShipBody }
   | { id: string; kind: "cancel"; body: CancelBody };
 
@@ -78,6 +80,8 @@ async function runOrderAction(vars: OrderActionVars) {
   switch (vars.kind) {
     case "book":
       return unwrapServerAction(await bookCourierAction(vars.id, vars.choice));
+    case "link_courier":
+      return unwrapServerAction(await linkCourierAction(vars.id, vars.externalId));
     case "ship":
       return unwrapServerAction(await shipOrderAction(vars.id, vars.body));
     case "cancel":

@@ -11,6 +11,7 @@ import { useOrderAction } from "../hooks/use-orders";
 import { availableActions, type Order } from "../schema";
 import { BookCourierModal } from "./book-courier-modal";
 import { CancelOrderModal } from "./cancel-order-modal";
+import { LinkCourierModal } from "./link-courier-modal";
 import { ShipOrderModal } from "./ship-order-modal";
 
 type Dialog =
@@ -18,6 +19,7 @@ type Dialog =
   | "book"
   | "ship"
   | "cancel_courier"
+  | "link_courier"
   | "received"
   | "refund"
   | "cancel"
@@ -36,7 +38,7 @@ const CONFIRMS = {
     title: "Batalkan kurir?",
     description: (o: Order) =>
       o.courier?.status === "booking"
-        ? "Biteship belum memastikan kurir ini. Cek dulu di dasbor Biteship. Kalau kurirnya sudah terpesan, batalkan juga di sana supaya tidak datang dua kurir."
+        ? "Cek dasbor Biteship. Kalau kurirnya sudah terpesan, batalkan di sini dulu, baru di sana, supaya tidak datang dua kurir."
         : "Pesanan tetap diproses. Anda bisa memesan kurir lain sesudahnya.",
     label: "Batalkan kurir",
     done: "Kurir dibatalkan",
@@ -120,6 +122,11 @@ function OrderActionButtons({ order }: { order: Order }) {
           Catat dana dikembalikan
         </Button>
       )}
+      {kinds.includes("link_courier") && (
+        <Button className="min-h-10" disabled={busy} onClick={() => setDialog("link_courier")}>
+          Isi nomor pesanan Biteship
+        </Button>
+      )}
       {kinds.includes("check_courier") && (
         <Button
           variant="outline"
@@ -195,6 +202,12 @@ function OrderActionButtons({ order }: { order: Order }) {
         />
       ))}
       <BookCourierModal order={order} open={dialog === "book"} onClose={close} action={action} />
+      <LinkCourierModal
+        order={order}
+        open={dialog === "link_courier"}
+        onClose={close}
+        action={action}
+      />
       <ShipOrderModal order={order} open={dialog === "ship"} onClose={close} action={action} />
       <CancelOrderModal order={order} open={dialog === "cancel"} onClose={close} action={action} />
     </div>

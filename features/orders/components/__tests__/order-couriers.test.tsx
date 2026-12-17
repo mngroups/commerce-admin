@@ -20,6 +20,7 @@ const actions = {
   bookCourierAction: vi.fn(),
   cancelCourierAction: vi.fn(),
   checkCourierAction: vi.fn(),
+  linkCourierAction: vi.fn(),
   receiveReturnAction: vi.fn(),
   refundOrderAction: vi.fn(),
 };
@@ -198,6 +199,34 @@ describe("following a booked courier", () => {
     await open(order("paid", { status: "booking" }));
     await press("Batalkan kurir");
     expect((await dialog()).getByText(/supaya tidak datang dua kurir/)).toBeInTheDocument();
+  });
+
+  it("lets the seller name a courier that exists in Biteship without a known number", async () => {
+    actions.linkCourierAction.mockResolvedValue(ok(order("processing", {})));
+    await open(order("paid", { status: "booking", failure: "duplicate" }));
+    expect(panel().getByText(/sudah terpesan di Biteship/)).toBeInTheDocument();
+    expect(panel().getByRole("link", { name: "Buka dasbor Biteship" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Periksa status" })).not.toBeInTheDocument();
+    await press("Isi nomor pesanan Biteship");
+    const modal = await dialog();
+    const save = modal.getByRole("button", { name: "Hubungkan" });
+    expect(save).toBeDisabled();
+    await user.type(modal.getByLabelText("Nomor pesanan Biteship"), " 6a1b2c ");
+    await user.click(save);
+    await waitFor(() => expect(actions.linkCourierAction).toHaveBeenCalledWith("o1", "6a1b2c"));
+    await waitForModalClosed();
+    expect(await screen.findByText("Kurir ditemukan")).toBeInTheDocument();
+  });
+
+  it("keeps the form open when the number belongs to another parcel", async () => {
+    actions.linkCourierAction.mockResolvedValue(fail("Nomor itu bukan kurir untuk pesanan ini."));
+    await open(order("paid", { status: "booking", failure: "duplicate" }));
+    await press("Isi nomor pesanan Biteship");
+    const modal = await dialog();
+    await user.type(modal.getByLabelText("Nomor pesanan Biteship"), "x1");
+    await user.click(modal.getByRole("button", { name: "Hubungkan" }));
+    expect(await screen.findByText(/bukan kurir untuk pesanan ini/)).toBeInTheDocument();
+    expect(modal.getByLabelText("Nomor pesanan Biteship")).toHaveValue("x1");
   });
 
   it("says that the courier goes with a cancelled order", async () => {

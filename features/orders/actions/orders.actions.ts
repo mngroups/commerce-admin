@@ -77,6 +77,11 @@ export async function checkCourierAction(id: string) {
   return post(id, "courier/check");
 }
 
+/** Names the Biteship order of a booking whose answer got lost. */
+export async function linkCourierAction(id: string, externalId: string) {
+  return post(id, "courier/link", { external_id: externalId });
+}
+
 export async function cancelCourierAction(id: string) {
   return wrapServerAction(() =>
     apiData(`${orderPath(id)}/courier`, { method: "DELETE" }, orderSchema)
