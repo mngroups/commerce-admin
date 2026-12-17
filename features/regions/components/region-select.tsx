@@ -62,7 +62,7 @@ export function RegionSelect({
     return (
       <div role="group" aria-labelledby={`${id}-label`} className="space-y-1.5">
         <Label id={`${id}-label`}>{label}</Label>
-        <div className="flex min-w-0 items-start justify-between gap-3 rounded-xl border px-4 py-3">
+        <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border px-4 py-3">
           <p className="min-w-0 text-sm break-words">{shown}</p>
           <Button
             type="button"
