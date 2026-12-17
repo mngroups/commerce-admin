@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contractKeys } from "@/test-utils/contract";
-import { BOOKABLE, COURIER, ORDER, ORDER_RATES } from "@/test-utils/fixtures/order";
+import { BOOKABLE, COD_ORDER, COURIER, ORDER, ORDER_RATES } from "@/test-utils/fixtures/order";
 import {
   availableActions,
   formatAddress,
@@ -29,6 +29,10 @@ describe("order schemas mirror the API", () => {
   it("reads an order from an API without couriers", () => {
     const { courier, can_book, ...older } = ORDER;
     expect(orderSchema.parse(older)).toEqual({ ...older, courier, can_book });
+  });
+  it("reads an order from an API without COD", () => {
+    const { payment_method, buyer_history, ...older } = ORDER;
+    expect(orderSchema.parse(older)).toMatchObject({ payment_method: "", buyer_history: null });
   });
 });
 
@@ -119,4 +123,34 @@ describe("formatAddress", () => {
     expect(formatAddress({ recipient: "A", city: "Bogor", line2: 5 })).toEqual(["A", "Bogor"]);
     expect(formatAddress({})).toEqual([]);
   });
+});
+
+describe("availableActions for a COD order", () => {
+  const cod = (
+    status: (typeof ORDER)["status"],
+    courier: (typeof COURIER)["status"] | null = null
+  ) =>
+    availableActions({
+      ...COD_ORDER,
+      status,
+      can_book: status === "processing" && !courier,
+      courier: courier && { ...COURIER, status: courier },
+    });
+
+  it.each([
+    ["awaiting_confirmation", null, ["accept", "reject"]],
+    ["processing", null, ["book", "cancel"]],
+    ["processing", "pending", ["cancel_courier", "check_courier", "cancel"]],
+    ["shipped", "in_transit", ["check_courier"]],
+    ["shipped", null, []],
+    ["returning", "returning", ["received"]],
+    ["returned", "returned", []],
+    ["completed", "delivered", []],
+    ["cancelled", null, []],
+  ] as const)(
+    "offers the right actions for a COD order in %s (courier %s)",
+    (status, courier, expected) => {
+      expect(cod(status, courier)).toEqual(expected);
+    }
+  );
 });

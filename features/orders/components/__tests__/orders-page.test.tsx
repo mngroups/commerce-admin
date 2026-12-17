@@ -16,6 +16,9 @@ vi.mock("@mono/hooks", async (importOriginal) => ({
   useIsMobile: () => mobile,
 }));
 
+const useDashboard = vi.fn((_enabled: boolean) => ({ data: { awaiting_confirmation: 2 } }));
+vi.mock("@/features/dashboard/hooks/use-dashboard", () => ({ useDashboard }));
+
 const { OrdersPage } = await import("../orders-page");
 
 const ITEM: OrderListItem = {
@@ -25,6 +28,7 @@ const ITEM: OrderListItem = {
   channel: { id: "ch1", type: "own_store", name: "Toko" },
   buyer_name: "Budi Santoso",
   total: 235500,
+  payment_method: "manual_transfer",
   created_at: "2026-12-10T02:00:00Z",
 };
 
@@ -64,6 +68,7 @@ describe("OrdersPage", () => {
         .map((t) => t.textContent)
     ).toEqual([
       "Semua",
+      "Perlu dikonfirmasi (2)",
       "Menunggu pembayaran",
       "Dibayar",
       "Diproses",
@@ -140,5 +145,24 @@ describe("OrdersPage", () => {
       await screen.findByRole("link", { name: "Lihat detail INV/261210/0001" })
     ).toHaveAttribute("href", "/pesanan/o1");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("puts Perlu dikonfirmasi first among the tabs, with its count", async () => {
+    renderShop(<OrdersPage />);
+    const tabs = screen.getByRole("tablist", { name: "Status pesanan" });
+    const names = within(tabs)
+      .getAllByRole("tab")
+      .map((t) => t.textContent);
+    expect(names.slice(0, 2)).toEqual(["Semua", "Perlu dikonfirmasi (2)"]);
+  });
+
+  it("marks a COD order in the list", async () => {
+    listOrdersAction.mockResolvedValue({
+      items: [{ ...ITEM, status: "awaiting_confirmation", payment_method: "cod" }],
+      total: 1,
+    });
+    renderShop(<OrdersPage />);
+    const row = (await screen.findByText("INV/261210/0001")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("COD")).toBeInTheDocument();
   });
 });

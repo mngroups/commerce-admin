@@ -2,9 +2,21 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Can } from "@mono/auth/react";
-import { Badge, Button, DynamicModal, FloatingInput, Form, InfoNote, Skeleton } from "@mono/ui";
+import {
+  Badge,
+  Button,
+  DynamicModal,
+  FloatingInput,
+  Form,
+  InfoNote,
+  Label,
+  Skeleton,
+  Switch,
+} from "@mono/ui";
+import { formatIndonesianNumber } from "@mono/utils";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, type UseFormReturn, useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { ListError } from "@/components/list-states";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -15,11 +27,13 @@ import {
   useConnectShipping,
   useDisconnectShipping,
   useShippingAccount,
+  useUpdateCod,
   useUpdateShipping,
 } from "../hooks/use-shipping-account";
 import {
   BITESHIP_DASHBOARD,
   type ConnectShippingForm,
+  codFormSchema,
   connectShippingFormSchema,
   type ShippingAccount,
   type ShippingDetailsForm,
@@ -256,6 +270,72 @@ function DetailsForm({
   );
 }
 
+type CodInput = z.input<typeof codFormSchema>;
+type CodOutput = z.output<typeof codFormSchema>;
+
+/** Cash on delivery: live keys only, because a test key's couriers never collect money. */
+function CodForm({ account }: { account: ShippingAccount }) {
+  const update = useUpdateCod();
+  const live = account.mode === "live";
+  const form = useForm<CodInput, unknown, CodOutput>({
+    resolver: zodResolver(codFormSchema),
+    mode: "onChange",
+    values: { enabled: account.cod.enabled, limit: formatIndonesianNumber(account.cod.limit) },
+  });
+  const plain = form as unknown as UseFormReturn<CodInput>;
+  const submit = form.handleSubmit((cod) =>
+    update.mutate(cod, {
+      onSuccess: () => toast.success(cod.enabled ? "COD dinyalakan" : "Pengaturan COD disimpan"),
+    })
+  );
+  const { isDirty, isValid } = form.formState;
+  return (
+    <form onSubmit={submit} className="min-w-0 space-y-4 border-t pt-4">
+      <div className="space-y-1">
+        <h3 className="text-sm font-semibold">Bayar di tempat (COD)</h3>
+        <p className="text-xs text-muted-foreground">
+          Pembeli membayar tunai ke kurir. Toko mengonfirmasi tiap pesanan COD dalam 24 jam.
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Biaya COD ditanggung toko dan dipotong Biteship.
+        </p>
+      </div>
+      <Form {...plain}>
+        <Controller
+          control={plain.control}
+          name="enabled"
+          render={({ field }) => (
+            <div className="flex items-center gap-2">
+              <Switch
+                id="cod-enabled"
+                checked={field.value}
+                disabled={!live}
+                onCheckedChange={field.onChange}
+              />
+              <Label htmlFor="cod-enabled">Terima COD</Label>
+            </div>
+          )}
+        />
+        {!live && (
+          <p className="text-xs text-muted-foreground">
+            COD hanya bisa dinyalakan dengan kunci live Biteship.
+          </p>
+        )}
+        <FloatingInput control={plain.control} name="limit" label="Batas nilai COD" thousands />
+      </Form>
+      <div className="flex justify-end">
+        <Button
+          type="submit"
+          className="min-h-10"
+          disabled={!isDirty || !isValid || update.isPending}
+        >
+          Simpan COD
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function Connected({
   account,
   couriers,
@@ -294,6 +374,7 @@ function Connected({
       {account.problem && <PriceProblem problem={account.problem} />}
       <Webhook account={account} />
       <DetailsForm account={account} couriers={couriers} />
+      <CodForm account={account} />
       <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
         <Button
           type="button"

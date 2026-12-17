@@ -41,6 +41,7 @@ export const SHIPPING_ACCOUNT: ShippingAccount = {
   connected_at: "2026-12-16T02:00:00.000Z",
   last_webhook_at: "2026-12-16T03:30:00.000Z",
   problem: null,
+  cod: { enabled: false, limit: 1_000_000 },
   webhook: {
     url: "https://api.toko.test/store/v1/shipping/webhook/biteship/acc-1",
     header: "x-omza-webhook-secret",

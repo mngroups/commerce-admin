@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ChannelBadge } from "@/components/channel-badge";
+import { CodBadge } from "@/components/cod-badge";
 import { ListError } from "@/components/list-states";
 import { OrderStatusLabel } from "@/components/order-status-label";
 import { formatCount, formatDateTime } from "@/lib/format";
@@ -14,6 +15,7 @@ import { formatRupiah } from "@/lib/money";
 
 import { useOrder } from "../hooks/use-orders";
 import { formatAddress, type Order } from "../schema";
+import { BuyerRecord } from "./buyer-record";
 import { CourierPanel } from "./courier-panel";
 import { OrderActions } from "./order-actions";
 import { OrderDetailSkeleton } from "./order-detail-skeleton";
@@ -37,6 +39,7 @@ const PAYMENT_LABEL: Record<string, string> = {
   manual_transfer: "Transfer manual",
   xendit: "Xendit",
   marketplace: "Marketplace",
+  cod: "Bayar di tempat (COD)",
 };
 
 function Section({
@@ -119,6 +122,7 @@ function Buyer({ order }: { order: Order }) {
         {email && <p className="break-all text-muted-foreground">{email}</p>}
         {phone && <p className="text-muted-foreground">{phone}</p>}
       </div>
+      <BuyerRecord order={order} />
       {address.length > 0 && (
         <address className="min-w-0 not-italic">
           {address.map((line) => (
@@ -134,13 +138,25 @@ function Buyer({ order }: { order: Order }) {
 
 function PaymentAndShipment({ order }: { order: Order }) {
   const { payment, shipment } = order;
+  const cod = payment.method === "cod";
+  // A COD order's deadline is the seller's: it lapses unless they accept it.
+  const waiting = !cod || order.status === "awaiting_confirmation";
   return (
     <dl className="space-y-2">
       <Row label="Metode" value={PAYMENT_LABEL[payment.method] ?? payment.method} />
+      {cod && !payment.paid_at && (
+        <Row label="Tagih ke pembeli" value={formatRupiah(order.total)} strong />
+      )}
       {payment.paid_at ? (
         <Row label="Dibayar" value={formatDateTime(payment.paid_at)} />
       ) : (
-        payment.expires_at && <Row label="Batas bayar" value={formatDateTime(payment.expires_at)} />
+        payment.expires_at &&
+        waiting && (
+          <Row
+            label={cod ? "Batas konfirmasi" : "Batas bayar"}
+            value={formatDateTime(payment.expires_at)}
+          />
+        )
       )}
       <Row label="Kurir" value={[shipment.courier, shipment.service].filter(Boolean).join(" · ")} />
       <Row label="Nomor resi" value={shipment.tracking_number ?? "—"} />
@@ -185,6 +201,7 @@ export function OrderDetailPage({ id }: { id: string }) {
           <span className="flex flex-wrap items-center gap-1.5">
             <OrderStatusLabel status={order.status} />
             <ChannelBadge type={order.channel.type} />
+            <CodBadge method={order.payment.method} />
             <span className="text-sm text-muted-foreground">
               {formatDateTime(order.created_at)}
             </span>

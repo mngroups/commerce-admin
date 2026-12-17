@@ -12,9 +12,11 @@ import {
   disconnectShippingAction,
   getShippingAccountAction,
   tryCourierAction,
+  updateCodAction,
   updateShippingAction,
 } from "../actions/shipping-account.actions";
 import type {
+  CodSettings,
   ConnectShippingForm,
   ShippingDetailsForm,
   ShippingSettings,
@@ -59,6 +61,12 @@ export function useConnectShipping() {
 export function useUpdateShipping() {
   return useSettingsMutation(async (form: ShippingDetailsForm) =>
     unwrapServerAction(await updateShippingAction(form))
+  );
+}
+
+export function useUpdateCod() {
+  return useSettingsMutation(async (cod: CodSettings) =>
+    unwrapServerAction(await updateCodAction(cod))
   );
 }
 
