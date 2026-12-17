@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FloatingInput, FloatingSelect, Form } from "@mono/ui";
 import { useForm } from "react-hook-form";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { toast } from "@/lib/toast";
 
@@ -12,8 +12,9 @@ import { useUpdateShopSettings } from "../hooks/use-shop-settings";
 import { bankFormSchema, type ShopSettings } from "../schema";
 import { SettingsCard } from "./settings-card";
 
-/** `bank_choice` is the list's pick (or "Bank lain"); the schema strips it from what is saved. */
-type Values = z.infer<typeof bankFormSchema> & { bank_choice: string };
+/** `bank_choice` is the list's pick (or "Bank lain"); only `bank` itself is saved. */
+const formSchema = bankFormSchema.extend({ bank_choice: z.string() });
+type Values = z.infer<typeof formSchema>;
 
 const toForm = (s: ShopSettings): Values => {
   const saved = s.bank_transfer ?? { bank: "", account_number: "", account_name: "" };
@@ -24,14 +25,14 @@ const toForm = (s: ShopSettings): Values => {
 export function BankSection({ settings }: { settings: ShopSettings }) {
   const save = useUpdateShopSettings();
   const form = useForm<Values>({
-    resolver: zodResolver(bankFormSchema),
+    resolver: zodResolver(formSchema),
     mode: "onChange",
     defaultValues: toForm(settings),
   });
 
-  const submit = form.handleSubmit((bank_transfer) =>
+  const submit = form.handleSubmit(({ bank, account_number, account_name }) =>
     save.mutate(
-      { bank_transfer },
+      { bank_transfer: { bank, account_number, account_name } },
       {
         onSuccess: (next) => {
           toast.success("Pengaturan disimpan");
