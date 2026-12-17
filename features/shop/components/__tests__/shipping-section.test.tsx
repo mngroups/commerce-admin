@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PANJER, SESETAN } from "@/test-utils/fixtures/region";
 import { COURIER_RATE, SHIPPING_ACCOUNT, SHIPPING_SETTINGS } from "@/test-utils/fixtures/shop";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
@@ -16,6 +17,8 @@ const actions = {
   checkShippingAction: vi.fn(),
 };
 vi.mock("../../actions/shipping-account.actions", () => actions);
+const searchRegionsAction = vi.fn();
+vi.mock("@/features/regions/actions/regions.actions", () => ({ searchRegionsAction }));
 
 const { ShippingSection } = await import("../shipping-section");
 
@@ -37,6 +40,7 @@ describe("ShippingSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     answer(SHIPPING_SETTINGS);
+    searchRegionsAction.mockResolvedValue(ok([SESETAN, PANJER]));
     actions.connectShippingAction.mockResolvedValue(ok(CONNECTED));
     actions.updateShippingAction.mockResolvedValue(ok(CONNECTED));
     actions.disconnectShippingAction.mockResolvedValue(ok(SHIPPING_SETTINGS));
@@ -47,7 +51,8 @@ describe("ShippingSection", () => {
     const region = await card();
     expect(region.getByLabelText("Kunci API Biteship")).toHaveAttribute("type", "password");
     expect(region.getByLabelText("Alamat penjemputan")).toHaveValue("Jl. Contoh 1, Makassar");
-    expect(region.getByLabelText("Kode pos")).toHaveValue("90111");
+    // Only the postal code was saved: it is the summary until the seller picks a place.
+    expect(region.getByText("90111")).toBeInTheDocument();
     expect(region.getByText(/Paket Starter Biteship hanya bisa 3 kurir/)).toBeInTheDocument();
     expect(region.getByRole("button", { name: "Hubungkan Biteship" })).toBeDisabled();
   });
@@ -99,8 +104,11 @@ describe("ShippingSection", () => {
     for (const name of ["JNE", "J&T Express", "SiCepat"])
       await user.click(region.getByRole("checkbox", { name }));
     expect(await region.findByText("Pilih minimal satu kurir")).toBeInTheDocument();
-    await user.clear(region.getByLabelText("Kode pos"));
-    await user.type(region.getByLabelText("Kode pos"), "12");
+    // A place without a postal code cannot be a pickup address.
+    searchRegionsAction.mockResolvedValue(ok([{ ...SESETAN, postal_code: "" }]));
+    await user.click(region.getByRole("button", { name: "Ganti" }));
+    await user.type(region.getByLabelText("Kecamatan atau kelurahan"), "sesetan");
+    await user.click(await region.findByRole("button", { name: /Sesetan, Denpasar Selatan/ }));
     expect(await region.findByText("Kode pos harus 5 angka")).toBeInTheDocument();
     expect(region.getByRole("button", { name: "Hubungkan Biteship" })).toBeDisabled();
   });
@@ -127,13 +135,17 @@ describe("ShippingSection", () => {
     expect(writeText).toHaveBeenCalledWith("rahasia-webhook");
     const save = region.getByRole("button", { name: "Simpan" });
     expect(save).toBeDisabled();
-    await user.clear(region.getByLabelText("Kode pos"));
-    await user.type(region.getByLabelText("Kode pos"), "90222");
+    await user.click(region.getByRole("button", { name: "Ganti" }));
+    await user.type(region.getByLabelText("Kecamatan atau kelurahan"), "sesetan");
+    await user.click(await region.findByRole("button", { name: /Sesetan, Denpasar Selatan/ }));
+    expect(
+      region.getByText("Sesetan, Denpasar Selatan, Kota Denpasar, Bali 80223")
+    ).toBeInTheDocument();
     await user.click(save);
     await waitFor(() =>
       expect(actions.updateShippingAction).toHaveBeenCalledWith({
         couriers: ["jne", "sicepat"],
-        pickup: { ...SHIPPING_ACCOUNT.pickup, postal_code: "90222" },
+        pickup: { ...SHIPPING_ACCOUNT.pickup, postal_code: "80223" },
       })
     );
   });
@@ -175,14 +187,15 @@ describe("ShippingSection", () => {
     expect(region.getByText(/Pembeli masih melihat ongkir tetap/)).toBeInTheDocument();
     await user.click(region.getByRole("button", { name: "Coba ongkir dan pesan kurir" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await user.type(dialog.getByLabelText("Kode pos tujuan"), "12810");
+    await user.type(dialog.getByLabelText("Kecamatan atau kelurahan"), "sesetan");
+    await user.click(await dialog.findByRole("button", { name: /Sesetan, Denpasar Selatan/ }));
     await user.click(dialog.getByRole("button", { name: "Cek ongkir" }));
     await user.click(await dialog.findByRole("radio", { name: /JNE Reguler/ }));
     expect(dialog.getByText(/Rp\s?18\.500/)).toBeInTheDocument();
     await user.click(dialog.getByRole("button", { name: "Pesan kurir uji coba" }));
     expect(await dialog.findByText(/WYB-1/)).toBeInTheDocument();
     expect(actions.tryCourierAction).toHaveBeenLastCalledWith({
-      postal_code: "12810",
+      postal_code: "80223",
       book: { courier_code: "jne", service_code: "reg" },
     });
   });
@@ -211,7 +224,8 @@ describe("ShippingSection", () => {
     const region = await card();
     await user.click(region.getByRole("button", { name: "Coba ongkir dan pesan kurir" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await user.type(dialog.getByLabelText("Kode pos tujuan"), "12810");
+    await user.type(dialog.getByLabelText("Kecamatan atau kelurahan"), "sesetan");
+    await user.click(await dialog.findByRole("button", { name: /Sesetan, Denpasar Selatan/ }));
     await user.click(dialog.getByRole("button", { name: "Cek ongkir" }));
     expect(await dialog.findByText("Tidak ada kurir ke kode pos ini")).toBeInTheDocument();
   });

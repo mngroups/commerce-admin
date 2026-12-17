@@ -4,6 +4,9 @@ import { Checkbox, FloatingInput, FloatingTextarea, InfoNote, Label } from "@mon
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import { Controller } from "react-hook-form";
 
+import { RegionSelect } from "@/features/regions/components/region-select";
+import { savedSummary } from "@/features/regions/schema";
+
 import type { ShippingSettings } from "../schema";
 
 /** Biteship's Starter plan, read 2026-12-16: https://biteship.com/id/pricing */
@@ -77,11 +80,20 @@ export function ShippingFields<T extends FieldValues>({
           label="Alamat penjemputan"
           maxChars={255}
         />
-        <FloatingInput
+        <Controller
           control={control}
           name={at("pickup.postal_code")}
-          label="Kode pos"
-          inputMode="numeric"
+          render={({ field, fieldState }) => {
+            const code = (field.value as string) ?? "";
+            return (
+              <RegionSelect
+                summary={savedSummary({ postal_code: code })}
+                postalCode={code}
+                error={fieldState.error?.message}
+                onPick={(region) => field.onChange(region.postal_code)}
+              />
+            );
+          }}
         />
       </fieldset>
     </>

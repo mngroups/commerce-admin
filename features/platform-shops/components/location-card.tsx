@@ -5,6 +5,8 @@ import { Button, FloatingInput, Form, Skeleton } from "@mono/ui";
 import { useEffect, useState } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 
+import { RegionSelect } from "@/features/regions/components/region-select";
+import { type Region, savedSummary } from "@/features/regions/schema";
 import { LocationView } from "@/features/shop/components/location-view";
 import { SettingsCard } from "@/features/shop/components/settings-card";
 import type { ShopLocation } from "@/features/shop/location-schema";
@@ -56,6 +58,35 @@ function LocationForm({
     })
   );
 
+  const [line1, note, district, city, province, postalCode] = form.watch([
+    "line1",
+    "note",
+    "district",
+    "city",
+    "province",
+    "postal_code",
+  ]);
+  const { errors } = form.formState;
+  // The form only flags the field being typed in, so an address begun without a place says so here.
+  const started = line1.trim() !== "" || note.trim() !== "";
+  const placeError =
+    (started && postalCode.trim() === "") ||
+    errors.district ||
+    errors.city ||
+    errors.province ||
+    errors.postal_code ||
+    errors.region_code
+      ? "Pilih kecamatan atau kelurahan"
+      : undefined;
+  const pick = (r: Region) => {
+    const at = { shouldDirty: true, shouldValidate: true };
+    form.setValue("district", r.district, at);
+    form.setValue("city", r.city, at);
+    form.setValue("province", r.province, at);
+    form.setValue("postal_code", r.postal_code, at);
+    form.setValue("region_code", r.district_code, at);
+  };
+
   const field = (name: keyof LocationFormInput, label: string, extra = {}) => (
     <FloatingInput control={plain.control} name={name} label={label} {...extra} />
   );
@@ -64,12 +95,12 @@ function LocationForm({
     <Form {...plain}>
       <form onSubmit={submit} className="min-w-0 space-y-4">
         {field("line1", "Alamat")}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {field("district", "Kecamatan")}
-          {field("city", "Kota/Kabupaten")}
-          {field("province", "Provinsi")}
-          {field("postal_code", "Kode pos", { inputMode: "numeric" })}
-        </div>
+        <RegionSelect
+          summary={savedSummary({ district, city, province, postal_code: postalCode })}
+          postalCode={postalCode}
+          error={placeError}
+          onPick={pick}
+        />
         {field("note", "Catatan alamat (opsional)")}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {field("lat", "Lintang", { inputMode: "decimal" })}
@@ -78,10 +109,7 @@ function LocationForm({
         <p className="text-xs text-muted-foreground">
           Tempel koordinat dari Google Maps (mis. -6.2, 106.81) ke Lintang.
         </p>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {field("region_code", "Kode wilayah (Kemendagri)")}
-          {field("radius_km", "Radius layanan (km)", { inputMode: "decimal" })}
-        </div>
+        {field("radius_km", "Radius layanan (km)", { inputMode: "decimal" })}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" className="min-h-10" onClick={onDone}>
             Batal
