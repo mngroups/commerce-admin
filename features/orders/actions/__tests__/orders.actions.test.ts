@@ -53,6 +53,12 @@ describe("order actions", () => {
       { courier_code: "jne", service_code: "reg" },
     ],
     [
+      "link courier",
+      () => actions.linkCourierAction("o1", "6a1b"),
+      "/v1/orders/o1/courier/link",
+      { external_id: "6a1b" },
+    ],
+    [
       "check courier",
       () => actions.checkCourierAction("o1"),
       "/v1/orders/o1/courier/check",

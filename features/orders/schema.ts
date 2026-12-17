@@ -126,6 +126,7 @@ export type OrderActionKind =
   | "ship"
   | "cancel_courier"
   | "check_courier"
+  | "link_courier"
   | "complete"
   | "received"
   | "refund"
@@ -153,6 +154,9 @@ export function availableActions(
     case "paid":
     case "processing":
       if (!direct) return ["ship"];
+      // Booked, but Biteship did not say under which number: asking again finds nothing new.
+      if (order.courier?.status === "booking" && order.courier.failure === "duplicate")
+        return ["link_courier", "cancel_courier"];
       // Not known yet whether a courier is coming: ask again, or give up on it.
       if (order.courier?.status === "booking") return ["check_courier", "cancel_courier"];
       if (order.courier?.status === "pending") return ["cancel_courier", "check_courier", "cancel"];
