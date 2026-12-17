@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, DynamicModal, InfoNote, Input, Label, TipeOptionGroup } from "@mono/ui";
+import { Button, DynamicModal, InfoNote, TipeOptionGroup } from "@mono/ui";
 import { useState } from "react";
 
+import { RegionSelect } from "@/features/regions/components/region-select";
 import { formatRupiah } from "@/lib/money";
 
 import { useTryCourier } from "../hooks/use-shipping-account";
@@ -56,25 +57,20 @@ export function TryCourierModal({ open, onClose }: { open: boolean; onClose: () 
     >
       <div className="min-w-0 space-y-4">
         <form
-          className="flex flex-wrap items-end gap-2"
+          className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
             ask();
           }}
         >
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Label htmlFor="try-postal-code">Kode pos tujuan</Label>
-            <Input
-              id="try-postal-code"
-              inputMode="numeric"
-              maxLength={5}
-              value={postalCode}
-              onChange={(e) => {
-                setPostalCode(e.target.value.replace(/\D/g, ""));
-                restart();
-              }}
-            />
-          </div>
+          <RegionSelect
+            summary={null}
+            postalCode={postalCode}
+            onPick={(region) => {
+              setPostalCode(region.postal_code);
+              restart();
+            }}
+          />
           <Button
             type="submit"
             variant="outline"
