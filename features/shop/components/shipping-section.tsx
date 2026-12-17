@@ -11,6 +11,7 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import {
+  useCheckShipping,
   useConnectShipping,
   useDisconnectShipping,
   useShippingAccount,
@@ -88,7 +89,8 @@ function ConnectForm({
               dasbor Biteship
             </a>
             . Kunci uji coba bisa dipakai untuk mencoba dulu. Untuk kunci live, minta Biteship
-            mengaktifkan Order API dan isi saldo.
+            mengaktifkan Order API dan isi saldo. Saat dihubungkan, kunci live dicoba dengan satu
+            cek ongkir (sekitar Rp 5).
           </p>
         </div>
         <ShippingFields control={form.control} couriers={available_couriers} />
@@ -173,6 +175,52 @@ function Webhook({ account }: { account: ShippingAccount }) {
   );
 }
 
+/** Biteship refused the last price check: what to do, and a way to see whether it worked. */
+function PriceProblem({ problem }: { problem: NonNullable<ShippingAccount["problem"]> }) {
+  const check = useCheckShipping();
+  const again = () =>
+    check.mutate(undefined, {
+      onSuccess: ({ account }) =>
+        account?.problem
+          ? toast.info("Biteship masih menolak cek ongkir")
+          : toast.success("Ongkir kurir sudah jalan lagi"),
+    });
+  return (
+    <div className="min-w-0 space-y-3">
+      <InfoNote
+        type="warning"
+        title="Pembeli belum bisa memakai kurir"
+        description={
+          <>
+            <p>{problem.message}</p>
+            <p>
+              Sejak {formatDateTime(problem.since)}. Selama ini pembeli memakai ongkir tetap toko.
+              Kalau ongkir tetapnya Rp 0, pembeli tidak bisa memesan.
+            </p>
+            <a
+              href={BITESHIP_DASHBOARD}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block py-2 font-medium underline underline-offset-2"
+            >
+              Buka dasbor Biteship
+            </a>
+          </>
+        }
+      />
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-10"
+        disabled={check.isPending}
+        onClick={again}
+      >
+        Periksa lagi
+      </Button>
+    </div>
+  );
+}
+
 function DetailsForm({
   account,
   couriers,
@@ -243,6 +291,7 @@ function Connected({
           </Button>
         </div>
       )}
+      {account.problem && <PriceProblem problem={account.problem} />}
       <Webhook account={account} />
       <DetailsForm account={account} couriers={couriers} />
       <div className="flex flex-wrap justify-end gap-2 border-t pt-4">

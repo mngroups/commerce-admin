@@ -49,6 +49,13 @@ export async function disconnectShippingAction() {
   return write("DELETE");
 }
 
+/** One real price check on a live key (about Rp 5). */
+export async function checkShippingAction() {
+  return wrapServerAction(() =>
+    apiData(`${PATH}/check`, { method: "POST" }, shippingSettingsSchema)
+  );
+}
+
 export async function tryCourierAction(form: TryCourierForm) {
   return wrapServerAction(() =>
     apiData(`${PATH}/try`, { method: "POST", body: JSON.stringify(form) }, tryCourierResultSchema)

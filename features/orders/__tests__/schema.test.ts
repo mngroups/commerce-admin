@@ -94,7 +94,7 @@ describe("availableActions with couriers", () => {
     ["paid", null, true, ["book", "ship", "cancel"]],
     ["processing", "failed", true, ["book", "ship", "cancel"]],
     ["processing", "failed", false, ["ship", "cancel"]],
-    ["paid", "booking", false, ["check_courier", "cancel_courier"]],
+    ["paid", "booking", false, ["link_courier", "cancel_courier"]],
     ["processing", "pending", false, ["cancel_courier", "check_courier", "cancel"]],
     ["shipped", "in_transit", false, ["check_courier", "complete"]],
     ["shipped", "failed", false, ["complete"]],

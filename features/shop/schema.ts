@@ -133,6 +133,8 @@ export const shippingAccountSchema = z.object({
   pickup: pickupSchema,
   connected_at: z.string(),
   last_webhook_at: z.string().nullable(),
+  /** Why Biteship refuses prices now; buyers get no courier until it is solved. */
+  problem: z.object({ message: z.string(), since: z.string() }).nullable().default(null),
   webhook: z.object({ url: z.string(), header: z.string(), secret: z.string() }),
 });
 /** `GET /v1/shop/shipping-account`; connect, edit and disconnect answer the same. */

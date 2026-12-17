@@ -38,7 +38,7 @@ const CONFIRMS = {
     title: "Batalkan kurir?",
     description: (o: Order) =>
       o.courier?.status === "booking"
-        ? "Cek dasbor Biteship. Kalau kurirnya sudah terpesan, batalkan di sini dulu, baru di sana, supaya tidak datang dua kurir."
+        ? "Cek dulu di dasbor Biteship. Kalau kurirnya sudah terpesan, isi nomor pesanannya saja, atau batalkan juga di sana supaya tidak datang dua kurir."
         : "Pesanan tetap diproses. Anda bisa memesan kurir lain sesudahnya.",
     label: "Batalkan kurir",
     done: "Kurir dibatalkan",
