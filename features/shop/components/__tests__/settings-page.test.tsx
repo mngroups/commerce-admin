@@ -162,6 +162,69 @@ describe("SettingsPage", () => {
     );
   });
 
+  it("shows the saved bank in the list and picks another from it", async () => {
+    renderShop(<SettingsPage />);
+    const bank = await section("Rekening transfer");
+    const select = within(bank).getByRole("combobox", { name: "Bank" });
+    expect(select).toHaveTextContent("BCA");
+    expect(within(bank).queryByRole("textbox", { name: "Nama bank" })).not.toBeInTheDocument();
+    await userEvent.click(select);
+    await userEvent.type(screen.getByPlaceholderText("Cari bank"), "jago");
+    await userEvent.click(await screen.findByRole("option", { name: "Bank Jago" }));
+    await save(bank);
+    await waitFor(() =>
+      expect(actions.updateShopSettingsAction).toHaveBeenCalledWith({
+        bank_transfer: {
+          bank: "Bank Jago",
+          account_number: "1234567890",
+          account_name: "PT Contoh",
+        },
+      })
+    );
+  });
+
+  it("types the name of a bank that is not listed", async () => {
+    renderShop(<SettingsPage />);
+    const bank = await section("Rekening transfer");
+    await userEvent.click(within(bank).getByRole("combobox", { name: "Bank" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Bank lain" }));
+    const name = within(bank).getByRole("textbox", { name: "Nama bank" });
+    expect(name).toHaveValue("");
+    expect(within(bank).getByRole("button", { name: "Simpan" })).toBeDisabled();
+    await userEvent.type(name, "Bank Baru");
+    await save(bank);
+    await waitFor(() =>
+      expect(actions.updateShopSettingsAction).toHaveBeenCalledWith({
+        bank_transfer: {
+          bank: "Bank Baru",
+          account_number: "1234567890",
+          account_name: "PT Contoh",
+        },
+      })
+    );
+  });
+
+  it("opens a bank saved before the list as Bank lain with its name", async () => {
+    actions.getShopSettingsAction.mockResolvedValue({
+      ...SETTINGS,
+      bank_transfer: { bank: "Bank Lama", account_number: "1234567890", account_name: "PT Contoh" },
+    });
+    renderShop(<SettingsPage />);
+    const bank = await section("Rekening transfer");
+    expect(within(bank).getByRole("combobox", { name: "Bank" })).toHaveTextContent("Bank lain");
+    expect(within(bank).getByRole("textbox", { name: "Nama bank" })).toHaveValue("Bank Lama");
+  });
+
+  it("limits the typed bank name to 40 characters", async () => {
+    actions.getShopSettingsAction.mockResolvedValue({ ...SETTINGS, bank_transfer: null });
+    renderShop(<SettingsPage />);
+    const bank = await section("Rekening transfer");
+    await userEvent.click(within(bank).getByRole("combobox", { name: "Bank" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Bank lain" }));
+    await userEvent.type(within(bank).getByRole("textbox", { name: "Nama bank" }), "x".repeat(41));
+    expect(await within(bank).findByText("Maksimal 40 karakter")).toBeInTheDocument();
+  });
+
   it("checks the account number", async () => {
     actions.getShopSettingsAction.mockResolvedValue({ ...SETTINGS, bank_transfer: null });
     renderShop(<SettingsPage />);
