@@ -9,12 +9,15 @@ import { toast } from "@/lib/toast";
 
 import { useOrderAction } from "../hooks/use-orders";
 import { availableActions, type Order } from "../schema";
+import { AcceptOrderModal } from "./accept-order-modal";
 import { BookCourierModal } from "./book-courier-modal";
 import { CancelOrderModal } from "./cancel-order-modal";
 import { LinkCourierModal } from "./link-courier-modal";
 import { ShipOrderModal } from "./ship-order-modal";
 
 type Dialog =
+  | "accept"
+  | "reject"
   | "confirm"
   | "book"
   | "ship"
@@ -73,6 +76,21 @@ function OrderActionButtons({ order }: { order: Order }) {
 
   return (
     <div className="flex flex-wrap gap-2">
+      {kinds.includes("accept") && (
+        <Button className="min-h-10" disabled={busy} onClick={() => setDialog("accept")}>
+          Terima pesanan
+        </Button>
+      )}
+      {kinds.includes("reject") && (
+        <Button
+          variant="outline"
+          className="min-h-10"
+          disabled={busy}
+          onClick={() => setDialog("reject")}
+        >
+          Tolak
+        </Button>
+      )}
       {kinds.includes("confirm") && (
         <Button className="min-h-10" disabled={busy} onClick={() => setDialog("confirm")}>
           Konfirmasi pembayaran
@@ -209,7 +227,13 @@ function OrderActionButtons({ order }: { order: Order }) {
         action={action}
       />
       <ShipOrderModal order={order} open={dialog === "ship"} onClose={close} action={action} />
-      <CancelOrderModal order={order} open={dialog === "cancel"} onClose={close} action={action} />
+      <CancelOrderModal
+        order={order}
+        open={dialog === "cancel" || dialog === "reject"}
+        onClose={close}
+        action={action}
+      />
+      <AcceptOrderModal order={order} open={dialog === "accept"} onClose={close} action={action} />
     </div>
   );
 }

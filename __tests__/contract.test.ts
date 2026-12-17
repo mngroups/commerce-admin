@@ -5,6 +5,7 @@ import { contractKeys } from "@/test-utils/contract";
 describe("contractKeys", () => {
   it("reads the data keys of a response", () => {
     expect(contractKeys("/v1/dashboard", "get")).toEqual([
+      "awaiting_confirmation",
       "awaiting_payment",
       "low_stock",
       "orders_month",

@@ -5,6 +5,8 @@ import { z } from "zod";
 export const dashboardSchema = z.object({
   orders_today: z.number(),
   awaiting_payment: z.number(),
+  // Default: an API from before COD sends none.
+  awaiting_confirmation: z.number().default(0),
   ready_to_ship: z.number(),
   revenue_month: z.number(),
   revenue_prev_month: z.number(),

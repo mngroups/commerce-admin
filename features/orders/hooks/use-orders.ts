@@ -9,6 +9,7 @@ import { shopKey, useShopId } from "@/features/shop/shop-context";
 import { toast } from "@/lib/toast";
 
 import {
+  acceptOrderAction,
   bookCourierAction,
   cancelCourierAction,
   cancelOrderAction,
@@ -60,6 +61,7 @@ export function useCourierRates(id: string, enabled: boolean) {
 
 /** Steps that need nothing but the order. */
 const SIMPLE_ACTIONS = {
+  accept: (id: string) => acceptOrderAction(id),
   confirm: (id: string) => confirmPaymentAction(id),
   check: (id: string) => checkPaymentAction(id),
   complete: (id: string) => completeOrderAction(id),

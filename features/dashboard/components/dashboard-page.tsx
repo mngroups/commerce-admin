@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   ChevronRight,
+  ClipboardCheck,
   Clock,
   type LucideIcon,
   PackageMinus,
@@ -31,7 +32,7 @@ const CARD = "min-w-0 rounded-2xl border bg-card shadow-xs";
 // ── Perlu diproses ─────────────────────────────────────────────────────────
 
 type Todo = {
-  key: "awaiting_payment" | "ready_to_ship" | "low_stock";
+  key: "awaiting_confirmation" | "awaiting_payment" | "ready_to_ship" | "low_stock";
   label: string;
   hint: string;
   icon: LucideIcon;
@@ -41,6 +42,15 @@ type Todo = {
 };
 
 const TODOS: Todo[] = [
+  {
+    key: "awaiting_confirmation",
+    label: "Perlu dikonfirmasi",
+    hint: "Pesanan COD batal sendiri setelah 24 jam",
+    icon: ClipboardCheck,
+    tone: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
+    href: "/pesanan?status=awaiting_confirmation",
+    count: (d) => d.awaiting_confirmation,
+  },
   {
     key: "awaiting_payment",
     label: "Menunggu pembayaran",
@@ -73,6 +83,8 @@ const TODOS: Todo[] = [
 
 function TodoSection({ data }: { data: Dashboard }) {
   const allDone = TODOS.every((t) => t.count(data) === 0);
+  // Most shops take no COD: its tile shows only while orders wait for the seller.
+  const todos = TODOS.filter((t) => t.key !== "awaiting_confirmation" || t.count(data) > 0);
   return (
     <section aria-labelledby="todo-title" className="space-y-3">
       <h2 id="todo-title" className="text-base font-semibold">
@@ -89,8 +101,13 @@ function TodoSection({ data }: { data: Dashboard }) {
           Semua beres, tidak ada yang perlu diproses
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {TODOS.map((todo) => {
+        <div
+          className={cn(
+            "grid gap-3",
+            todos.length > 3 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"
+          )}
+        >
+          {todos.map((todo) => {
             const n = todo.count(data);
             const Icon = todo.icon;
             return (

@@ -45,6 +45,11 @@ export async function checkPaymentAction(id: string) {
   return post(id, "payment/check");
 }
 
+/** "Terima pesanan" on a COD order: its stock is sold and a courier can be booked. */
+export async function acceptOrderAction(id: string) {
+  return post(id, "accept");
+}
+
 export async function shipOrderAction(id: string, body: ShipBody) {
   return post(id, "ship", body);
 }

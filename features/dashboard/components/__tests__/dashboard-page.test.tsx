@@ -19,6 +19,7 @@ const days = Array.from({ length: 30 }, (_, i) => ({
 const DATA: Dashboard = {
   orders_today: 4,
   awaiting_payment: 2,
+  awaiting_confirmation: 1,
   ready_to_ship: 3,
   revenue_month: 2350000,
   revenue_prev_month: 2000000,
@@ -77,7 +78,13 @@ describe("DashboardPage", () => {
   });
 
   it("says all is done when nothing waits", () => {
-    state.data = { ...DATA, awaiting_payment: 0, ready_to_ship: 0, low_stock: [] };
+    state.data = {
+      ...DATA,
+      awaiting_confirmation: 0,
+      awaiting_payment: 0,
+      ready_to_ship: 0,
+      low_stock: [],
+    };
     renderPage();
     expect(screen.getByText("Semua beres, tidak ada yang perlu diproses")).toBeInTheDocument();
   });
@@ -168,5 +175,13 @@ describe("DashboardPage", () => {
     expect(
       screen.getByText("Ringkasan toko hanya untuk staf yang mengelola pesanan")
     ).toBeInTheDocument();
+  });
+
+  it("puts waiting COD orders on the dashboard, linked to that tab", () => {
+    renderPage();
+    const el = screen.getByTestId("tile-awaiting_confirmation");
+    expect(el).toHaveAttribute("href", "/pesanan?status=awaiting_confirmation");
+    expect(within(el).getByText("Perlu dikonfirmasi")).toBeInTheDocument();
+    expect(within(el).getByText("1")).toBeInTheDocument();
   });
 });

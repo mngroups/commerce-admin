@@ -14,6 +14,8 @@ export const orderListItemSchema = z.object({
   channel: channelSchema,
   buyer_name: z.string(),
   total: z.number(),
+  // Default: an API from before COD sends none.
+  payment_method: z.string().default(""),
   created_at: z.string(),
 });
 export const orderListSchema = z.object({ items: z.array(orderListItemSchema), total: z.number() });
@@ -54,6 +56,8 @@ export const ORDER_SOURCES = ["seller", "buyer", "system", "channel"] as const;
 /** GET /v1/orders/{id}; also the body every order action answers with. */
 export const orderSchema = orderListItemSchema.extend({
   external_order_id: z.string().nullable(),
+  /** COD orders only: how this buyer's number did in the shop before. */
+  buyer_history: z.object({ completed: z.number(), refused: z.number() }).nullable().default(null),
   buyer: z.object({
     email: z.string().nullable(),
     name: z.string().nullable(),
@@ -120,6 +124,8 @@ export type ShipBody = { courier?: string; tracking_number: string };
 export type CancelBody = { reason: string; refunded: boolean };
 
 export type OrderActionKind =
+  | "accept"
+  | "reject"
   | "confirm"
   | "check"
   | "book"
@@ -144,6 +150,7 @@ export function availableActions(
   order: Pick<Order, "status" | "channel" | "payment" | "courier" | "can_book">
 ): OrderActionKind[] {
   const direct = DIRECT_CHANNELS.has(order.channel.type);
+  if (order.payment.method === "cod") return codActions(order);
   // A gateway order is confirmed by the gateway; the seller can only ask it again.
   const pay: OrderActionKind = order.payment.method === "manual_transfer" ? "confirm" : "check";
   switch (order.status) {
@@ -168,6 +175,27 @@ export function availableActions(
       return direct ? ["received"] : [];
     case "returned":
       return direct ? ["refund"] : [];
+    default:
+      return [];
+  }
+}
+
+/**
+ * A COD order: the seller accepts or rejects it, then only a booked courier carries it, which
+ * collects the cash. No manual tracking number, no hand completion, nothing to refund.
+ */
+function codActions(order: Pick<Order, "status" | "courier" | "can_book">): OrderActionKind[] {
+  switch (order.status) {
+    case "awaiting_confirmation":
+      return ["accept", "reject"];
+    case "processing":
+      if (order.courier?.status === "booking") return ["link_courier", "cancel_courier"];
+      if (order.courier?.status === "pending") return ["cancel_courier", "check_courier", "cancel"];
+      return order.can_book ? ["book", "cancel"] : ["cancel"];
+    case "shipped":
+      return order.courier && ON_THE_WAY.has(order.courier.status) ? ["check_courier"] : [];
+    case "returning":
+      return ["received"];
     default:
       return [];
   }

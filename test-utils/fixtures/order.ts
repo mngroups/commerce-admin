@@ -7,8 +7,10 @@ export const ORDER: Order = {
   channel: { id: "ch1", type: "own_store", name: "Toko" },
   buyer_name: "Budi Santoso",
   total: 235500,
+  payment_method: "manual_transfer",
   created_at: "2026-12-10T02:00:00Z",
   external_order_id: null,
+  buyer_history: null,
   buyer: { email: "budi@contoh.id", name: "Budi Santoso", phone: "081234567890" },
   address: {
     recipient: "Budi Santoso",
@@ -68,6 +70,17 @@ export const BOOKABLE: Order = {
   status: "paid",
   can_book: true,
   shipment: { courier: "JNE", service: "Reguler", tracking_number: null },
+};
+
+/** A COD order of Rp 168.500 waiting for the seller; its buyer completed 3 and refused 1. */
+export const COD_ORDER: Order = {
+  ...ORDER,
+  status: "awaiting_confirmation",
+  total: 168500,
+  payment_method: "cod",
+  payment: { method: "cod", expires_at: "2026-12-11T02:00:00Z", paid_at: null },
+  buyer: { email: "budi@contoh.id", name: "Budi Santoso", phone: "+6281234567890" },
+  buyer_history: { completed: 3, refused: 1 },
 };
 
 export const ORDER_RATES: OrderRates = {

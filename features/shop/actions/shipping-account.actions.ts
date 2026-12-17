@@ -5,6 +5,7 @@ import { ApiError, wrapServerAction } from "@mono/auth";
 import { apiData } from "@/lib/api";
 
 import {
+  type CodSettings,
   type ConnectShippingForm,
   type ShippingDetailsForm,
   type ShippingState,
@@ -43,6 +44,11 @@ export async function connectShippingAction(form: ConnectShippingForm) {
 
 export async function updateShippingAction(form: ShippingDetailsForm) {
   return write("PATCH", form);
+}
+
+/** Turns cash on delivery on or off; the API refuses it on a test key. */
+export async function updateCodAction(cod: CodSettings) {
+  return write("PATCH", { cod });
 }
 
 export async function disconnectShippingAction() {

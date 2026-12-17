@@ -9,6 +9,7 @@ import { fail, ok } from "@/test-utils/query";
 import { OWNER, renderShop } from "@/test-utils/render-shop";
 
 const actions = {
+  updateCodAction: vi.fn(),
   getShippingAccountAction: vi.fn(),
   connectShippingAction: vi.fn(),
   updateShippingAction: vi.fn(),
@@ -243,5 +244,41 @@ describe("ShippingSection", () => {
     });
     expect(actions.getShippingAccountAction).not.toHaveBeenCalled();
     expect(screen.queryByRole("region", { name: "Pengiriman" })).not.toBeInTheDocument();
+  });
+
+  it("turns COD on only with a live account, and explains the fee", async () => {
+    actions.updateCodAction.mockResolvedValue(ok(CONNECTED));
+    answer(CONNECTED);
+    renderShop(<ShippingSection />);
+    const region = await card();
+    expect(
+      region.getByText("Biaya COD ditanggung toko dan dipotong Biteship.")
+    ).toBeInTheDocument();
+    await user.click(region.getByRole("switch", { name: "Terima COD" }));
+    await user.click(region.getByRole("button", { name: "Simpan COD" }));
+    await waitFor(() =>
+      expect(actions.updateCodAction).toHaveBeenCalledWith({ enabled: true, limit: 1_000_000 })
+    );
+  });
+
+  it("keeps COD off with a test key", async () => {
+    answer(SANDBOX);
+    renderShop(<ShippingSection />);
+    const region = await card();
+    expect(region.getByRole("switch", { name: "Terima COD" })).toBeDisabled();
+    expect(
+      region.getByText("COD hanya bisa dinyalakan dengan kunci live Biteship.")
+    ).toBeInTheDocument();
+  });
+
+  it("refuses a limit above Rp15.000.000 in the form", async () => {
+    answer(CONNECTED);
+    renderShop(<ShippingSection />);
+    const region = await card();
+    const limit = region.getByLabelText("Batas nilai COD");
+    await user.clear(limit);
+    await user.type(limit, "15000001");
+    expect(await region.findByText("Maksimal Rp 15.000.000")).toBeInTheDocument();
+    expect(region.getByRole("button", { name: "Simpan COD" })).toBeDisabled();
   });
 });

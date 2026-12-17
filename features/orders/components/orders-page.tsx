@@ -16,9 +16,11 @@ import { useCallback } from "react";
 import { z } from "zod";
 
 import { ChannelBadge } from "@/components/channel-badge";
+import { CodBadge } from "@/components/cod-badge";
 import { DetailButton } from "@/components/detail-button";
 import { ListEmpty, ListError } from "@/components/list-states";
 import { OrderStatusLabel } from "@/components/order-status-label";
+import { useDashboard } from "@/features/dashboard/hooks/use-dashboard";
 import { formatDateTime } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
@@ -51,7 +53,16 @@ const COLUMNS: TableColumn<OrderListItem>[] = [
   },
   { id: "channel", header: "Channel", cell: (o) => <ChannelBadge type={o.channel.type} /> },
   { id: "total", header: "Total", horizontalAlign: "right", cell: (o) => formatRupiah(o.total) },
-  { id: "status", header: "Status", cell: (o) => <OrderStatusLabel status={o.status} /> },
+  {
+    id: "status",
+    header: "Status",
+    cell: (o) => (
+      <span className="inline-flex flex-wrap items-center gap-1.5">
+        <OrderStatusLabel status={o.status} />
+        <CodBadge method={o.payment_method} />
+      </span>
+    ),
+  },
   { id: "actions", header: "Aksi", horizontalAlign: "right", cell: detailButton },
 ];
 
@@ -66,6 +77,7 @@ function OrderCard({ order: o }: { order: OrderListItem }) {
         <p className="min-w-0 text-sm break-words">{o.buyer_name}</p>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <ChannelBadge type={o.channel.type} />
+          <CodBadge method={o.payment_method} />
           <span>{formatDateTime(o.created_at)}</span>
         </div>
         <p className="text-sm font-medium">{formatRupiah(o.total)}</p>
@@ -86,6 +98,8 @@ function parseFilters(params: URLSearchParams) {
 
 export function OrdersPage() {
   const isMobile = useIsMobile();
+  // The dashboard's count: one query the dashboard already keeps warm.
+  const toConfirm = useDashboard(true).data?.awaiting_confirmation ?? 0;
   const { page, search, status, channel_id } = parseFilters(useSearchParams());
   const { data, isLoading, isError, refetch } = useOrders({
     page,
@@ -158,7 +172,11 @@ export function OrdersPage() {
     <div className="min-w-0 space-y-6 md:space-y-8">
       <PageHeader title="Pesanan" subtitle="Pesanan dari semua channel" linkComponent={Link} />
       <div className="min-w-0 space-y-4">
-        <OrderStatusTabs status={status} onChange={(next) => onFilterChange({ status: next })} />
+        <OrderStatusTabs
+          status={status}
+          toConfirm={toConfirm}
+          onChange={(next) => onFilterChange({ status: next })}
+        />
         <OrderFilters search={search} channelId={channel_id} onChange={onFilterChange} />
       </div>
       {body}

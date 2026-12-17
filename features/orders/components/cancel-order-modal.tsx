@@ -19,8 +19,9 @@ type Values = z.input<typeof cancelSchema>;
 
 const EMPTY: Values = { reason: "", refunded: false };
 
-/** The refund question only makes sense once the buyer has paid. */
-const isPaid = (status: Order["status"]) => status === "paid" || status === "processing";
+/** The refund question only makes sense once the buyer has paid; a COD buyer has not. */
+const isPaid = (order: Order) =>
+  order.payment.method !== "cod" && (order.status === "paid" || order.status === "processing");
 
 export function CancelOrderModal({
   order,
@@ -33,7 +34,9 @@ export function CancelOrderModal({
   onClose: () => void;
   action: ReturnType<typeof useOrderAction>;
 }) {
-  const paid = isPaid(order.status);
+  const paid = isPaid(order);
+  // Rejecting a COD order the shop never accepted.
+  const rejecting = order.status === "awaiting_confirmation";
   const form = useForm<Values>({
     resolver: zodResolver(cancelSchema),
     mode: "onChange",
@@ -50,7 +53,7 @@ export function CancelOrderModal({
       { id: order.id, kind: "cancel", body: { reason, refunded: paid && refunded } },
       {
         onSuccess: () => {
-          toast.success("Pesanan dibatalkan");
+          toast.success(rejecting ? "Pesanan ditolak" : "Pesanan dibatalkan");
           onClose();
         },
       }
@@ -61,16 +64,17 @@ export function CancelOrderModal({
     <DynamicModal
       open={open}
       onOpenChange={onClose}
-      title="Batalkan pesanan?"
+      title={rejecting ? "Tolak pesanan?" : "Batalkan pesanan?"}
       description={[
         order.courier?.status === "pending" && "Kurir ikut dibatalkan.",
         paid
           ? "Stok kembali tersedia. Kembalikan dana pembeli lewat rekening Anda."
           : "Stok yang dipesan kembali tersedia.",
+        rejecting && "Pembeli diberi tahu lewat email.",
       ]
         .filter(Boolean)
         .join(" ")}
-      confirmLabel="Batalkan pesanan"
+      confirmLabel={rejecting ? "Tolak pesanan" : "Batalkan pesanan"}
       cancelLabel="Batal"
       variant="danger"
       onConfirm={submit}

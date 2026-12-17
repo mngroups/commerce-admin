@@ -127,6 +127,19 @@ export const pickupSchema = z.object({
 });
 
 /** The shop's own Biteship account. The API key never comes back; the webhook secret must. */
+export const COD_LIMIT_DEFAULT = 1_000_000;
+export const COD_LIMIT_MIN = 10_000;
+export const COD_LIMIT_MAX = 15_000_000;
+
+/** Pengaturan → Pengiriman, COD: on or off, and the largest order it is offered for. */
+export const codFormSchema = z.object({
+  enabled: z.boolean(),
+  limit: rupiahField
+    .refine((n) => n >= COD_LIMIT_MIN, "Minimal Rp 10.000")
+    .refine((n) => n <= COD_LIMIT_MAX, "Maksimal Rp 15.000.000"),
+});
+export type CodSettings = z.output<typeof codFormSchema>;
+
 export const shippingAccountSchema = z.object({
   mode: z.enum(["sandbox", "live"]),
   couriers: z.array(z.string()),
@@ -135,6 +148,10 @@ export const shippingAccountSchema = z.object({
   last_webhook_at: z.string().nullable(),
   /** Why Biteship refuses prices now; buyers get no courier until it is solved. */
   problem: z.object({ message: z.string(), since: z.string() }).nullable().default(null),
+  // Default: an API from before COD sends none.
+  cod: z
+    .object({ enabled: z.boolean(), limit: z.number() })
+    .default({ enabled: false, limit: COD_LIMIT_DEFAULT }),
   webhook: z.object({ url: z.string(), header: z.string(), secret: z.string() }),
 });
 /** `GET /v1/shop/shipping-account`; connect, edit and disconnect answer the same. */
