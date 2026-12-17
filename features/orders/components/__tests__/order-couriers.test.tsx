@@ -94,7 +94,7 @@ describe("booking a courier from the order", () => {
     const modal = await dialog();
     await modal.findAllByRole("radio");
     await user.click(modal.getByRole("button", { name: "Pesan kurir" }));
-    expect(await screen.findByText(/Sedang dicek ke Biteship/)).toBeInTheDocument();
+    expect(await screen.findByText(/Lihat langkahnya di pesanan ini/)).toBeInTheDocument();
   });
 
   it("shows a low balance as the API says it, with a link to top up", async () => {
@@ -150,8 +150,8 @@ describe("following a booked courier", () => {
 
   it("links nothing but https and names no cost while the answer is missing", async () => {
     await open(order("paid", { status: "booking", cost: 0, tracking_url: "javascript:alert(1)" }));
-    expect(panel().getByText("Sedang dicek ke Biteship")).toBeInTheDocument();
-    expect(panel().queryByRole("link")).not.toBeInTheDocument();
+    expect(panel().getByText("Menunggu jawaban Biteship")).toBeInTheDocument();
+    expect(panel().queryByRole("link", { name: "Lacak paket" })).not.toBeInTheDocument();
     expect(panel().queryByText(/Rp/)).not.toBeInTheDocument();
   });
 
@@ -203,8 +203,8 @@ describe("following a booked courier", () => {
 
   it("lets the seller name a courier that exists in Biteship without a known number", async () => {
     actions.linkCourierAction.mockResolvedValue(ok(order("processing", {})));
-    await open(order("paid", { status: "booking", failure: "duplicate" }));
-    expect(panel().getByText(/sudah terpesan di Biteship/)).toBeInTheDocument();
+    await open(order("paid", { status: "booking" }));
+    expect(panel().getByText(/mungkin sudah terpesan/)).toBeInTheDocument();
     expect(panel().getByRole("link", { name: "Buka dasbor Biteship" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Periksa status" })).not.toBeInTheDocument();
     await press("Isi nomor pesanan Biteship");
@@ -220,7 +220,7 @@ describe("following a booked courier", () => {
 
   it("keeps the form open when the number belongs to another parcel", async () => {
     actions.linkCourierAction.mockResolvedValue(fail("Nomor itu bukan kurir untuk pesanan ini."));
-    await open(order("paid", { status: "booking", failure: "duplicate" }));
+    await open(order("paid", { status: "booking" }));
     await press("Isi nomor pesanan Biteship");
     const modal = await dialog();
     await user.type(modal.getByLabelText("Nomor pesanan Biteship"), "x1");

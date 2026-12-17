@@ -53,7 +53,7 @@ export function BookCourierModal({
       {
         onSuccess: (next) => {
           if (next.courier?.status === "booking")
-            toast.info("Sedang dicek ke Biteship. Tunggu sebentar.");
+            toast.info("Jawaban Biteship belum diterima. Lihat langkahnya di pesanan ini.");
           else toast.success("Kurir dipesan");
           close();
         },

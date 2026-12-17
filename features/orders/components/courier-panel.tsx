@@ -6,7 +6,7 @@ import { formatRupiah } from "@/lib/money";
 import type { OrderCourier } from "../schema";
 
 const STATUS_LABEL: Record<OrderCourier["status"], string> = {
-  booking: "Sedang dicek ke Biteship",
+  booking: "Menunggu jawaban Biteship",
   pending: "Menunggu dijemput",
   picked_up: "Sudah dijemput",
   in_transit: "Dalam perjalanan",
@@ -32,15 +32,7 @@ const FAILURE_COPY: Record<string, string> = {
   disposed: "Paket dimusnahkan oleh kurir. Hubungi Biteship.",
 };
 /** Failures the seller solves in Biteship's own dashboard. */
-const IN_DASHBOARD = new Set([
-  "balance",
-  "limit",
-  "plan",
-  "unavailable",
-  "unanswered",
-  "disposed",
-  "duplicate",
-]);
+const IN_DASHBOARD = new Set(["balance", "limit", "plan", "unavailable", "unanswered", "disposed"]);
 
 export function DashboardLink({ failure }: { failure: string | null | undefined }) {
   if (!failure || !IN_DASHBOARD.has(failure)) return null;
@@ -76,25 +68,20 @@ export function CourierPanel({ courier }: { courier: OrderCourier }) {
           </div>
         ))}
       </dl>
-      {status === "booking" && failure === "duplicate" && (
+      {status === "booking" && (
         <InfoNote
           type="warning"
           description={
             <>
               <p>
-                Kurir ini sudah terpesan di Biteship, tapi nomor pesanannya belum kami terima. Cari
-                di dasbor Biteship, lalu isi nomornya di sini.
+                Jawaban Biteship belum diterima, jadi kurir ini mungkin sudah terpesan. Cek di
+                dasbor Biteship. Kalau ada, isi nomor pesanannya di sini. Kalau tidak ada, tekan
+                Batalkan kurir setelah 10 menit, lalu pesan lagi.
               </p>
-              <DashboardLink failure={failure} />
+              <DashboardLink failure="unanswered" />
             </>
           }
         />
-      )}
-      {status === "booking" && failure !== "duplicate" && (
-        <p className="text-xs text-muted-foreground">
-          Jawaban Biteship belum diterima. Status diperiksa otomatis, atau tekan Periksa status
-          setelah setengah menit. Kalau setelah 10 menit tetap begini, tekan Batalkan kurir.
-        </p>
       )}
       {status === "failed" && (
         <InfoNote

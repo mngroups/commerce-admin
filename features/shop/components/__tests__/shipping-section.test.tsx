@@ -13,6 +13,7 @@ const actions = {
   updateShippingAction: vi.fn(),
   disconnectShippingAction: vi.fn(),
   tryCourierAction: vi.fn(),
+  checkShippingAction: vi.fn(),
 };
 vi.mock("../../actions/shipping-account.actions", () => actions);
 
@@ -184,6 +185,23 @@ describe("ShippingSection", () => {
       postal_code: "12810",
       book: { courier_code: "jne", service_code: "reg" },
     });
+  });
+
+  it("says why buyers get no courier, and checks again", async () => {
+    const problem = { message: "Saldo Biteship tidak cukup.", since: "2026-12-17T03:52:00.000Z" };
+    const broken = { ...CONNECTED, account: { ...SHIPPING_ACCOUNT, problem } };
+    answer(broken);
+    actions.checkShippingAction.mockResolvedValueOnce(ok(broken));
+    actions.checkShippingAction.mockResolvedValueOnce(ok(CONNECTED));
+    renderShop(<ShippingSection />);
+    const region = await card();
+    expect(region.getByText("Saldo Biteship tidak cukup.")).toBeInTheDocument();
+    expect(region.getByRole("link", { name: "Buka dasbor Biteship" })).toBeInTheDocument();
+    await user.click(region.getByRole("button", { name: "Periksa lagi" }));
+    expect(await screen.findByText("Biteship masih menolak cek ongkir")).toBeInTheDocument();
+    await user.click(region.getByRole("button", { name: "Periksa lagi" }));
+    expect(await screen.findByText("Ongkir kurir sudah jalan lagi")).toBeInTheDocument();
+    expect(region.queryByText("Saldo Biteship tidak cukup.")).not.toBeInTheDocument();
   });
 
   it("says when no courier reaches the trial address", async () => {

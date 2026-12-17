@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 
 import {
+  checkShippingAction,
   connectShippingAction,
   disconnectShippingAction,
   getShippingAccountAction,
@@ -64,6 +65,12 @@ export function useUpdateShipping() {
 export function useDisconnectShipping() {
   return useSettingsMutation(async (_: undefined) =>
     unwrapServerAction(await disconnectShippingAction())
+  );
+}
+
+export function useCheckShipping() {
+  return useSettingsMutation(async (_: undefined) =>
+    unwrapServerAction(await checkShippingAction())
   );
 }
 

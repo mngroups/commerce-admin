@@ -46,6 +46,7 @@ describe("shipping account data", () => {
     await actions.connectShippingAction({ api_key: "k", ...DETAILS });
     await actions.updateShippingAction(DETAILS);
     await actions.disconnectShippingAction();
+    await actions.checkShippingAction();
     apiData.mockResolvedValue({ rates: [COURIER_RATE], booking: null });
     expect(await actions.tryCourierAction({ postal_code: "12810" })).toEqual({
       ok: true,
@@ -55,6 +56,7 @@ describe("shipping account data", () => {
       [PATH, "PUT", JSON.stringify({ api_key: "k", ...DETAILS })],
       [PATH, "PATCH", JSON.stringify(DETAILS)],
       [PATH, "DELETE", undefined],
+      [`${PATH}/check`, "POST", undefined],
       [`${PATH}/try`, "POST", '{"postal_code":"12810"}'],
     ]);
   });
