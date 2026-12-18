@@ -16,8 +16,8 @@ vi.mock("@mono/hooks", async (importOriginal) => ({
   useIsMobile: () => mobile,
 }));
 
-const useDashboard = vi.fn((_enabled: boolean) => ({ data: { awaiting_confirmation: 2 } }));
-vi.mock("@/features/dashboard/hooks/use-dashboard", () => ({ useDashboard }));
+const getDashboardAction = vi.fn();
+vi.mock("@/features/dashboard/actions/dashboard.actions", () => ({ getDashboardAction }));
 
 const { OrdersPage } = await import("../orders-page");
 
@@ -37,7 +37,10 @@ describe("OrdersPage", () => {
     vi.clearAllMocks();
     mobile = false;
     window.history.replaceState(null, "", "/pesanan");
-    listOrdersAction.mockResolvedValue({ items: [ITEM], total: 1 });
+    // The tab count asks for one awaiting order and reads the total.
+    listOrdersAction.mockImplementation(async (p: { page_size: number }) =>
+      p.page_size === 1 ? { items: [], total: 2 } : { items: [ITEM], total: 1 }
+    );
     listChannelsAction.mockResolvedValue([
       { id: "ch1", type: "own_store", name: "Toko", status: "active" },
       { id: "ch2", type: "shopee", name: "Shopee", status: "active" },
@@ -132,7 +135,15 @@ describe("OrdersPage", () => {
   });
 
   it("shows an error with a retry", async () => {
-    listOrdersAction.mockRejectedValueOnce(new Error("down"));
+    let failed = false;
+    listOrdersAction.mockImplementation(async (p: { page_size: number }) => {
+      if (p.page_size === 1) return { items: [], total: 0 };
+      if (!failed) {
+        failed = true;
+        throw new Error("down");
+      }
+      return { items: [ITEM], total: 1 };
+    });
     renderShop(<OrdersPage />);
     await userEvent.click(await screen.findByRole("button", { name: "Coba lagi" }));
     expect(await screen.findByText("INV/261210/0001")).toBeInTheDocument();
@@ -149,11 +160,23 @@ describe("OrdersPage", () => {
 
   it("puts Perlu dikonfirmasi first among the tabs, with its count", async () => {
     renderShop(<OrdersPage />);
+    await screen.findByRole("tab", { name: "Perlu dikonfirmasi (2)" });
     const tabs = screen.getByRole("tablist", { name: "Status pesanan" });
     const names = within(tabs)
       .getAllByRole("tab")
       .map((t) => t.textContent);
     expect(names.slice(0, 2)).toEqual(["Semua", "Perlu dikonfirmasi (2)"]);
+  });
+
+  it("counts the awaiting orders with a one-row list, not the dashboard", async () => {
+    renderShop(<OrdersPage />);
+    await screen.findByRole("tab", { name: "Perlu dikonfirmasi (2)" });
+    expect(listOrdersAction).toHaveBeenCalledWith({
+      page: 1,
+      page_size: 1,
+      status: "awaiting_confirmation",
+    });
+    expect(getDashboardAction).not.toHaveBeenCalled();
   });
 
   it("marks a COD order in the list", async () => {

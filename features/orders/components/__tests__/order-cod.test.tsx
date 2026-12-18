@@ -87,6 +87,14 @@ describe("a COD order", () => {
     expect(modal.queryByText("Dana sudah dikembalikan ke pembeli")).toBeNull();
   });
 
+  it.each(["cancelled", "returning", "returned"] as const)(
+    "asks nothing of the buyer once a COD order is %s",
+    async (status) => {
+      await open({ status });
+      expect(screen.queryByText("Tagih ke pembeli")).toBeNull();
+    }
+  );
+
   it("shows no buyer record on a prepaid order", async () => {
     await open({
       payment_method: "manual_transfer",

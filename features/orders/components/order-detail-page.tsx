@@ -136,6 +136,9 @@ function Buyer({ order }: { order: Order }) {
   );
 }
 
+/** A COD order the courier may still collect from the buyer. */
+const COLLECTING: readonly string[] = ["awaiting_confirmation", "processing", "shipped"];
+
 function PaymentAndShipment({ order }: { order: Order }) {
   const { payment, shipment } = order;
   const cod = payment.method === "cod";
@@ -144,7 +147,7 @@ function PaymentAndShipment({ order }: { order: Order }) {
   return (
     <dl className="space-y-2">
       <Row label="Metode" value={PAYMENT_LABEL[payment.method] ?? payment.method} />
-      {cod && !payment.paid_at && (
+      {cod && !payment.paid_at && COLLECTING.includes(order.status) && (
         <Row label="Tagih ke pembeli" value={formatRupiah(order.total)} strong />
       )}
       {payment.paid_at ? (
