@@ -27,26 +27,62 @@ const menuHrefs = MENU_ITEMS.flatMap((entry) =>
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) {
-      return name === "__tests__" || full.endsWith(path.join("features", "guide"))
-        ? []
-        : sourceFiles(full);
-    }
+    if (statSync(full).isDirectory()) return name === "__tests__" ? [] : sourceFiles(full);
     return /\.(ts|tsx)$/.test(name) ? [full] : [];
   });
 }
 
-const SOURCE = ["features", "components", "lib"]
-  .flatMap((d) => sourceFiles(path.join(ROOT, d)))
-  .map((f) => readFileSync(f, "utf8"))
-  .join("\n");
+/** The screen's code with comments removed, so a label only in a comment does not count. */
+const screenCode = (files: string[]) =>
+  files
+    .map((file) =>
+      readFileSync(file, "utf8")
+        .replace(/(^|[\s{])\/\*[\s\S]*?\*\//g, "$1")
+        .replace(/(^|[\s;{}])\/\/.*$/gm, "$1")
+    )
+    .join("\n");
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Whether the code shows `label` whole: as a whole string literal or a whole JSX text. */
+const shows = (code: string, label: string) =>
+  new RegExp(`(["'\`]${escapeRegExp(label)}["'\`])|(>\\s*${escapeRegExp(label)}\\s*<)`).test(code);
+
+/** Where each guide's screen lives. Shared pieces (menu, components) count for every guide. */
+const SCREEN_DIRS: Record<string, string[]> = {
+  "/pengaturan": ["features/shop", "features/storefront", "features/products"],
+  "/tampilan-toko": ["features/storefront"],
+  "/pengaturan/paket": ["features/plan"],
+  "/pengaturan/staf": ["features/staff"],
+  "/pengaturan/tagihan": ["features/billing"],
+  "/dashboard": ["features/dashboard"],
+  "/pesanan": ["features/orders"],
+  "/produk": ["features/products", "features/categories"],
+  "/stok": ["features/stock", "features/products"],
+  "/voucher": ["features/vouchers"],
+  "/pelanggan": ["features/customers"],
+  "/platform/toko": ["features/platform-shops"],
+  "/platform/tagihan": ["features/platform-billing"],
+  "/platform/tema": ["features/platform-themes"],
+};
+
+const SHARED = ["components", "features/app-shell"].flatMap((d) => sourceFiles(path.join(ROOT, d)));
+
+const noteText = (n: string | { text: string }) => (typeof n === "string" ? n : n.text);
 
 const texts = (t: (typeof GUIDE_TOPICS)[number]) => [
   t.title,
   t.summary,
   ...t.steps.map((s) => s.text),
-  ...(t.notes ?? []),
+  ...(t.notes ?? []).map(noteText),
 ];
+
+const topic = (id: string) => {
+  const t = GUIDE_TOPICS.find((x) => x.id === id);
+  if (!t) throw new Error(id);
+  return t;
+};
+const all = (id: string) => texts(topic(id)).join("\n");
 
 const quoted = (text: string) => [...text.matchAll(/“([^”]+)”/g)].map((m) => m[1]);
 
@@ -102,16 +138,69 @@ describe("guide content", () => {
     }
   });
 
-  it("quotes only labels that are on screen", () => {
+  it("quotes only labels that the guide's own screen shows", () => {
     const statusLabels = new Set(Object.values(ORDER_STATUS_LABEL));
-    const missing = GUIDE_TOPICS.flatMap((t) =>
-      texts(t)
+    const missing = GUIDE_TOPICS.flatMap((t) => {
+      const dirs = new Set(
+        [t.href, ...t.steps.flatMap((s) => (s.href ? [s.href] : []))].flatMap(
+          (h) => SCREEN_DIRS[h] ?? []
+        )
+      );
+      const code = screenCode([
+        ...SHARED,
+        ...[...dirs].flatMap((d) => sourceFiles(path.join(ROOT, d))),
+      ]);
+      return texts(t)
         .flatMap(quoted)
-        .filter((label) => !SOURCE.includes(label))
+        .filter((label) => !shows(code, label))
         .filter((label) => !statusLabels.has(label) && !EXTERNAL_LABELS.has(label))
-        .map((label) => `${t.id}: “${label}”`)
-    );
+        .map((label) => `${t.id}: “${label}”`);
+    });
     expect(missing).toEqual([]);
+  });
+
+  it("maps every guide screen to its source folders", () => {
+    for (const t of GUIDE_TOPICS) expect(Object.keys(SCREEN_DIRS), t.href).toContain(t.href);
+  });
+
+  it("stops a voucher the way the screen does", () => {
+    expect(all("voucher")).toMatch(/“Ubah”.*“Aktif”/);
+    expect(
+      topic("voucher")
+        .steps.map((s) => s.text)
+        .join(" ")
+    ).not.toContain("“Akhiri”");
+  });
+
+  it("uploads product photos after the product is saved", () => {
+    const steps = topic("produk").steps.map((s) => s.text);
+    const saved = steps.findIndex((s) => s.includes("“Simpan”"));
+    const photo = steps.findIndex((s) => s.includes("foto"));
+    expect(saved).toBeGreaterThan(-1);
+    expect(photo).toBeGreaterThan(saved);
+  });
+
+  it("ships an order with and without Biteship, and says COD needs a courier", () => {
+    expect(all("pesanan")).toContain("“Kirim pesanan”");
+    expect(all("pesanan")).toMatch(/COD[^.]*“Pesan kurir”/);
+    expect(all("pesanan")).toContain("7 hari");
+  });
+
+  it("shows the Dashboard guide only to who can see orders", () => {
+    for (const s of topic("dashboard").steps) expect(s.href, s.text).toBe("/pesanan");
+  });
+
+  it("saves COD after switching it on, and keeps Lokasi toko out of single-shop guides", () => {
+    expect(all("pengaturan-toko")).toContain("“Simpan COD”");
+    const lokasi = (topic("pengaturan-toko").notes ?? []).find((n) =>
+      noteText(n).includes("Lokasi")
+    );
+    expect(typeof lokasi === "object" && lokasi.saasOnly).toBe(true);
+  });
+
+  it("names the real buttons for staff passwords and theme access", () => {
+    expect(all("staf")).toMatch(/kalau muncul/i);
+    expect(all("platform-tema")).toContain("tekan “Beri akses”");
   });
 
   it("uses no jargon and mentions nothing unbuilt", () => {

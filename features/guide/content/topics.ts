@@ -54,14 +54,14 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         text: "Untuk ongkir otomatis dan pesan kurir: isi “Kunci API Biteship” dan alamat penjemputan di “Pengiriman”, lalu tekan “Hubungkan Biteship”.",
       },
       {
-        text: "Untuk bayar di tempat, nyalakan “Terima COD” di “Bayar di tempat (COD)” dan atur “Batas nilai COD”.",
+        text: "Untuk bayar di tempat, nyalakan “Terima COD” di “Bayar di tempat (COD)”, atur “Batas nilai COD”, lalu tekan “Simpan COD”.",
       },
       { text: "Di “Pesanan & ongkir”, atur “Batas bayar (jam)” untuk pesanan transfer." },
     ],
     notes: [
       "Uang dari pembayaran online masuk langsung ke akun Xendit toko Anda.",
       "COD hanya bisa dinyalakan dengan kunci Biteship asli, bukan kunci uji coba.",
-      "“Lokasi toko” diatur oleh tim Omza.",
+      { text: "“Lokasi toko” diatur oleh tim Omza.", saasOnly: true },
     ],
   },
   {
@@ -111,7 +111,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     steps: [
       { text: "Buka “Pengaturan” → “Staf”, lalu tekan “Tambah staf”." },
       { text: "Isi nama dan email, lalu pilih perannya." },
-      { text: "Tekan “Tambah”. Berikan password sementara yang muncul kepada staf itu." },
+      { text: "Tekan “Tambah”. Kalau muncul password sementara, berikan kepada staf itu." },
       { text: "Untuk mengubah peran atau menonaktifkan staf, tekan “Lihat detail” pada barisnya." },
     ],
     notes: [
@@ -147,12 +147,16 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     href: "/dashboard",
     linkLabel: "Dashboard",
     steps: [
-      { text: "Buka “Dashboard”." },
-      { text: "Angka di atas menunjukkan pesanan dan pendapatan hari ini dan bulan ini." },
+      { text: "Buka “Dashboard”.", href: "/pesanan" },
       {
-        text: "Kartu “Menunggu pembayaran”, “Perlu dikonfirmasi”, “Siap dikirim”, dan “Stok menipis” menunjukkan hal yang perlu ditangani.",
+        text: "Kartu di bagian atas menunjukkan hal yang perlu ditangani, seperti “Menunggu pembayaran”, “Siap dikirim”, dan “Stok menipis”.",
+        href: "/pesanan",
       },
-      { text: "Tekan kartu itu untuk langsung membuka daftarnya." },
+      { text: "Tekan kartu itu untuk langsung membuka daftarnya.", href: "/pesanan" },
+      {
+        text: "Di bawahnya ada jumlah pesanan dan pendapatan hari ini dan bulan ini.",
+        href: "/pesanan",
+      },
     ],
   },
   {
@@ -179,14 +183,16 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         text: "Transfer bank: cek mutasi rekening, lalu tekan “Konfirmasi pembayaran”. Pembayaran online berubah menjadi dibayar sendiri.",
       },
       { text: "COD: tekan “Terima pesanan” atau “Tolak” paling lambat 24 jam." },
-      { text: "Kirim barang: tekan “Pesan kurir”, atau “Isi resi manual” kalau mengirim sendiri." },
+      {
+        text: "Kirim barang: tekan “Pesan kurir”. Kalau toko belum memakai Biteship, tekan “Kirim pesanan” lalu isi nomor resi.",
+      },
       { text: "Setelah paket sampai, pesanan selesai otomatis atau tekan “Selesaikan”." },
     ],
     notes: [
       "Tombol aksi hanya muncul untuk staf yang boleh memproses pesanan.",
-      "Pesanan COD yang tidak dijawab dalam 24 jam dibatalkan otomatis.",
+      "Pesanan COD yang tidak dijawab dalam 24 jam dibatalkan otomatis. Pesanan COD wajib dikirim lewat “Pesan kurir”.",
       "Paket COD yang ditolak pembeli kembali ke toko. Tekan “Barang sudah diterima” saat barang sampai.",
-      "Pesanan transfer yang telat dibayar masih bisa dikonfirmasi dari tab “Kedaluwarsa”.",
+      "Pesanan transfer yang telat dibayar masih bisa dikonfirmasi dari tab “Kedaluwarsa”, paling lama 7 hari.",
     ],
   },
   {
@@ -202,8 +208,8 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       {
         text: "Kalau produk punya ukuran atau warna, tekan “Tambah opsi”, lalu isi harga dan stok tiap varian.",
       },
-      { text: "Isi berat dalam gram agar ongkir terhitung benar." },
-      { text: "Unggah foto, lalu pilih foto utama dengan “Jadikan utama”." },
+      { text: "Isi berat dalam gram agar ongkir terhitung benar, lalu tekan “Simpan”." },
+      { text: "Di halaman produk yang terbuka, unggah foto dan pilih “Jadikan utama”." },
       { text: "Atur kategori di “Katalog & Stok” → “Kategori”.", href: "/kategori" },
       { text: "Isi “Kategori mall” agar produk bisa tampil di mall Omza.", saasOnly: true },
     ],
@@ -248,9 +254,11 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       { text: "Isi kode voucher dan pilih potongan dalam persen atau rupiah." },
       { text: "Atur minimal belanja, kuota, batas per pembeli, dan periodenya." },
       { text: "Simpan. Bagikan kodenya ke pembeli." },
-      { text: "Untuk menghentikan voucher sebelum waktunya, tekan “Akhiri”." },
+      { text: "Untuk menghentikan voucher, tekan “Ubah” lalu matikan “Aktif”." },
     ],
-    notes: ["Voucher tersedia di paket tertentu. Voucher lama tetap berlaku sampai habis."],
+    notes: [
+      "Voucher tersedia di paket tertentu. Kalau paket tidak lagi memuat voucher, voucher lama tetap berlaku sampai habis dan hanya bisa dihentikan dengan “Akhiri”.",
+    ],
   },
   {
     id: "pelanggan",
@@ -320,7 +328,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       { text: "Buka “Pengaturan” → “Tema toko”, lalu tekan “Impor tema”." },
       { text: "Pilih file tema, lalu lihat dulu di toko sebelum menyimpan." },
       { text: "Simpan. Impor ulang tema yang sama menjadi versi berikutnya." },
-      { text: "Buka tema itu, lalu tekan “Beri akses ke” untuk memberikannya ke toko." },
+      { text: "Buka tema itu, pilih toko di “Beri akses ke”, lalu tekan “Beri akses”." },
       { text: "Untuk menarik kembali, tekan “Cabut akses”." },
     ],
   },

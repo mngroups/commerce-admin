@@ -63,14 +63,20 @@ export function GuidePage() {
           Yang tampil hanya panduan untuk layar yang bisa Anda buka.
         </p>
       </div>
-      <Input
-        type="search"
-        aria-label="Cari panduan"
-        placeholder="Cari panduan"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-      {shown.length === 0 ? (
+      {sections.length === 0 ? (
+        <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
+          Belum ada panduan untuk akses Anda.
+        </p>
+      ) : (
+        <Input
+          type="search"
+          aria-label="Cari panduan"
+          placeholder="Cari panduan"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
+      {sections.length === 0 ? null : shown.length === 0 ? (
         <div className="space-y-3 rounded-lg border bg-card p-6 text-center">
           <p className="text-sm text-muted-foreground">Tidak ada panduan yang cocok.</p>
           <Button type="button" variant="outline" size="sm" onClick={() => setQuery("")}>

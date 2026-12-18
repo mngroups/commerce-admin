@@ -55,12 +55,7 @@ describe("GuidePage", () => {
 
   it("shows an operator Dashboard and the three platform topics", () => {
     renderShop(<GuidePage />, { permissions: OPERATOR });
-    expect(topicTitles()).toEqual([
-      "Membaca Dashboard",
-      "Daftar toko dan paketnya",
-      "Tagihan toko",
-      "Tema toko",
-    ]);
+    expect(topicTitles()).toEqual(["Daftar toko dan paketnya", "Tagihan toko", "Tema toko"]);
   });
 
   it("hides SaaS-only topics and steps in a single-shop deployment", () => {
@@ -72,9 +67,11 @@ describe("GuidePage", () => {
     expect(within(card).queryByText(/“Domain”/)).not.toBeInTheDocument();
   });
 
-  it("shows only the Dashboard guide to a user who can open no screen", () => {
+  it("tells a user who can open no screen that there is no guide for them yet", () => {
     renderShop(<GuidePage />, { permissions: [] });
-    expect(topicTitles()).toEqual(["Membaca Dashboard"]);
+    expect(topicTitles()).toEqual([]);
+    expect(screen.getByText("Belum ada panduan untuk akses Anda.")).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   });
 
   it("opens a card to numbered steps and a Buka link to its screen", () => {

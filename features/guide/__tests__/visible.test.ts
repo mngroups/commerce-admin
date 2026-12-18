@@ -44,6 +44,21 @@ describe("visibleSections", () => {
     expect(visibleSections(SECTIONS, [t], all, false)[0].topics[0].steps).toEqual(["a", "domain"]);
   });
 
+  it("filters notes like steps; plain-string notes always show", () => {
+    const t = topic({
+      notes: ["plain", { text: "lokasi", saasOnly: true }, { text: "stok", href: "/produk" }],
+    });
+    const single = visibleSections(SECTIONS, [t], (h) => h !== "/produk", true);
+    expect(single[0].topics[0].notes).toEqual(["plain"]);
+    const saas = visibleSections(SECTIONS, [t], all, false);
+    expect(saas[0].topics[0].notes).toEqual(["plain", "lokasi", "stok"]);
+  });
+
+  it("leaves no empty notes list when every note is hidden", () => {
+    const t = topic({ notes: [{ text: "lokasi", saasOnly: true }] });
+    expect(visibleSections(SECTIONS, [t], all, true)[0].topics[0].notes).toBeUndefined();
+  });
+
   it("drops a topic left with no steps", () => {
     const t = topic({ steps: [{ text: "x", href: "/produk" }] });
     expect(visibleSections(SECTIONS, [t], (h) => h !== "/produk", false)).toEqual([]);

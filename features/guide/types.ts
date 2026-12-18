@@ -27,10 +27,14 @@ export type GuideTopic = {
   /** Button text after "Buka ", e.g. "Pesanan". */
   linkLabel: string;
   steps: GuideStep[];
-  notes?: string[];
+  /** A plain string always shows; a GuideStep note follows the same rule as a step. */
+  notes?: (string | GuideStep)[];
   flows?: GuideFlow[];
 };
 
-export type VisibleTopic = Omit<GuideTopic, "steps"> & { steps: string[] };
+export type VisibleTopic = Omit<GuideTopic, "steps" | "notes"> & {
+  steps: string[];
+  notes?: string[];
+};
 
 export type VisibleSection = GuideSection & { topics: VisibleTopic[] };

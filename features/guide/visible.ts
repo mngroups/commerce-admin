@@ -1,4 +1,4 @@
-import type { GuideSection, GuideTopic, VisibleSection, VisibleTopic } from "./types";
+import type { GuideSection, GuideStep, GuideTopic, VisibleSection, VisibleTopic } from "./types";
 
 /**
  * The sections and topics this user may read: a topic when its screen is open to them, a step
@@ -11,13 +11,17 @@ export function visibleSections(
   canOpen: (href: string) => boolean,
   singleShop: boolean
 ): VisibleSection[] {
+  const shown = (items: (string | GuideStep)[]) =>
+    items
+      .map((item) => (typeof item === "string" ? { text: item } : item))
+      .filter((step) => (!step.href || canOpen(step.href)) && !(singleShop && step.saasOnly))
+      .map((step) => step.text);
   const visible: VisibleTopic[] = topics
     .filter((topic) => canOpen(topic.href))
     .map((topic) => ({
       ...topic,
-      steps: topic.steps
-        .filter((step) => (!step.href || canOpen(step.href)) && !(singleShop && step.saasOnly))
-        .map((step) => step.text),
+      steps: shown(topic.steps),
+      notes: topic.notes && shown(topic.notes).length > 0 ? shown(topic.notes) : undefined,
     }))
     .filter((topic) => topic.steps.length > 0);
   return sections
