@@ -25,7 +25,7 @@ import {
   refundOrderAction,
   shipOrderAction,
 } from "../actions/orders.actions";
-import type { CancelBody, OrderListParams, ShipBody } from "../schema";
+import type { CancelBody, OrderListParams, OrderStatus, ShipBody } from "../schema";
 
 export const ORDERS_KEY = "orders";
 
@@ -36,6 +36,17 @@ export function useOrders(params: OrderListParams) {
     queryFn: () => listOrdersAction(params),
     staleTime: 0,
     placeholderData: (prev) => prev,
+  });
+}
+
+/** How many orders have this status: a one-row list read for its total. */
+export function useOrderCount(status: OrderStatus) {
+  const shopId = useShopId();
+  return useQuery({
+    queryKey: shopKey(shopId, ORDERS_KEY, "count", status),
+    queryFn: () => listOrdersAction({ page: 1, page_size: 1, status }),
+    select: (list) => list.total,
+    staleTime: 30_000,
   });
 }
 

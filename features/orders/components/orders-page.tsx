@@ -20,12 +20,11 @@ import { CodBadge } from "@/components/cod-badge";
 import { DetailButton } from "@/components/detail-button";
 import { ListEmpty, ListError } from "@/components/list-states";
 import { OrderStatusLabel } from "@/components/order-status-label";
-import { useDashboard } from "@/features/dashboard/hooks/use-dashboard";
 import { formatDateTime } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
 
-import { useOrders } from "../hooks/use-orders";
+import { useOrderCount, useOrders } from "../hooks/use-orders";
 import type { OrderListItem } from "../schema";
 import { OrderFilters } from "./order-filters";
 import { OrderStatusTabs } from "./order-status-tabs";
@@ -98,8 +97,7 @@ function parseFilters(params: URLSearchParams) {
 
 export function OrdersPage() {
   const isMobile = useIsMobile();
-  // The dashboard's count: one query the dashboard already keeps warm.
-  const toConfirm = useDashboard(true).data?.awaiting_confirmation ?? 0;
+  const toConfirm = useOrderCount("awaiting_confirmation").data ?? 0;
   const { page, search, status, channel_id } = parseFilters(useSearchParams());
   const { data, isLoading, isError, refetch } = useOrders({
     page,
