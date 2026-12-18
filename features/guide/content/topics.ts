@@ -1,0 +1,327 @@
+import type { GuideTopic } from "../types";
+
+/**
+ * Every guide on the Panduan page, in page order. Copy rules: Indonesian, "Anda", one action
+ * per step, at most 7 steps; screen labels in curly quotes exactly as on screen (a test checks
+ * them against the source). When a screen's label or flow changes, change its guide here.
+ */
+export const GUIDE_TOPICS: GuideTopic[] = [
+  // ── Menyiapkan toko ─────────────────────────────────────────────────────────
+  {
+    id: "mulai",
+    section: "setup",
+    title: "Mulai jualan",
+    summary: "Urutan menyiapkan toko baru sampai siap menerima pesanan.",
+    href: "/pengaturan",
+    linkLabel: "Pengaturan toko",
+    steps: [
+      { text: "Buka “Pengaturan” → “Toko”, lalu isi “Profil toko”." },
+      { text: "Isi “Rekening transfer” agar pembeli bisa membayar lewat transfer bank." },
+      {
+        text: "Opsional: hubungkan “Pembayaran online” (Xendit) dan “Pengiriman” (Biteship). Caranya ada di panduan Pengaturan toko di bawah.",
+      },
+      { text: "Tambahkan produk pertama di “Katalog & Stok” → “Produk”.", href: "/produk" },
+      {
+        text: "Atur tampilan toko di “Pengaturan” → “Tampilan toko”, lalu tekan “Terbitkan”.",
+        href: "/tampilan-toko",
+      },
+      {
+        text: "Kalau dibantu tim, tambahkan mereka di “Pengaturan” → “Staf”.",
+        href: "/pengaturan/staf",
+      },
+    ],
+  },
+  {
+    id: "pengaturan-toko",
+    section: "setup",
+    title: "Pengaturan toko",
+    summary: "Profil, rekening, pembayaran online, pengiriman, dan COD toko Anda.",
+    href: "/pengaturan",
+    linkLabel: "Pengaturan toko",
+    steps: [
+      { text: "Di “Profil toko”, isi “Nama toko”." },
+      {
+        text: "Kolom “Domain” diisi kalau toko memakai alamat sendiri. Kosongkan untuk memakai alamat bawaan.",
+        saasOnly: true,
+      },
+      {
+        text: "Di “Rekening transfer”, pilih bank, lalu isi “Nomor rekening” dan “Nama pemilik rekening”.",
+      },
+      {
+        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: isi kunci dari akun Xendit Anda di “Pembayaran online”, lalu tekan “Hubungkan Xendit”.",
+      },
+      {
+        text: "Untuk ongkir otomatis dan pesan kurir: isi “Kunci API Biteship” dan alamat penjemputan di “Pengiriman”, lalu tekan “Hubungkan Biteship”.",
+      },
+      {
+        text: "Untuk bayar di tempat, nyalakan “Terima COD” di “Bayar di tempat (COD)” dan atur “Batas nilai COD”.",
+      },
+      { text: "Di “Pesanan & ongkir”, atur “Batas bayar (jam)” untuk pesanan transfer." },
+    ],
+    notes: [
+      "Uang dari pembayaran online masuk langsung ke akun Xendit toko Anda.",
+      "COD hanya bisa dinyalakan dengan kunci Biteship asli, bukan kunci uji coba.",
+      "“Lokasi toko” diatur oleh tim Omza.",
+    ],
+  },
+  {
+    id: "tampilan-toko",
+    section: "setup",
+    title: "Tampilan toko",
+    summary: "Mengatur warna, logo, isi halaman depan, dan footer toko online Anda.",
+    href: "/tampilan-toko",
+    linkLabel: "Tampilan toko",
+    steps: [
+      { text: "Buka “Pengaturan” → “Tampilan toko”." },
+      { text: "Di tab “Tema”, pilih tema, logo, dan warna utama." },
+      { text: "Di tab “Beranda”, susun bagian halaman depan, seperti banner dan produk pilihan." },
+      { text: "Di tab “Footer”, isi tentang toko dan media sosial." },
+      { text: "Cek hasilnya di pratinjau. Perubahan tersimpan otomatis sebagai draf." },
+      { text: "Tekan “Terbitkan” agar pembeli melihat tampilan baru." },
+    ],
+    notes: [
+      "Sebelum diterbitkan, pembeli masih melihat versi lama.",
+      "“Kembalikan ke versi terbit” membuang draf dan kembali ke versi yang sedang tayang.",
+    ],
+  },
+  {
+    id: "paket",
+    section: "setup",
+    title: "Paket dan batasnya",
+    summary: "Melihat paket Omza toko Anda, masa berlakunya, dan batas yang sudah terpakai.",
+    href: "/pengaturan/paket",
+    linkLabel: "Paket",
+    steps: [
+      { text: "Buka “Pengaturan” → “Paket”." },
+      { text: "Di “Paket kamu”, lihat nama paket, statusnya, dan kapan periodenya berakhir." },
+      { text: "Di “Batas paket”, lihat berapa produk dan staf yang sudah terpakai." },
+    ],
+    notes: [
+      "Saat batas tercapai, data lama tetap ada, tetapi tombol tambah baru dinonaktifkan.",
+      "Untuk naik paket, hubungi tim Omza.",
+    ],
+  },
+  {
+    id: "staf",
+    section: "setup",
+    title: "Menambah staf",
+    summary: "Memberi akses ke orang yang membantu toko, sesuai tugasnya.",
+    href: "/pengaturan/staf",
+    linkLabel: "Staf",
+    steps: [
+      { text: "Buka “Pengaturan” → “Staf”, lalu tekan “Tambah staf”." },
+      { text: "Isi nama dan email, lalu pilih perannya." },
+      { text: "Tekan “Tambah”. Berikan password sementara yang muncul kepada staf itu." },
+      { text: "Untuk mengubah peran atau menonaktifkan staf, tekan “Lihat detail” pada barisnya." },
+    ],
+    notes: [
+      "Password sementara hanya tampil sekali. Staf wajib menggantinya saat pertama masuk.",
+      "Staf hanya melihat menu yang boleh ia buka.",
+      "Jumlah staf dibatasi paket. Anda sendiri ikut dihitung.",
+    ],
+  },
+  {
+    id: "tagihan",
+    section: "setup",
+    title: "Tagihan dari Omza",
+    summary: "Melihat dan membayar tagihan langganan dan fee dari Omza.",
+    href: "/pengaturan/tagihan",
+    linkLabel: "Tagihan",
+    steps: [
+      { text: "Buka “Pengaturan” → “Tagihan”." },
+      { text: "Tekan “Lihat detail” untuk melihat rincian tagihan." },
+      { text: "Untuk tagihan yang belum lunas, tekan “Bayar” dan selesaikan pembayaran." },
+    ],
+    notes: [
+      "Status berubah menjadi lunas otomatis setelah pembayaran diterima.",
+      "Kalau tombol bayar belum ada, hubungi tim Omza.",
+    ],
+  },
+
+  // ── Pekerjaan harian ────────────────────────────────────────────────────────
+  {
+    id: "dashboard",
+    section: "daily",
+    title: "Membaca Dashboard",
+    summary: "Ringkasan pesanan dan pendapatan, plus hal yang perlu ditangani hari ini.",
+    href: "/dashboard",
+    linkLabel: "Dashboard",
+    steps: [
+      { text: "Buka “Dashboard”." },
+      { text: "Angka di atas menunjukkan pesanan dan pendapatan hari ini dan bulan ini." },
+      {
+        text: "Kartu “Menunggu pembayaran”, “Perlu dikonfirmasi”, “Siap dikirim”, dan “Stok menipis” menunjukkan hal yang perlu ditangani.",
+      },
+      { text: "Tekan kartu itu untuk langsung membuka daftarnya." },
+    ],
+  },
+  {
+    id: "pesanan",
+    section: "daily",
+    title: "Memproses pesanan",
+    summary: "Dari pesanan masuk sampai selesai, termasuk COD dan pesan kurir.",
+    href: "/pesanan",
+    linkLabel: "Pesanan",
+    flows: [
+      {
+        title: "Pesanan bayar di muka",
+        statuses: ["pending_payment", "paid", "processing", "shipped", "completed"],
+      },
+      {
+        title: "Pesanan COD",
+        statuses: ["awaiting_confirmation", "processing", "shipped", "completed"],
+      },
+    ],
+    steps: [
+      { text: "Buka “Penjualan” → “Pesanan”. Pilih tab status untuk menyaring." },
+      { text: "Tekan “Lihat detail” pada pesanan." },
+      {
+        text: "Transfer bank: cek mutasi rekening, lalu tekan “Konfirmasi pembayaran”. Pembayaran online berubah menjadi dibayar sendiri.",
+      },
+      { text: "COD: tekan “Terima pesanan” atau “Tolak” paling lambat 24 jam." },
+      { text: "Kirim barang: tekan “Pesan kurir”, atau isi nomor resi sendiri." },
+      { text: "Setelah paket sampai, pesanan selesai otomatis atau tekan “Selesaikan”." },
+    ],
+    notes: [
+      "Tombol aksi hanya muncul untuk staf yang boleh memproses pesanan.",
+      "Pesanan COD yang tidak dijawab dalam 24 jam dibatalkan otomatis.",
+      "Paket COD yang ditolak pembeli kembali ke toko. Tekan “Barang sudah diterima” saat barang sampai.",
+      "Pesanan transfer yang telat dibayar masih bisa dikonfirmasi dari tab “Kedaluwarsa”.",
+    ],
+  },
+  {
+    id: "produk",
+    section: "daily",
+    title: "Menambah dan mengubah produk",
+    summary: "Membuat produk dengan varian, harga, foto, dan kategori.",
+    href: "/produk",
+    linkLabel: "Produk",
+    steps: [
+      { text: "Buka “Katalog & Stok” → “Produk”, lalu tekan “Produk baru”." },
+      { text: "Isi nama, deskripsi, dan kategori. Status “Aktif” membuat produk tampil di toko." },
+      {
+        text: "Kalau produk punya ukuran atau warna, tekan “Tambah opsi”, lalu isi harga dan stok tiap varian.",
+      },
+      { text: "Isi berat dalam gram agar ongkir terhitung benar." },
+      { text: "Unggah foto, lalu pilih foto utama dengan “Jadikan utama”." },
+      { text: "Atur kategori di “Katalog & Stok” → “Kategori”.", href: "/kategori" },
+      { text: "Isi “Kategori mall” agar produk bisa tampil di mall Omza.", saasOnly: true },
+    ],
+    notes: [
+      "Produk yang tidak dijual lagi diarsipkan, bukan dihapus, agar riwayat pesanan tetap utuh.",
+      "Jumlah produk dibatasi paket.",
+    ],
+  },
+  {
+    id: "stok",
+    section: "daily",
+    title: "Mengatur stok",
+    summary: "Menemukan stok yang menipis atau habis, lalu menambah atau mengoreksinya.",
+    href: "/stok",
+    linkLabel: "Stok",
+    steps: [
+      { text: "Buka “Katalog & Stok” → “Stok”." },
+      { text: "Pilih “Menipis” atau “Habis” untuk melihat yang perlu diisi ulang." },
+      { text: "Tekan “Atur stok” pada baris varian." },
+      {
+        text: "Pilih jenisnya: barang masuk, retur, atau koreksi. Isi jumlah dan catatan, lalu simpan.",
+      },
+      {
+        text: "Untuk melihat semua perubahan stok, buka “Katalog & Stok” → “Riwayat stok”.",
+        href: "/riwayat-stok",
+      },
+    ],
+    notes: [
+      "Koreksi wajib diberi alasan.",
+      "Koreksi memakai angka bertanda: −2 untuk mengurangi, 3 untuk menambah.",
+    ],
+  },
+  {
+    id: "voucher",
+    section: "daily",
+    title: "Membuat voucher",
+    summary: "Potongan harga dengan kode, kuota, dan masa berlaku.",
+    href: "/voucher",
+    linkLabel: "Voucher",
+    steps: [
+      { text: "Buka “Pemasaran” → “Voucher”, lalu tekan “Voucher baru”." },
+      { text: "Isi kode voucher dan pilih potongan dalam persen atau rupiah." },
+      { text: "Atur minimal belanja, kuota, batas per pembeli, dan periodenya." },
+      { text: "Simpan. Bagikan kodenya ke pembeli." },
+      { text: "Untuk menghentikan voucher sebelum waktunya, tekan “Akhiri”." },
+    ],
+    notes: ["Voucher tersedia di paket tertentu. Voucher lama tetap berlaku sampai habis."],
+  },
+  {
+    id: "pelanggan",
+    section: "daily",
+    title: "Melihat pelanggan",
+    summary: "Daftar pembeli, riwayat belanjanya, dan catatan Anda tentang mereka.",
+    href: "/pelanggan",
+    linkLabel: "Pelanggan",
+    steps: [
+      { text: "Buka “Pelanggan”. Cari dengan nama, email, atau telepon." },
+      { text: "Tekan “Lihat detail” untuk melihat ringkasan dan riwayat pesanan." },
+      { text: "Tulis catatan tentang pelanggan itu. Catatan hanya terlihat oleh tim toko." },
+      { text: "Untuk mengunduh daftar pelanggan, tekan “Ekspor CSV”." },
+    ],
+    notes: ["Ekspor tersedia di paket tertentu dan hanya untuk staf yang diberi izin."],
+  },
+
+  // ── Kelola platform ─────────────────────────────────────────────────────────
+  {
+    id: "platform-toko",
+    section: "platform",
+    title: "Daftar toko dan paketnya",
+    summary: "Membuat toko baru, memasang paket, dan mengatur fee mall per toko.",
+    href: "/platform/toko",
+    linkLabel: "Daftar toko",
+    steps: [
+      { text: "Buat organisasi toko di Monexa Auth terlebih dahulu." },
+      { text: "Buka “Pengaturan” → “Daftar toko”, tekan “Toko baru”, lalu isi ID organisasinya." },
+      { text: "Buka toko lewat “Lihat detail”." },
+      {
+        text: "Di kartu langganan, tekan “Mulai langganan”, pilih paket, lalu uji coba atau aktif.",
+      },
+      { text: "Untuk mengganti paket nanti, tekan “Ganti paket”." },
+      { text: "Untuk fee mall khusus toko itu, tekan “Ubah fee mall”." },
+      { text: "Atur lokasi layanan toko dengan “Ubah lokasi”." },
+    ],
+    notes: ["Uji coba berlaku satu bulan."],
+  },
+  {
+    id: "platform-tagihan",
+    section: "platform",
+    title: "Tagihan toko",
+    summary: "Membuat, menerbitkan, dan membatalkan tagihan bulanan ke toko.",
+    href: "/platform/tagihan",
+    linkLabel: "Tagihan toko",
+    steps: [
+      { text: "Buka “Pengaturan” → “Tagihan toko”." },
+      { text: "Draf dibuat otomatis tiap tanggal 1. Tekan “Buat draf” untuk membuatnya sekarang." },
+      { text: "Buka draf, periksa barisnya, dan tambah “Tambah penyesuaian” bila perlu." },
+      { text: "Tekan “Terbitkan”. Toko menerima email berisi link pembayaran." },
+      { text: "Kalau link pembayaran gagal dibuat, tekan “Terbitkan ulang”." },
+      { text: "Tagihan yang salah dibatalkan dengan “Batalkan tagihan”." },
+    ],
+    notes: [
+      "Tagihan jatuh tempo 14 hari setelah terbit.",
+      "Telat lebih dari 7 hari: toko menunggak dan keluar dari mall. Lebih dari 30 hari: toko ditangguhkan.",
+    ],
+  },
+  {
+    id: "platform-tema",
+    section: "platform",
+    title: "Tema toko",
+    summary: "Mengimpor tema khusus, mencobanya, lalu memberikannya ke toko.",
+    href: "/platform/tema",
+    linkLabel: "Tema toko",
+    steps: [
+      { text: "Buka “Pengaturan” → “Tema toko”, lalu tekan “Impor tema”." },
+      { text: "Pilih file tema, lalu lihat dulu di toko sebelum menyimpan." },
+      { text: "Simpan. Impor ulang tema yang sama menjadi versi berikutnya." },
+      { text: "Buka tema itu, lalu tekan “Beri akses ke” untuk memberikannya ke toko." },
+      { text: "Untuk menarik kembali, tekan “Cabut akses”." },
+    ],
+  },
+];
