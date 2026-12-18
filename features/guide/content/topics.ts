@@ -179,7 +179,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         text: "Transfer bank: cek mutasi rekening, lalu tekan “Konfirmasi pembayaran”. Pembayaran online berubah menjadi dibayar sendiri.",
       },
       { text: "COD: tekan “Terima pesanan” atau “Tolak” paling lambat 24 jam." },
-      { text: "Kirim barang: tekan “Pesan kurir”, atau isi nomor resi sendiri." },
+      { text: "Kirim barang: tekan “Pesan kurir”, atau “Isi resi manual” kalau mengirim sendiri." },
       { text: "Setelah paket sampai, pesanan selesai otomatis atau tekan “Selesaikan”." },
     ],
     notes: [

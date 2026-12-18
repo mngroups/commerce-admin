@@ -131,6 +131,13 @@ describe("GuidePage", () => {
     expect(within(cod).getByText("Perlu dikonfirmasi")).toBeInTheDocument();
   });
 
+  it("explains the filter in its own line, so a narrow header does not cut it", () => {
+    renderShop(<GuidePage />, { permissions: OWNER_ALL });
+    expect(
+      screen.getByText("Yang tampil hanya panduan untuk layar yang bisa Anda buka.")
+    ).toBeInTheDocument();
+  });
+
   it("closes an open card", () => {
     renderShop(<GuidePage />, { permissions: OWNER_ALL });
     open("Mengatur stok");

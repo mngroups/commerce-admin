@@ -53,11 +53,16 @@ export function GuidePage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
-      <PageHeader
-        title="Panduan"
-        subtitle="Langkah singkat untuk setiap pekerjaan di Omza. Yang tampil hanya yang bisa Anda buka."
-        linkComponent={Link}
-      />
+      <div className="space-y-2">
+        <PageHeader
+          title="Panduan"
+          subtitle="Langkah singkat untuk setiap pekerjaan di Omza."
+          linkComponent={Link}
+        />
+        <p className="text-sm text-muted-foreground">
+          Yang tampil hanya panduan untuk layar yang bisa Anda buka.
+        </p>
+      </div>
       <Input
         type="search"
         aria-label="Cari panduan"

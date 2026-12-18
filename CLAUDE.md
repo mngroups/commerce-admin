@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-The seller back-office of the Monexa commerce platform, shown to sellers as **Omza** (`APP_NAME` in `lib/app-config.ts`; favicon `app/icon.png`, logo `public/brand/omza-logo{,-dark}.png` via `AppLogo`, which shows the shop's own monexa-auth logo instead on a plan with `custom_logo`, or the `AUTH_ORG_HINT` company's on a jual-putus deployment; see `lib/shop-logo.ts`), on the `commerce-api` seller API (`/v1`). Design: `../docs/superpowers/specs/2026-12-09-commerce-platform-design.md` ("Seller back-office"). Next.js 16 (App Router, Turbopack) frontend created from the Monexa app template. React 19, TypeScript, Tailwind CSS v4, [Biome](https://biomejs.dev) for lint + format, the **MoNo design system** (`@mono/ui`, shadcn/ui + Radix + Tailwind v4), `@mono/hooks`, `@mono/utils`, `@mono/auth` (session, API client, RBAC), [TanStack Query](https://tanstack.com/query) v5 for server state, [Zustand](https://github.com/pmndrs/zustand) for client state, [Zod](https://zod.dev) v4, [react-hook-form](https://react-hook-form.com), [Vitest](https://vitest.dev) + React Testing Library.
+The seller back-office of the Monexa commerce platform, shown to sellers as **Omza** (`APP_NAME` in `lib/app-config.ts`; favicon `app/icon.png`, logo `public/brand/omza-logo{,-dark}.png` via `AppLogo`, which shows the shop's own monexa-auth logo instead on a plan with `custom_logo`, or the `AUTH_ORG_HINT` company's on a jual-putus deployment; see `lib/shop-logo.ts`), on the `commerce-api` seller API (`/v1`). Design: `../docs/commerce/specs/2026-12-09-commerce-platform-design.md` ("Seller back-office"). Next.js 16 (App Router, Turbopack) frontend created from the Monexa app template. React 19, TypeScript, Tailwind CSS v4, [Biome](https://biomejs.dev) for lint + format, the **MoNo design system** (`@mono/ui`, shadcn/ui + Radix + Tailwind v4), `@mono/hooks`, `@mono/utils`, `@mono/auth` (session, API client, RBAC), [TanStack Query](https://tanstack.com/query) v5 for server state, [Zustand](https://github.com/pmndrs/zustand) for client state, [Zod](https://zod.dev) v4, [react-hook-form](https://react-hook-form.com), [Vitest](https://vitest.dev) + React Testing Library.
 
 **Package manager:** `pnpm@10.33.0` (lockfile committed; do **not** mix in npm/yarn).
 **Node:** 24.22.1 (`.nvmrc`, `engines`, the Dockerfile and CI via `node-version-file`; bump all of them together).
@@ -29,6 +29,7 @@ The seller back-office of the Monexa commerce platform, shown to sellers as **Om
 - **Downloads** (customer CSV) stream through a route handler with `proxyDownload` (`lib/api-download.ts`).
 - `SINGLE_SHOP=true` (jual putus) hides SaaS-only UI: the domain field, Lokasi toko in Pengaturan, the product's "Kategori mall", and the platform screens (Daftar toko, Tagihan toko, Tema toko). "Tampilan toko" and Paket answer 404. The menu's single-shop hide list is `SAAS_ONLY_HREFS` in `features/app-shell/constants/menu-items.ts`.
 - **Plan locks:** `features/plan/lock.ts` (`productLock`, `domainLock`, `voucherLock`, `exportLock`, `staffLock`) reads `GET /v1/shop/plan`. A locked action stays visible but disabled, with copy naming the plan that unlocks it (`unlocks` in the response). The API enforces the same limits.
+- **Panduan** (`features/guide/content/topics.ts`) quotes screen labels in “…” and links each guide to a menu route. When a screen's label or flow changes, update its guide: the label test fails until you do. A guide is visible exactly when its route is in the user's menu (`useCanOpen`).
 - `STOREFRONT_HOST_SUFFIX` (e.g. `.omza.mngroup.id`) builds the shop's Omza address `<slug><suffix>` for "Lihat toko", the Domain tab and the preview iframe. It must start with "."; unset, the page says "Alamat toko belum dikonfigurasi" and shows no preview.
 
 ---
@@ -63,6 +64,7 @@ features/
 ├── customers/               # List, detail + note, CSV export via useDownload (/pelanggan)
 ├── platform-shops/          # MN operator shop list + create; shop detail: plan, fee override, location (/platform/toko[/id])
 ├── platform-billing/        # MN operator invoices: attention, draft build, adjust/issue/void (/platform/tagihan)
+├── guide/                   # Panduan: per-job guides, shown like the menu via useCanOpen (/panduan)
 ├── platform-themes/         # MN operator custom themes: import + preview before saving, access per shop (/platform/tema)
 └── storefront/              # Tampilan toko: theme, homepage sections, footer, domain, preview (/tampilan-toko)
 components/                  # App-wide pieces: list filters/states, detail button, status/channel badges
