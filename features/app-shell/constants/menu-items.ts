@@ -1,5 +1,6 @@
 import type { AppShellEntry, AppShellNavItem } from "@mono/ui";
 import {
+  BookOpen,
   Boxes,
   LayoutDashboard,
   Megaphone,
@@ -23,6 +24,9 @@ export const PLATFORM_BILLING_HREF = "/platform/tagihan";
 
 /** Custom storefront themes, run by MN operators: hidden in a single-shop deployment. */
 export const PLATFORM_THEMES_HREF = "/platform/tema";
+
+/** The Panduan page: open to every signed-in user, so it has no entry in ROUTE_PERMISSIONS. */
+export const GUIDE_HREF = "/panduan";
 
 /** Menu entries a single-shop (jual putus) deployment never shows. */
 export const SAAS_ONLY_HREFS: readonly string[] = [
@@ -90,6 +94,7 @@ export const MENU_ITEMS: AppShellEntry[] = [
       { label: "Tema toko", href: PLATFORM_THEMES_HREF },
     ],
   },
+  { label: "Panduan", href: GUIDE_HREF, icon: BookOpen },
 ];
 
 /** Mobile bottom-nav tabs: the pages a seller opens every day. */

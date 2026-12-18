@@ -165,6 +165,15 @@ describe("AppShell", () => {
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
   });
 
+  it("shows Panduan to every user, last in the menu, not in the bottom nav", () => {
+    renderShell([]);
+    const entries = within(screen.getByRole("navigation", { name: "Menu" }))
+      .getAllByText(/./)
+      .map((el) => el.textContent);
+    expect(entries.at(-1)).toBe("Panduan");
+    expect(mobileTabs()).not.toContain("Panduan");
+  });
+
   it("shows only Tagihan under Pengaturan to a billing-only user", () => {
     renderShell(["shop.billing:view"]);
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
