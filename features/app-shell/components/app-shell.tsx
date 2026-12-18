@@ -1,6 +1,5 @@
 "use client";
 
-import { usePermissions } from "@mono/auth/react";
 import { filterAppShellMenu, AppShell as MonoAppShell } from "@mono/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -10,10 +9,10 @@ import type { Org } from "@/features/auth/schema";
 import { appVersion } from "@/features/brand/app-version";
 import { AppLogo } from "@/features/brand/components/app-logo";
 import { MonexaEgg } from "@/features/brand/components/brand";
-import { useSingleShop } from "@/features/shop/shop-context";
 import { COOKIES } from "@/lib/app-config";
 
-import { BOTTOM_NAV_ITEMS, MENU_ITEMS, SAAS_ONLY_HREFS } from "../constants/menu-items";
+import { BOTTOM_NAV_ITEMS, MENU_ITEMS } from "../constants/menu-items";
+import { useCanOpen } from "../hooks/use-can-open";
 import { OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
@@ -34,11 +33,8 @@ export function AppShell({
   companyLogoUrl?: string | null;
 }) {
   const pathname = usePathname();
-  const { canAccessRoute } = usePermissions();
   const { logout } = useAuth();
-  const singleShop = useSingleShop();
-  const canOpen = (href: string) =>
-    !(singleShop && SAAS_ONLY_HREFS.includes(href)) && canAccessRoute(href);
+  const canOpen = useCanOpen();
   const menu = filterAppShellMenu(MENU_ITEMS, canOpen);
   const bottomNav = BOTTOM_NAV_ITEMS.filter((item) => canOpen(item.href));
 
