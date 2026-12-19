@@ -42,10 +42,32 @@ describe("payment account data", () => {
     await expect(actions.getPaymentAccountAction()).rejects.toThrow("Terjadi kesalahan");
   });
 
+  it("accepts a Midtrans account and sends a Midtrans server key", async () => {
+    const midtrans = {
+      ...PAYMENT_ACCOUNT,
+      provider: "midtrans" as const,
+      webhook_url: "https://api.toko.test/store/v1/payments/webhook/midtrans/acc-2",
+    };
+    expect(paymentAccountSchema.parse(midtrans)).toEqual(midtrans);
+    apiData.mockResolvedValue(midtrans);
+    await actions.connectPaymentAccountAction({
+      provider: "midtrans",
+      server_key: "SB-Mid-server-1",
+    });
+    expect(apiData.mock.calls[0].slice(0, 2)).toEqual([
+      "/v1/shop/payment-account",
+      { method: "PUT", body: '{"provider":"midtrans","server_key":"SB-Mid-server-1"}' },
+    ]);
+  });
+
   it("connects with the keys and disconnects", async () => {
     apiData.mockResolvedValue(PAYMENT_ACCOUNT);
     expect(
-      await actions.connectPaymentAccountAction({ secret_key: "xnd_1", callback_token: "cb" })
+      await actions.connectPaymentAccountAction({
+        provider: "xendit",
+        secret_key: "xnd_1",
+        callback_token: "cb",
+      })
     ).toEqual({ ok: true, data: PAYMENT_ACCOUNT });
     expect(apiData.mock.calls[0].slice(0, 2)).toEqual([
       "/v1/shop/payment-account",
@@ -74,7 +96,11 @@ describe("payment account data", () => {
     apiData.mockResolvedValue(PAYMENT_ACCOUNT);
     const connect = renderHook(() => useConnectPaymentAccount(), { wrapper });
     await act(() =>
-      connect.result.current.mutateAsync({ secret_key: "xnd_1", callback_token: "cb" })
+      connect.result.current.mutateAsync({
+        provider: "xendit",
+        secret_key: "xnd_1",
+        callback_token: "cb",
+      })
     );
     expect(qc.getQueryData(["shop", "s1", "payment-account"])).toEqual({
       available: true,

@@ -96,10 +96,17 @@ export const storefrontFormSchema = z.object({
   secret: z.string().max(200, "Maksimal 200 karakter"),
 });
 
-/** `GET /v1/shop/payment-account`: the shop's own Xendit account, or null. Secrets never come back. */
+export const PAYMENT_PROVIDERS = ["xendit", "midtrans"] as const;
+export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
+export const PROVIDER_NAMES: Record<PaymentProvider, string> = {
+  xendit: "Xendit",
+  midtrans: "Midtrans",
+};
+
+/** `GET /v1/shop/payment-account`: the shop's own gateway account, or null. Secrets never come back. */
 export const paymentAccountSchema = z
   .object({
-    provider: z.literal("xendit"),
+    provider: z.enum(PAYMENT_PROVIDERS),
     status: z.literal("active"),
     connected_at: z.string(),
     last_webhook_at: z.string().nullable(),
@@ -113,10 +120,12 @@ export type PaymentAccountState =
   | { available: false }
   | { available: true; account: PaymentAccount | null };
 
-export const paymentAccountFormSchema = z.object({
-  secret_key: z.string().trim().min(1, "Wajib diisi").max(200),
-  callback_token: z.string().trim().min(1, "Wajib diisi").max(200),
-});
+const keyField = z.string().trim().min(1, "Wajib diisi").max(200);
+/** Xendit: secret key and callback token; Midtrans: the server key alone (it signs notifications). */
+export const paymentAccountFormSchema = z.discriminatedUnion("provider", [
+  z.object({ provider: z.literal("xendit"), secret_key: keyField, callback_token: keyField }),
+  z.object({ provider: z.literal("midtrans"), server_key: keyField }),
+]);
 export type PaymentAccountForm = z.infer<typeof paymentAccountFormSchema>;
 
 export const pickupSchema = z.object({

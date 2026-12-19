@@ -18,7 +18,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       { text: "Buka “Pengaturan” → “Toko”, lalu isi “Profil toko”." },
       { text: "Isi “Rekening transfer” agar pembeli bisa membayar lewat transfer bank." },
       {
-        text: "Opsional: hubungkan “Pembayaran online” (Xendit) dan “Pengiriman” (Biteship). Caranya ada di panduan Pengaturan toko di bawah.",
+        text: "Opsional: hubungkan “Pembayaran online” (Xendit atau Midtrans) dan “Pengiriman” (Biteship). Caranya ada di panduan Pengaturan toko di bawah.",
       },
       { text: "Tambahkan produk pertama di “Katalog & Stok” → “Produk”.", href: "/produk" },
       {
@@ -48,7 +48,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         text: "Di “Rekening transfer”, pilih bank, lalu isi “Nomor rekening” dan “Nama pemilik rekening”.",
       },
       {
-        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: isi kunci dari akun Xendit Anda di “Pembayaran online”, lalu tekan “Hubungkan Xendit”.",
+        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: di “Pembayaran online”, pilih Xendit atau Midtrans, isi kunci dari akun gateway Anda, lalu tekan tombol Hubungkan.",
       },
       {
         text: "Untuk ongkir otomatis dan pesan kurir: isi “Kunci API Biteship” dan alamat penjemputan di “Pengiriman”, lalu tekan “Hubungkan Biteship”.",
@@ -59,7 +59,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       { text: "Di “Pesanan & ongkir”, atur “Batas bayar (jam)” untuk pesanan transfer." },
     ],
     notes: [
-      "Uang dari pembayaran online masuk langsung ke akun Xendit toko Anda.",
+      "Uang dari pembayaran online masuk langsung ke akun Xendit atau Midtrans toko Anda.",
       "COD hanya bisa dinyalakan dengan kunci Biteship asli, bukan kunci uji coba.",
       { text: "“Lokasi toko” diatur oleh tim Omza.", saasOnly: true },
     ],

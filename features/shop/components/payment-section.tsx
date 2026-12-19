@@ -2,8 +2,17 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Can } from "@mono/auth/react";
-import { Button, DynamicModal, FloatingInput, Form, Skeleton } from "@mono/ui";
-import { useState } from "react";
+import {
+  Button,
+  DynamicModal,
+  FloatingInput,
+  Form,
+  Label,
+  RadioGroup,
+  RadioGroupItem,
+  Skeleton,
+} from "@mono/ui";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { ListError } from "@/components/list-states";
@@ -15,24 +24,59 @@ import {
   useDisconnectPaymentAccount,
   usePaymentAccount,
 } from "../hooks/use-payment-account";
-import { type PaymentAccount, type PaymentAccountForm, paymentAccountFormSchema } from "../schema";
+import {
+  PAYMENT_PROVIDERS,
+  type PaymentAccount,
+  type PaymentAccountForm,
+  type PaymentProvider,
+  PROVIDER_NAMES,
+  paymentAccountFormSchema,
+} from "../schema";
 import { SettingsCard } from "./settings-card";
 
-const EMPTY: PaymentAccountForm = { secret_key: "", callback_token: "" };
+const EMPTY: Record<PaymentProvider, PaymentAccountForm> = {
+  xendit: { provider: "xendit", secret_key: "", callback_token: "" },
+  midtrans: { provider: "midtrans", server_key: "" },
+};
 
-/** The shop's own Xendit keys: write-only, tested by the API before they are stored. */
-function ConnectForm({ onCancel, onDone }: { onCancel?: () => void; onDone: () => void }) {
+/** Where each gateway's dashboard keeps the keys, and where the webhook URL goes. */
+const GUIDE: Record<PaymentProvider, { keys: string; webhook: string; test: string }> = {
+  xendit: {
+    keys: "Ambil keduanya dari dasbor Xendit: Settings → API Keys, dan Settings → Callbacks.",
+    webhook: "Tempel URL ini di Xendit → Settings → Callbacks → Invoices paid.",
+    test: "Kirim test callback dari dasbor Xendit untuk memastikan URL sudah benar.",
+  },
+  midtrans: {
+    keys: "Ambil dari dasbor Midtrans: Settings → Access Keys. Server key sandbox diawali SB-.",
+    webhook: "Tempel URL ini di Midtrans → Settings → Payment → Notification URL.",
+    test: "Kirim test notifikasi dari dasbor Midtrans untuk memastikan URL sudah benar.",
+  },
+};
+
+/** The shop's own gateway keys: write-only, tested by the API before they are stored. */
+function ConnectForm({
+  initial = "xendit",
+  onCancel,
+  onDone,
+}: {
+  initial?: PaymentProvider;
+  onCancel?: () => void;
+  onDone: () => void;
+}) {
+  const uid = useId();
   const connect = useConnectPaymentAccount();
   const form = useForm<PaymentAccountForm>({
     resolver: zodResolver(paymentAccountFormSchema),
     mode: "onChange",
-    defaultValues: EMPTY,
+    defaultValues: EMPTY[initial],
   });
+  const provider = form.watch("provider");
+  const name = PROVIDER_NAMES[provider];
   const submit = form.handleSubmit((keys) =>
     connect.mutate(keys, {
       onSuccess: () => {
-        toast.success("Xendit terhubung");
-        form.reset(EMPTY);
+        toast.success(`${PROVIDER_NAMES[keys.provider]} terhubung`);
+        form.reset(EMPTY[keys.provider]);
         onDone();
       },
     })
@@ -40,25 +84,53 @@ function ConnectForm({ onCancel, onDone }: { onCancel?: () => void; onDone: () =
 
   return (
     <form onSubmit={submit} className="min-w-0 space-y-4">
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Gateway pembayaran</legend>
+        <RadioGroup
+          value={provider}
+          onValueChange={(next) => form.reset(EMPTY[next as PaymentProvider])}
+          className="flex flex-wrap gap-4"
+        >
+          {PAYMENT_PROVIDERS.map((p) => (
+            <div key={p} className="flex min-h-10 items-center gap-2">
+              <RadioGroupItem id={`${uid}-${p}`} value={p} />
+              <Label htmlFor={`${uid}-${p}`}>{PROVIDER_NAMES[p]}</Label>
+            </div>
+          ))}
+        </RadioGroup>
+      </fieldset>
       <Form {...form}>
-        <FloatingInput
-          control={form.control}
-          name="secret_key"
-          label="Secret API Key"
-          type="password"
-          autoComplete="off"
-        />
-        <FloatingInput
-          control={form.control}
-          name="callback_token"
-          label="Callback Verification Token"
-          type="password"
-          autoComplete="off"
-        />
+        {provider === "midtrans" ? (
+          <FloatingInput
+            key="server_key"
+            control={form.control}
+            name="server_key"
+            label="Server Key"
+            type="password"
+            autoComplete="off"
+          />
+        ) : (
+          <>
+            <FloatingInput
+              key="secret_key"
+              control={form.control}
+              name="secret_key"
+              label="Secret API Key"
+              type="password"
+              autoComplete="off"
+            />
+            <FloatingInput
+              key="callback_token"
+              control={form.control}
+              name="callback_token"
+              label="Callback Verification Token"
+              type="password"
+              autoComplete="off"
+            />
+          </>
+        )}
       </Form>
-      <p className="text-xs text-muted-foreground">
-        Ambil keduanya dari dasbor Xendit: Settings → API Keys, dan Settings → Callbacks.
-      </p>
+      <p className="text-xs text-muted-foreground">{GUIDE[provider].keys}</p>
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && (
           <Button type="button" variant="outline" className="min-h-10" onClick={onCancel}>
@@ -70,7 +142,7 @@ function ConnectForm({ onCancel, onDone }: { onCancel?: () => void; onDone: () =
           className="min-h-10"
           disabled={!form.formState.isValid || connect.isPending}
         >
-          Hubungkan Xendit
+          Hubungkan {name}
         </Button>
       </div>
     </form>
@@ -80,6 +152,8 @@ function ConnectForm({ onCancel, onDone }: { onCancel?: () => void; onDone: () =
 function Connected({ account, onReplace }: { account: PaymentAccount; onReplace: () => void }) {
   const disconnect = useDisconnectPaymentAccount();
   const [confirming, setConfirming] = useState(false);
+  const name = PROVIDER_NAMES[account.provider];
+  const guide = GUIDE[account.provider];
   const close = () => setConfirming(false);
   const copy = () =>
     navigator.clipboard.writeText(account.webhook_url).then(
@@ -89,7 +163,9 @@ function Connected({ account, onReplace }: { account: PaymentAccount; onReplace:
 
   return (
     <div className="min-w-0 space-y-4">
-      <p className="text-sm">Xendit · Terhubung sejak {formatDate(account.connected_at)}</p>
+      <p className="text-sm">
+        {name} · Terhubung sejak {formatDate(account.connected_at)}
+      </p>
       <div className="min-w-0 space-y-2">
         <p className="text-sm font-medium">URL webhook</p>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -100,9 +176,7 @@ function Connected({ account, onReplace }: { account: PaymentAccount; onReplace:
             Salin URL
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Tempel URL ini di Xendit → Settings → Callbacks → Invoices paid.
-        </p>
+        <p className="text-xs text-muted-foreground">{guide.webhook}</p>
       </div>
       {account.last_webhook_at ? (
         <p className="text-sm text-muted-foreground">
@@ -114,7 +188,7 @@ function Connected({ account, onReplace }: { account: PaymentAccount; onReplace:
           className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
         >
           <p className="font-medium">Belum ada webhook masuk</p>
-          <p>Kirim test callback dari dasbor Xendit untuk memastikan URL sudah benar.</p>
+          <p>{guide.test}</p>
         </div>
       )}
       <div className="flex flex-wrap justify-end gap-2">
@@ -133,14 +207,14 @@ function Connected({ account, onReplace }: { account: PaymentAccount; onReplace:
       <DynamicModal
         open={confirming}
         onOpenChange={close}
-        title="Putuskan Xendit?"
+        title={`Putuskan ${name}?`}
         description="Kunci disimpan sampai pesanan yang menunggu pembayaran selesai, lalu dihapus."
         confirmLabel="Putuskan"
         cancelLabel="Batal"
         loading={disconnect.isPending}
         onConfirm={() =>
           disconnect.mutate(undefined, {
-            onSuccess: () => toast.success("Xendit diputuskan"),
+            onSuccess: () => toast.success(`${name} diputuskan`),
             onSettled: close,
           })
         }
@@ -162,6 +236,7 @@ function PaymentCard() {
   else if (!data.account || replacing)
     body = (
       <ConnectForm
+        initial={data.account?.provider}
         onCancel={replacing ? () => setReplacing(false) : undefined}
         onDone={() => setReplacing(false)}
       />
@@ -172,7 +247,7 @@ function PaymentCard() {
     <SettingsCard
       id="settings-payment"
       title="Pembayaran online"
-      description="Pembeli membayar lewat QRIS, virtual account, atau e-wallet di halaman Xendit. Dana masuk ke akun Xendit toko Anda."
+      description="Pembeli membayar lewat QRIS, virtual account, atau e-wallet di halaman Xendit atau Midtrans. Dana masuk ke akun gateway toko Anda sendiri."
     >
       {body}
     </SettingsCard>

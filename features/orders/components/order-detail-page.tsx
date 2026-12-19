@@ -38,6 +38,7 @@ const LEDGER_LABEL: Record<LedgerType, string> = {
 const PAYMENT_LABEL: Record<string, string> = {
   manual_transfer: "Transfer manual",
   xendit: "Xendit",
+  midtrans: "Midtrans",
   marketplace: "Marketplace",
   cod: "Bayar di tempat (COD)",
 };
