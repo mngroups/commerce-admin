@@ -1,8 +1,9 @@
 "use client";
 
 import type { LedgerType } from "@mono/commerce";
-import { PageHeader } from "@mono/ui";
+import { Button, PageHeader } from "@mono/ui";
 import { cn } from "@mono/utils";
+import { Printer } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -164,6 +165,16 @@ function PaymentAndShipment({ order }: { order: Order }) {
       )}
       <Row label="Kurir" value={[shipment.courier, shipment.service].filter(Boolean).join(" · ")} />
       <Row label="Nomor resi" value={shipment.tracking_number ?? "—"} />
+      {shipment.tracking_number && (
+        <div className="flex justify-end pt-1">
+          <Button asChild variant="outline" className="min-h-10">
+            <a href={`/label/${order.id}`} target="_blank" rel="noopener">
+              <Printer />
+              Cetak label
+            </a>
+          </Button>
+        </div>
+      )}
       {order.external_order_id && <Row label="ID marketplace" value={order.external_order_id} />}
     </dl>
   );

@@ -217,3 +217,33 @@ export function formatAddress(address: Record<string, unknown>): string[] {
     join(" ", "province", "postal_code"),
   ].filter((line): line is string => line !== null);
 }
+
+const labelPartySchema = z.object({
+  name: z.string(),
+  phone: z.string(),
+  address: z.string(),
+  postal_code: z.string(),
+});
+
+/** `GET /v1/orders/:id/courier/label`: Biteship's own PDF, or the facts to print our own. */
+export const shippingLabelSchema = z.discriminatedUnion("source", [
+  z.object({ source: z.literal("biteship"), url: z.string() }),
+  z.object({
+    source: z.literal("omza"),
+    label: z.object({
+      shop_name: z.string(),
+      order_number: z.string(),
+      tracking_number: z.string(),
+      courier: z.string(),
+      service: z.string(),
+      sender: labelPartySchema,
+      receiver: labelPartySchema,
+      items: z.array(z.object({ name: z.string(), qty: z.number() })),
+      weight_grams: z.number(),
+      cod_amount: z.number(),
+      note: z.string().nullable(),
+    }),
+  }),
+]);
+export type ShippingLabel = z.infer<typeof shippingLabelSchema>;
+export type OwnLabel = Extract<ShippingLabel, { source: "omza" }>["label"];
