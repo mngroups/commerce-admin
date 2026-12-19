@@ -1,4 +1,4 @@
-import { refreshInProxy } from "@mono/auth/proxy";
+import { expiredSessionResponse, refreshInProxy } from "@mono/auth/proxy";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -49,12 +49,12 @@ export async function proxy(request: NextRequest) {
     expired = status === "expired";
   }
 
+  // The session was ended elsewhere (e.g. a logout in another app of the SSO session).
+  // A bare 307 left client navigations stuck; the answer depends on the request kind.
+  // A Server Action gets null and runs on: its apiClient ends the session itself.
   if (expired && !pathname.startsWith("/login")) {
-    const url = new URL("/login", request.url);
-    if (pathname !== "/") url.searchParams.set("next", pathname);
-    const redirect = NextResponse.redirect(url);
-    copyCookies(refreshed, redirect);
-    return withCsp(redirect);
+    const answer = expiredSessionResponse({ request, refreshed });
+    if (answer) return withCsp(answer);
   }
 
   const isAuth =

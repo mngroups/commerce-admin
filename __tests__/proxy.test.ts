@@ -19,7 +19,8 @@ vi.mocked(NextResponse.redirect).mockImplementation(
 );
 
 const refreshInProxy = vi.fn();
-vi.mock("@mono/auth/proxy", () => ({ refreshInProxy }));
+const expiredSessionResponse = vi.fn();
+vi.mock("@mono/auth/proxy", () => ({ refreshInProxy, expiredSessionResponse }));
 
 const { proxy } = await import("../proxy");
 
@@ -82,7 +83,7 @@ describe("proxy", () => {
         response.cookies.set({ name: "mc_access_token", value: "new" });
         return { status: "refreshed" };
       });
-      const res = (await proxy(request("/dashboard", { mc_refresh_token: "r" }))) as {
+      const res = (await proxy(request("/dashboard", { mc_refresh_token: "r" }))) as unknown as {
         cookies: { getAll(): Jar };
       };
       expect(refreshInProxy).toHaveBeenCalledWith(
@@ -98,27 +99,38 @@ describe("proxy", () => {
       expect(NextResponse.redirect).not.toHaveBeenCalled();
     });
 
-    it("sends an expired session to /login with next, carrying the cleared cookies", async () => {
+    it("answers an expired session by request kind, with the CSP", async () => {
+      refreshInProxy.mockResolvedValue({ status: "expired" });
+      const answer = { kind: "answer", headers: new Headers() };
+      expiredSessionResponse.mockReturnValue(answer);
+      const req = request("/produk/p1", { mc_refresh_token: "r" });
+      const res = await proxy(req);
+      // `refreshed` is the response refreshInProxy wrote the cleared cookies to.
+      const refreshed = refreshInProxy.mock.calls[0]?.[0].response;
+      expect(expiredSessionResponse).toHaveBeenCalledWith({ request: req, refreshed });
+      expect(res).toBe(answer);
+      expect(csp(res)).toContain("form-action");
+    });
+
+    it("lets a Server Action run on when the session expired, so it ends the session itself", async () => {
       refreshInProxy.mockImplementation(async ({ response }) => {
         response.cookies.set({ name: "mc_refresh_token", value: "" });
         return { status: "expired" };
       });
-      const res = (await proxy(request("/produk/p1", { mc_refresh_token: "r" }))) as unknown as {
-        url: URL;
+      expiredSessionResponse.mockReturnValue(null);
+      const res = (await proxy(request("/pengaturan"))) as unknown as {
+        kind: string;
         cookies: { getAll(): Jar };
       };
-      expect(res.url.toString()).toBe("http://localhost/login?next=%2Fproduk%2Fp1");
+      expect(res.kind).toBe("next");
       expect(res.cookies.getAll()).toContainEqual({ name: "mc_refresh_token", value: "" });
+      expect(NextResponse.redirect).not.toHaveBeenCalled();
     });
 
-    it("does not add next for / and lets /login render when expired", async () => {
+    it("lets /login render when expired", async () => {
       refreshInProxy.mockResolvedValue({ status: "expired" });
-      const home = (await proxy(request("/", { mc_refresh_token: "r" }))) as unknown as {
-        url: URL;
-      };
-      expect(home.url.toString()).toBe("http://localhost/login");
-      vi.mocked(NextResponse.redirect).mockClear();
       await proxy(request("/login"));
+      expect(expiredSessionResponse).not.toHaveBeenCalled();
       expect(NextResponse.redirect).not.toHaveBeenCalled();
     });
 
