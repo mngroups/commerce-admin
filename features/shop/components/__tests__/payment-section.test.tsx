@@ -72,7 +72,7 @@ describe("PaymentSection", () => {
     expect(within(region).queryByLabelText("Secret API Key")).not.toBeInTheDocument();
   });
 
-  it("connects Midtrans with a server key only", async () => {
+  it("connects Midtrans with its server key and Signature Secret Key", async () => {
     const midtrans = {
       ...PAYMENT_ACCOUNT,
       provider: "midtrans" as const,
@@ -88,11 +88,18 @@ describe("PaymentSection", () => {
     const connect = within(region).getByRole("button", { name: "Hubungkan Midtrans" });
     expect(connect).toBeDisabled();
     await userEvent.type(within(region).getByLabelText("Server Key"), "SB-Mid-server-1");
+    expect(connect).toBeDisabled();
+    expect(within(region).getByLabelText("Signature Secret Key")).toHaveAttribute(
+      "type",
+      "password"
+    );
+    await userEvent.type(within(region).getByLabelText("Signature Secret Key"), "sig-1");
     await userEvent.click(connect);
     await waitFor(() =>
       expect(actions.connectPaymentAccountAction).toHaveBeenCalledWith({
         provider: "midtrans",
         server_key: "SB-Mid-server-1",
+        signature_key: "sig-1",
       })
     );
     expect(await screen.findByText("Midtrans terhubung")).toBeInTheDocument();

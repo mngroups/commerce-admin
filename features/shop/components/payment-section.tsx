@@ -36,7 +36,7 @@ import { SettingsCard } from "./settings-card";
 
 const EMPTY: Record<PaymentProvider, PaymentAccountForm> = {
   xendit: { provider: "xendit", secret_key: "", callback_token: "" },
-  midtrans: { provider: "midtrans", server_key: "" },
+  midtrans: { provider: "midtrans", server_key: "", signature_key: "" },
 };
 
 /** Where each gateway's dashboard keeps the keys, and where the webhook URL goes. */
@@ -47,7 +47,7 @@ const GUIDE: Record<PaymentProvider, { keys: string; webhook: string; test: stri
     test: "Kirim test callback dari dasbor Xendit untuk memastikan URL sudah benar.",
   },
   midtrans: {
-    keys: "Ambil dari dasbor Midtrans: Settings → Access Keys. Server key sandbox diawali SB-.",
+    keys: "Ambil keduanya dari dasbor Midtrans: Settings → Access Keys. Server key sandbox diawali SB-.",
     webhook: "Tempel URL ini di Midtrans → Settings → Payment → Notification URL.",
     test: "Kirim test notifikasi dari dasbor Midtrans untuk memastikan URL sudah benar.",
   },
@@ -101,14 +101,24 @@ function ConnectForm({
       </fieldset>
       <Form {...form}>
         {provider === "midtrans" ? (
-          <FloatingInput
-            key="server_key"
-            control={form.control}
-            name="server_key"
-            label="Server Key"
-            type="password"
-            autoComplete="off"
-          />
+          <>
+            <FloatingInput
+              key="server_key"
+              control={form.control}
+              name="server_key"
+              label="Server Key"
+              type="password"
+              autoComplete="off"
+            />
+            <FloatingInput
+              key="signature_key"
+              control={form.control}
+              name="signature_key"
+              label="Signature Secret Key"
+              type="password"
+              autoComplete="off"
+            />
+          </>
         ) : (
           <>
             <FloatingInput
