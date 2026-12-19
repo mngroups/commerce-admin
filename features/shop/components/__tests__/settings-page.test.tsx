@@ -51,6 +51,18 @@ describe("SettingsPage", () => {
     );
   });
 
+  it("says when the shop is in mode uji, and only then", async () => {
+    actions.getShopSettingsAction.mockResolvedValue({ ...SETTINGS, is_sandbox: true });
+    renderShop(<SettingsPage />);
+    expect(await screen.findByText(/Toko ini untuk uji coba/)).toBeInTheDocument();
+  });
+
+  it("shows no mode uji note for a normal shop", async () => {
+    renderShop(<SettingsPage />);
+    await section("Staf");
+    expect(screen.queryByText(/Toko ini untuk uji coba/)).not.toBeInTheDocument();
+  });
+
   it("ends with the powered-by-Monexa credit, below every section", async () => {
     renderShop(<SettingsPage />);
     const staff = await section("Staf");

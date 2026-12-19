@@ -35,6 +35,8 @@ export const shopSettingsSchema = z.object({
   has_revalidate_secret: z.boolean(),
   timezone: z.enum(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
   billing_email: z.string().nullable(),
+  /** Mode uji: payments and shipping are simulations. Only Omza operators switch it. */
+  is_sandbox: z.boolean().default(false),
   created_at: z.string(),
 });
 export type ShopSettings = z.infer<typeof shopSettingsSchema>;

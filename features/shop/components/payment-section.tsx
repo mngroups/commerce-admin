@@ -24,6 +24,7 @@ import {
   useDisconnectPaymentAccount,
   usePaymentAccount,
 } from "../hooks/use-payment-account";
+import { useShopSandbox } from "../hooks/use-shop-settings";
 import {
   PAYMENT_PROVIDERS,
   type PaymentAccount,
@@ -53,6 +54,12 @@ const GUIDE: Record<PaymentProvider, { keys: string; webhook: string; test: stri
   },
 };
 
+/** Which keys the shop takes: sandbox keys in mode uji, production keys otherwise. */
+export const KEY_MODE_HINT = {
+  sandbox: "Toko ini mode uji: pakai key sandbox (Midtrans SB-…, Xendit xnd_development_…).",
+  live: "Pakai key production; key sandbox hanya untuk toko mode uji.",
+} as const;
+
 /** The shop's own gateway keys: write-only, tested by the API before they are stored. */
 function ConnectForm({
   initial = "xendit",
@@ -63,6 +70,7 @@ function ConnectForm({
   onCancel?: () => void;
   onDone: () => void;
 }) {
+  const sandbox = useShopSandbox();
   const uid = useId();
   const connect = useConnectPaymentAccount();
   const form = useForm<PaymentAccountForm>({
@@ -140,7 +148,9 @@ function ConnectForm({
           </>
         )}
       </Form>
-      <p className="text-xs text-muted-foreground">{GUIDE[provider].keys}</p>
+      <p className="text-xs text-muted-foreground">
+        {GUIDE[provider].keys} {sandbox ? KEY_MODE_HINT.sandbox : KEY_MODE_HINT.live}
+      </p>
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && (
           <Button type="button" variant="outline" className="min-h-10" onClick={onCancel}>

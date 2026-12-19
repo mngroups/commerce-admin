@@ -3,7 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PANJER, SESETAN } from "@/test-utils/fixtures/region";
-import { COURIER_RATE, SHIPPING_ACCOUNT, SHIPPING_SETTINGS } from "@/test-utils/fixtures/shop";
+import {
+  COURIER_RATE,
+  SETTINGS,
+  SHIPPING_ACCOUNT,
+  SHIPPING_SETTINGS,
+} from "@/test-utils/fixtures/shop";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
 import { OWNER, renderShop } from "@/test-utils/render-shop";
@@ -18,6 +23,8 @@ const actions = {
   checkShippingAction: vi.fn(),
 };
 vi.mock("../../actions/shipping-account.actions", () => actions);
+const getShopSettingsAction = vi.fn();
+vi.mock("../../actions/shop.actions", () => ({ getShopSettingsAction }));
 const searchRegionsAction = vi.fn();
 vi.mock("@/features/regions/actions/regions.actions", () => ({ searchRegionsAction }));
 
@@ -41,6 +48,7 @@ describe("ShippingSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     answer(SHIPPING_SETTINGS);
+    getShopSettingsAction.mockResolvedValue(SETTINGS);
     searchRegionsAction.mockResolvedValue(ok([SESETAN, PANJER]));
     actions.connectShippingAction.mockResolvedValue(ok(CONNECTED));
     actions.updateShippingAction.mockResolvedValue(ok(CONNECTED));
@@ -280,5 +288,27 @@ describe("ShippingSection", () => {
     await user.type(limit, "15000001");
     expect(await region.findByText("Maksimal Rp 15.000.000")).toBeInTheDocument();
     expect(region.getByRole("button", { name: "Simpan COD" })).toBeDisabled();
+  });
+
+  it("says test keys are for mode uji only", async () => {
+    renderShop(<ShippingSection />);
+    expect(
+      await (await card()).findByText(/Kunci uji coba hanya untuk toko mode uji/)
+    ).toBeTruthy();
+  });
+
+  it("asks for a test key in mode uji, where the test account serves buyers", async () => {
+    getShopSettingsAction.mockResolvedValue({ ...SETTINGS, is_sandbox: true });
+    renderShop(<ShippingSection />);
+    expect(await (await card()).findByText(/pakai kunci uji coba/)).toBeTruthy();
+  });
+
+  it("says the test account serves buyers in mode uji", async () => {
+    getShopSettingsAction.mockResolvedValue({ ...SETTINGS, is_sandbox: true });
+    answer(SANDBOX);
+    renderShop(<ShippingSection />);
+    expect(
+      await (await card()).findByText(/pembeli melihat ongkir dari akun uji coba/)
+    ).toBeTruthy();
   });
 });

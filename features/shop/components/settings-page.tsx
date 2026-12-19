@@ -1,6 +1,6 @@
 "use client";
 
-import { PageHeader, Skeleton } from "@mono/ui";
+import { InfoNote, PageHeader, Skeleton } from "@mono/ui";
 import Link from "next/link";
 
 import { ListError } from "@/components/list-states";
@@ -38,6 +38,13 @@ export function SettingsPage() {
   } else {
     body = (
       <div className="min-w-0 space-y-6">
+        {settings.is_sandbox && (
+          <InfoNote
+            type="warning"
+            title="Mode uji"
+            description="Toko ini untuk uji coba: pembayaran dan pengiriman hanya simulasi, pakai key sandbox. Transfer bank dan COD tidak ditawarkan, dan toko tidak tampil di mall. Hubungi Omza untuk mematikannya."
+          />
+        )}
         <ProfileSection settings={settings} />
         <BankSection settings={settings} />
         <PaymentSection />
