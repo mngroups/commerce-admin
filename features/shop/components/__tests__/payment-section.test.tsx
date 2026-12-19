@@ -62,6 +62,7 @@ describe("PaymentSection", () => {
     await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Xendit" }));
     await waitFor(() =>
       expect(actions.connectPaymentAccountAction).toHaveBeenCalledWith({
+        provider: "xendit",
         secret_key: "xnd_dev_1",
         callback_token: "cb-1",
       })
@@ -69,6 +70,45 @@ describe("PaymentSection", () => {
     expect(await screen.findByText("Xendit terhubung")).toBeInTheDocument();
     expect(await within(region).findByText(PAYMENT_ACCOUNT.webhook_url)).toBeInTheDocument();
     expect(within(region).queryByLabelText("Secret API Key")).not.toBeInTheDocument();
+  });
+
+  it("connects Midtrans with a server key only", async () => {
+    const midtrans = {
+      ...PAYMENT_ACCOUNT,
+      provider: "midtrans" as const,
+      last_webhook_at: null,
+      webhook_url: "https://api.toko.test/store/v1/payments/webhook/midtrans/acc-2",
+    };
+    actions.connectPaymentAccountAction.mockResolvedValue(ok(midtrans));
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await userEvent.click(within(region).getByRole("radio", { name: "Midtrans" }));
+    expect(within(region).queryByLabelText("Secret API Key")).not.toBeInTheDocument();
+    expect(within(region).getByText(/Server key sandbox diawali SB-/)).toBeInTheDocument();
+    const connect = within(region).getByRole("button", { name: "Hubungkan Midtrans" });
+    expect(connect).toBeDisabled();
+    await userEvent.type(within(region).getByLabelText("Server Key"), "SB-Mid-server-1");
+    await userEvent.click(connect);
+    await waitFor(() =>
+      expect(actions.connectPaymentAccountAction).toHaveBeenCalledWith({
+        provider: "midtrans",
+        server_key: "SB-Mid-server-1",
+      })
+    );
+    expect(await screen.findByText("Midtrans terhubung")).toBeInTheDocument();
+    expect(await within(region).findByText(/Midtrans · Terhubung sejak/)).toBeInTheDocument();
+    expect(within(region).getByText(/Payment → Notification URL/)).toBeInTheDocument();
+    expect(within(region).getByText(/test notifikasi dari dasbor Midtrans/)).toBeInTheDocument();
+  });
+
+  it("goes back to the Xendit fields when switching back", async () => {
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await userEvent.click(within(region).getByRole("radio", { name: "Midtrans" }));
+    await userEvent.type(within(region).getByLabelText("Server Key"), "SB-1");
+    await userEvent.click(within(region).getByRole("radio", { name: "Xendit" }));
+    expect(within(region).getByLabelText("Secret API Key")).toHaveValue("");
+    expect(within(region).queryByLabelText("Server Key")).not.toBeInTheDocument();
   });
 
   it("shows the API's 422 message", async () => {
@@ -108,6 +148,21 @@ describe("PaymentSection", () => {
     renderShop(<PaymentSection />);
     const region = await card();
     expect(within(region).getByText("Belum ada webhook masuk")).toBeInTheDocument();
+  });
+
+  it("replaces a Midtrans key starting on the Midtrans fields, and names Midtrans on disconnect", async () => {
+    actions.getPaymentAccountAction.mockResolvedValue({
+      available: true,
+      account: { ...PAYMENT_ACCOUNT, provider: "midtrans" },
+    });
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await userEvent.click(within(region).getByRole("button", { name: "Ganti kunci" }));
+    expect(within(region).getByRole("radio", { name: "Midtrans" })).toBeChecked();
+    expect(within(region).getByLabelText("Server Key")).toBeInTheDocument();
+    await userEvent.click(within(region).getByRole("button", { name: "Batal" }));
+    await userEvent.click(within(region).getByRole("button", { name: "Putuskan" }));
+    expect(await screen.findByRole("dialog", { name: "Putuskan Midtrans?" })).toBeInTheDocument();
   });
 
   it("replaces the keys with Ganti kunci", async () => {

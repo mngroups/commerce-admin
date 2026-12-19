@@ -23,11 +23,7 @@ export async function getPaymentAccountAction(): Promise<PaymentAccountState> {
 
 export async function connectPaymentAccountAction(keys: PaymentAccountForm) {
   return wrapServerAction(() =>
-    apiData(
-      PATH,
-      { method: "PUT", body: JSON.stringify({ provider: "xendit", ...keys }) },
-      paymentAccountSchema
-    )
+    apiData(PATH, { method: "PUT", body: JSON.stringify(keys) }, paymentAccountSchema)
   );
 }
 
