@@ -18,6 +18,7 @@ export const SETTINGS: ShopSettings = {
   has_revalidate_secret: true,
   timezone: "Asia/Jakarta",
   billing_email: null,
+  is_sandbox: false,
   created_at: "2026-12-01T00:00:00Z",
 };
 

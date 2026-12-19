@@ -79,6 +79,17 @@ export async function changeSubscriptionAction(id: string, body: ChangeSubscript
   );
 }
 
+/** Mode uji on or off; answers the whole shop. */
+export async function setPlatformSandboxAction(id: string, sandbox: boolean) {
+  return wrapServerAction(() =>
+    apiData(
+      `${shopPath(id)}/sandbox`,
+      { method: "PUT", body: JSON.stringify({ sandbox }) },
+      platformShopSchema
+    )
+  );
+}
+
 /** Any shop's location, for the operator's form. */
 export async function getPlatformLocationAction(id: string): Promise<ShopLocation> {
   return apiData(`${shopPath(id)}/location`, { method: "GET" }, shopLocationSchema);

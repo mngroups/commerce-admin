@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PAYMENT_ACCOUNT } from "@/test-utils/fixtures/shop";
+import { PAYMENT_ACCOUNT, SETTINGS } from "@/test-utils/fixtures/shop";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
 import { OWNER, renderShop } from "@/test-utils/render-shop";
@@ -13,6 +13,8 @@ const actions = {
   disconnectPaymentAccountAction: vi.fn(),
 };
 vi.mock("../../actions/payment-account.actions", () => actions);
+const getShopSettingsAction = vi.fn();
+vi.mock("../../actions/shop.actions", () => ({ getShopSettingsAction }));
 
 const { PaymentSection } = await import("../payment-section");
 
@@ -29,6 +31,7 @@ describe("PaymentSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     actions.getPaymentAccountAction.mockResolvedValue({ available: true, account: null });
+    getShopSettingsAction.mockResolvedValue(SETTINGS);
     actions.connectPaymentAccountAction.mockResolvedValue(ok(PAYMENT_ACCOUNT));
     actions.disconnectPaymentAccountAction.mockResolvedValue(ok(null));
   });
@@ -220,5 +223,18 @@ describe("PaymentSection", () => {
     });
     await waitFor(() => expect(actions.getPaymentAccountAction).not.toHaveBeenCalled());
     expect(screen.queryByRole("region", { name: "Pembayaran online" })).not.toBeInTheDocument();
+  });
+
+  it("asks for production keys outside mode uji", async () => {
+    renderShop(<PaymentSection />);
+    expect(await within(await card()).findByText(/Pakai key production/)).toBeInTheDocument();
+  });
+
+  it("asks for sandbox keys in mode uji", async () => {
+    getShopSettingsAction.mockResolvedValue({ ...SETTINGS, is_sandbox: true });
+    renderShop(<PaymentSection />);
+    expect(
+      await within(await card()).findByText(/Toko ini mode uji: pakai key sandbox/)
+    ).toBeInTheDocument();
   });
 });

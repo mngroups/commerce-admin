@@ -30,6 +30,7 @@ import {
   useUpdateCod,
   useUpdateShipping,
 } from "../hooks/use-shipping-account";
+import { useShopSandbox } from "../hooks/use-shop-settings";
 import {
   BITESHIP_DASHBOARD,
   type ConnectShippingForm,
@@ -59,6 +60,7 @@ function ConnectForm({
   onDone: () => void;
 }) {
   const connect = useConnectShipping();
+  const sandbox = useShopSandbox();
   const { account, suggested_pickup, available_couriers } = settings;
   const form = useForm<ConnectShippingForm>({
     resolver: zodResolver(connectShippingFormSchema),
@@ -102,9 +104,10 @@ function ConnectForm({
             >
               dasbor Biteship
             </a>
-            . Kunci uji coba bisa dipakai untuk mencoba dulu. Untuk kunci live, minta Biteship
-            mengaktifkan Order API dan isi saldo. Saat dihubungkan, kunci live dicoba dengan satu
-            cek ongkir (sekitar Rp 5).
+            .{" "}
+            {sandbox
+              ? "Toko ini mode uji: pakai kunci uji coba (biteship_test.…). Ongkir dan pesan kurir hanya simulasi."
+              : "Untuk kunci live, minta Biteship mengaktifkan Order API dan isi saldo. Saat dihubungkan, kunci live dicoba dengan satu cek ongkir (sekitar Rp 5). Kunci uji coba hanya untuk toko mode uji."}
           </p>
         </div>
         <ShippingFields control={form.control} couriers={available_couriers} />
@@ -346,6 +349,7 @@ function Connected({
   onReplace: () => void;
 }) {
   const disconnect = useDisconnectShipping();
+  const sandbox = useShopSandbox();
   const [dialog, setDialog] = useState<"disconnect" | "try" | null>(null);
   const close = () => setDialog(null);
 
@@ -359,7 +363,11 @@ function Connected({
         <div className="min-w-0 space-y-3">
           <InfoNote
             type="info"
-            description="Pembeli masih melihat ongkir tetap. Ganti dengan kunci live untuk memakai kurir sungguhan."
+            description={
+              sandbox
+                ? "Toko mode uji: pembeli melihat ongkir dari akun uji coba ini, dan pesan kurir hanya simulasi."
+                : "Pembeli masih melihat ongkir tetap. Ganti dengan kunci live untuk memakai kurir sungguhan."
+            }
           />
           <Button
             type="button"

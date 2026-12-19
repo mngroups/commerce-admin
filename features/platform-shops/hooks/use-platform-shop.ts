@@ -13,6 +13,7 @@ import {
   getSubscriptionAction,
   listPlansAction,
   setPlatformLocationAction,
+  setPlatformSandboxAction,
   startSubscriptionAction,
 } from "../actions/platform-shops.actions";
 
@@ -92,6 +93,25 @@ export function useSetPlatformLocation(id: string) {
     mutationFn: async (body: ShopLocation) =>
       unwrapServerAction(await setPlatformLocationAction(id, body)),
     onSuccess: (saved) => qc.setQueryData(platformShopKey(orgId, id, "location"), saved),
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}
+
+export function useSetPlatformSandbox(id: string) {
+  const orgId = useShopId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (sandbox: boolean) =>
+      unwrapServerAction(await setPlatformSandboxAction(id, sandbox)),
+    onSuccess: (shop) => {
+      qc.setQueryData(platformShopKey(orgId, id), shop);
+      // The list shows a "Mode uji" label: stale, refetched when it is opened again.
+      void qc.invalidateQueries({
+        queryKey: shopKey(orgId, PLATFORM_SHOPS_KEY),
+        refetchType: "none",
+      });
+      toast.success(shop.is_sandbox ? "Mode uji dinyalakan" : "Mode uji dimatikan");
+    },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

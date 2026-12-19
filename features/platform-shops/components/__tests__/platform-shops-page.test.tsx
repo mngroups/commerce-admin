@@ -43,6 +43,16 @@ describe("PlatformShopsPage", () => {
     );
   });
 
+  it("marks a shop in mode uji", async () => {
+    actions.listPlatformShopsAction.mockResolvedValue({
+      items: [{ ...SETTINGS, is_sandbox: true }],
+      total: 1,
+    });
+    renderShop(<PlatformShopsPage />);
+    const row = (await screen.findByText("Toko Contoh")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Mode uji")).toBeInTheDocument();
+  });
+
   it("creates a shop after validating the org id and slug", async () => {
     actions.createPlatformShopAction.mockResolvedValue(ok(SETTINGS));
     renderShop(<PlatformShopsPage />);

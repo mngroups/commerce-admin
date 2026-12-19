@@ -27,10 +27,15 @@ import { CreateShopModal } from "./create-shop-modal";
 const PAGE_SIZE = 20;
 
 function ShopStatus({ shop }: { shop: PlatformShop }) {
-  return shop.status === "active" ? (
-    <StatusLabel tone="success">Aktif</StatusLabel>
-  ) : (
-    <StatusLabel tone="danger">Ditangguhkan</StatusLabel>
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      {shop.status === "active" ? (
+        <StatusLabel tone="success">Aktif</StatusLabel>
+      ) : (
+        <StatusLabel tone="danger">Ditangguhkan</StatusLabel>
+      )}
+      {shop.is_sandbox && <StatusLabel tone="warning">Mode uji</StatusLabel>}
+    </span>
   );
 }
 

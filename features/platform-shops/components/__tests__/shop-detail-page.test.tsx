@@ -6,7 +6,7 @@ import { EMPTY_LOCATION } from "@/test-utils/fixtures/location";
 import { PLANS, SUBSCRIPTION } from "@/test-utils/fixtures/plan";
 import { SETTINGS } from "@/test-utils/fixtures/shop";
 import { waitForModalClosed } from "@/test-utils/modal";
-import { ok } from "@/test-utils/query";
+import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
 
 const actions = {
@@ -19,6 +19,7 @@ const actions = {
   changeSubscriptionAction: vi.fn(),
   getPlatformLocationAction: vi.fn(),
   setPlatformLocationAction: vi.fn(),
+  setPlatformSandboxAction: vi.fn(),
 };
 vi.mock("../../actions/platform-shops.actions", () => actions);
 
@@ -190,5 +191,49 @@ describe("ShopDetailPage — subscription", () => {
     await user().type(dialog.getByRole("textbox", { name: "Fee mall khusus (%)" }), "101");
     expect(await dialog.findByText("Fee 0–100 %, maksimal 2 desimal")).toBeInTheDocument();
     expect(dialog.getByRole("button", { name: "Simpan" })).toBeDisabled();
+  });
+});
+
+describe("ShopDetailPage — mode uji", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    actions.getPlatformShopAction.mockResolvedValue(SETTINGS);
+    actions.getSubscriptionAction.mockResolvedValue(SUBSCRIPTION);
+    actions.listPlansAction.mockResolvedValue(PLANS);
+    actions.getPlatformLocationAction.mockResolvedValue(EMPTY_LOCATION);
+  });
+
+  it("turns mode uji on and shows it", async () => {
+    actions.setPlatformSandboxAction.mockResolvedValue(ok({ ...SETTINGS, is_sandbox: true }));
+    renderShop(<ShopDetailPage id="s1" />);
+    const region = await screen.findByRole("region", { name: "Mode uji" });
+    const toggle = within(region).getByRole("switch", { name: "Toko ini mode uji" });
+    expect(toggle).not.toBeChecked();
+    expect(within(region).getByText(/Tidak tampil di mall/)).toBeInTheDocument();
+    await user().click(toggle);
+    expect(actions.setPlatformSandboxAction).toHaveBeenCalledWith("s1", true);
+    await waitFor(() => expect(toggle).toBeChecked());
+  });
+
+  it("turns it off again", async () => {
+    actions.getPlatformShopAction.mockResolvedValue({ ...SETTINGS, is_sandbox: true });
+    actions.setPlatformSandboxAction.mockResolvedValue(ok(SETTINGS));
+    renderShop(<ShopDetailPage id="s1" />);
+    const region = await screen.findByRole("region", { name: "Mode uji" });
+    const toggle = within(region).getByRole("switch", { name: "Toko ini mode uji" });
+    expect(toggle).toBeChecked();
+    await user().click(toggle);
+    expect(actions.setPlatformSandboxAction).toHaveBeenCalledWith("s1", false);
+    await waitFor(() => expect(toggle).not.toBeChecked());
+  });
+
+  it("keeps the switch as it was when the API refuses", async () => {
+    actions.setPlatformSandboxAction.mockResolvedValue(fail("Gagal"));
+    renderShop(<ShopDetailPage id="s1" />);
+    const region = await screen.findByRole("region", { name: "Mode uji" });
+    const toggle = within(region).getByRole("switch", { name: "Toko ini mode uji" });
+    await user().click(toggle);
+    await waitFor(() => expect(actions.setPlatformSandboxAction).toHaveBeenCalled());
+    expect(toggle).not.toBeChecked();
   });
 });
