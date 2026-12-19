@@ -15,6 +15,8 @@ import {
   orderRatesSchema,
   orderSchema,
   type ShipBody,
+  type ShippingLabel,
+  shippingLabelSchema,
 } from "../schema";
 
 const orderPath = (id: string) => `/v1/orders/${encodeURIComponent(id)}`;
@@ -91,4 +93,9 @@ export async function cancelCourierAction(id: string) {
   return wrapServerAction(() =>
     apiData(`${orderPath(id)}/courier`, { method: "DELETE" }, orderSchema)
   );
+}
+
+/** The order's shipping label: Biteship's PDF link, or the facts to print our own. */
+export async function getShippingLabelAction(id: string): Promise<ShippingLabel> {
+  return apiData(`${orderPath(id)}/courier/label`, { method: "GET" }, shippingLabelSchema);
 }
