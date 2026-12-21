@@ -59,6 +59,23 @@ describe("OrderDetailPage", () => {
     expect(actions.getOrderAction).toHaveBeenCalledWith("o1");
   });
 
+  it("links to the shipping label once the order has a waybill", async () => {
+    withOrder({
+      status: "shipped",
+      shipment: { courier: "JNE", service: "Reguler", tracking_number: "JNE-1" },
+    });
+    renderShop(<OrderDetailPage id="o1" />);
+    const link = await screen.findByRole("link", { name: "Cetak label" });
+    expect(link).toHaveAttribute("href", "/label/o1");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
+  it("hides the label link without a waybill", async () => {
+    renderShop(<OrderDetailPage id="o1" />);
+    await screen.findByRole("heading", { name: "INV/261210/0001" });
+    expect(screen.queryByRole("link", { name: "Cetak label" })).not.toBeInTheDocument();
+  });
+
   it("shows the ledger when there is one", async () => {
     withOrder({
       status: "paid",

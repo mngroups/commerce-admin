@@ -103,12 +103,38 @@ describe("PaymentSection", () => {
         provider: "midtrans",
         server_key: "SB-Mid-server-1",
         signature_key: "sig-1",
+        client_key: "",
       })
     );
     expect(await screen.findByText("Midtrans terhubung")).toBeInTheDocument();
     expect(await within(region).findByText(/Midtrans · Terhubung sejak/)).toBeInTheDocument();
     expect(within(region).getByText(/Payment → Notification URL/)).toBeInTheDocument();
     expect(within(region).getByText(/test notifikasi dari dasbor Midtrans/)).toBeInTheDocument();
+    expect(within(region).getByText(/Hubungkan ulang dengan Client Key/)).toBeInTheDocument();
+  });
+
+  it("sends the Client Key, and says buyers pay in a popup", async () => {
+    const midtrans = {
+      ...PAYMENT_ACCOUNT,
+      provider: "midtrans" as const,
+      client_key: "SB-Mid-client-1",
+    };
+    actions.connectPaymentAccountAction.mockResolvedValue(ok(midtrans));
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await userEvent.click(within(region).getByRole("radio", { name: "Midtrans" }));
+    await userEvent.type(within(region).getByLabelText("Server Key"), "SB-Mid-server-1");
+    await userEvent.type(within(region).getByLabelText("Signature Secret Key"), "sig-1");
+    await userEvent.type(within(region).getByLabelText("Client Key (opsional)"), "SB-Mid-client-1");
+    await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Midtrans" }));
+    await waitFor(() =>
+      expect(actions.connectPaymentAccountAction).toHaveBeenCalledWith(
+        expect.objectContaining({ client_key: "SB-Mid-client-1" })
+      )
+    );
+    expect(
+      await within(region).findByText("Pembeli membayar lewat popup di halaman toko.")
+    ).toBeInTheDocument();
   });
 
   it("goes back to the Xendit fields when switching back", async () => {

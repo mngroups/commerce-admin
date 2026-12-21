@@ -113,6 +113,8 @@ export const paymentAccountSchema = z
     connected_at: z.string(),
     last_webhook_at: z.string().nullable(),
     webhook_url: z.string(),
+    /** Midtrans Client Key (public): set, buyers pay in a popup on the storefront. */
+    client_key: z.string().nullable().default(null),
   })
   .nullable();
 export type PaymentAccount = NonNullable<z.infer<typeof paymentAccountSchema>>;
@@ -126,7 +128,13 @@ const keyField = z.string().trim().min(1, "Wajib diisi").max(200);
 /** Xendit: secret key and callback token; Midtrans: server key and Signature Secret Key. */
 export const paymentAccountFormSchema = z.discriminatedUnion("provider", [
   z.object({ provider: z.literal("xendit"), secret_key: keyField, callback_token: keyField }),
-  z.object({ provider: z.literal("midtrans"), server_key: keyField, signature_key: keyField }),
+  z.object({
+    provider: z.literal("midtrans"),
+    server_key: keyField,
+    signature_key: keyField,
+    /** Optional: empty keeps Midtrans' own page (the API reads "" as none). */
+    client_key: z.string().trim().max(200).optional(),
+  }),
 ]);
 export type PaymentAccountForm = z.infer<typeof paymentAccountFormSchema>;
 

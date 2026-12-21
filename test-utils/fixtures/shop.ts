@@ -28,6 +28,7 @@ export const PAYMENT_ACCOUNT = {
   connected_at: "2026-12-11T02:00:00.000Z",
   last_webhook_at: "2026-12-11T03:30:00.000Z",
   webhook_url: "https://api.toko.test/store/v1/payments/webhook/xendit/acc-1",
+  client_key: null,
 };
 
 export const SHIPPING_ACCOUNT: ShippingAccount = {

@@ -37,7 +37,7 @@ import { SettingsCard } from "./settings-card";
 
 const EMPTY: Record<PaymentProvider, PaymentAccountForm> = {
   xendit: { provider: "xendit", secret_key: "", callback_token: "" },
-  midtrans: { provider: "midtrans", server_key: "", signature_key: "" },
+  midtrans: { provider: "midtrans", server_key: "", signature_key: "", client_key: "" },
 };
 
 /** Where each gateway's dashboard keeps the keys, and where the webhook URL goes. */
@@ -126,6 +126,17 @@ function ConnectForm({
               type="password"
               autoComplete="off"
             />
+            <FloatingInput
+              key="client_key"
+              control={form.control}
+              name="client_key"
+              label="Client Key (opsional)"
+              autoComplete="off"
+            />
+            <p className="text-xs text-muted-foreground">
+              Isi Client Key supaya pembeli membayar lewat popup di halaman toko, tanpa pindah ke
+              halaman Midtrans.
+            </p>
           </>
         ) : (
           <>
@@ -186,6 +197,13 @@ function Connected({ account, onReplace }: { account: PaymentAccount; onReplace:
       <p className="text-sm">
         {name} · Terhubung sejak {formatDate(account.connected_at)}
       </p>
+      {account.provider === "midtrans" && (
+        <p className="text-sm text-muted-foreground">
+          {account.client_key
+            ? "Pembeli membayar lewat popup di halaman toko."
+            : "Pembeli membayar di halaman Midtrans. Hubungkan ulang dengan Client Key untuk memakai popup."}
+        </p>
+      )}
       <div className="min-w-0 space-y-2">
         <p className="text-sm font-medium">URL webhook</p>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
