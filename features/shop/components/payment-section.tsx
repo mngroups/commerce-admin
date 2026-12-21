@@ -14,9 +14,8 @@ import {
 } from "@mono/ui";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
-
 import { ListError } from "@/components/list-states";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { LocalDate, LocalDateTime } from "@/components/local-time";
 import { toast } from "@/lib/toast";
 
 import {
@@ -195,7 +194,7 @@ function Connected({ account, onReplace }: { account: PaymentAccount; onReplace:
   return (
     <div className="min-w-0 space-y-4">
       <p className="text-sm">
-        {name} · Terhubung sejak {formatDate(account.connected_at)}
+        {name} · Terhubung sejak <LocalDate iso={account.connected_at} />
       </p>
       {account.provider === "midtrans" && (
         <p className="text-sm text-muted-foreground">
@@ -218,7 +217,7 @@ function Connected({ account, onReplace }: { account: PaymentAccount; onReplace:
       </div>
       {account.last_webhook_at ? (
         <p className="text-sm text-muted-foreground">
-          Webhook terakhir diterima: {formatDateTime(account.last_webhook_at)}
+          Webhook terakhir diterima: <LocalDateTime iso={account.last_webhook_at} />
         </p>
       ) : (
         <div

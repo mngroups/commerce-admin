@@ -4,6 +4,7 @@ import { contractKeys } from "@/test-utils/contract";
 import { VOUCHER } from "@/test-utils/fixtures/voucher";
 
 import {
+  defaultPeriod,
   discountText,
   periodFromIso,
   periodToIso,
@@ -78,16 +79,29 @@ describe("display helpers", () => {
   });
 });
 
-describe("period in WITA", () => {
-  it("covers whole WITA days and reads back", () => {
-    const iso = periodToIso({ from: "2026-12-10", to: "2026-12-31" });
+describe("period in the shop's zone", () => {
+  it("covers whole days in the zone and reads back", () => {
+    const iso = periodToIso({ from: "2026-12-10", to: "2026-12-31" }, "Asia/Makassar");
     expect(iso).toEqual({
       starts_at: "2026-12-09T16:00:00.000Z",
       ends_at: "2026-12-31T15:59:59.999Z",
     });
-    expect(periodFromIso(iso.starts_at, iso.ends_at)).toEqual({
+    expect(periodFromIso(iso.starts_at, iso.ends_at, "Asia/Makassar")).toEqual({
       from: "2026-12-10",
       to: "2026-12-31",
+    });
+    expect(periodToIso({ from: "2026-12-10", to: "2026-12-10" }, "Asia/Jakarta")).toEqual({
+      starts_at: "2026-12-09T17:00:00.000Z",
+      ends_at: "2026-12-10T16:59:59.999Z",
+    });
+  });
+
+  it("starts the default period today in the zone", () => {
+    const late = Date.parse("2026-12-09T16:30:00Z"); // 23.30 WIB, 00.30 WITA
+    expect(defaultPeriod("Asia/Jakarta", 30, late).from).toBe("2026-12-09");
+    expect(defaultPeriod("Asia/Makassar", 30, late)).toEqual({
+      from: "2026-12-10",
+      to: "2027-01-09",
     });
   });
 });
@@ -95,7 +109,7 @@ describe("period in WITA", () => {
 describe("voucherFormSchema", () => {
   it("accepts a valid percent voucher and builds the API body", () => {
     expect(errors(FORM)).toEqual({});
-    expect(toVoucherBody(FORM)).toEqual({
+    expect(toVoucherBody(FORM, "Asia/Makassar")).toEqual({
       code: "HEMAT10",
       kind: "percent",
       value: 10,
@@ -111,13 +125,16 @@ describe("voucherFormSchema", () => {
 
   it("drops the cap for a fixed voucher and reads rupiah", () => {
     expect(
-      toVoucherBody({
-        ...FORM,
-        kind: "fixed",
-        value: "Rp 15.000",
-        quota: "1.000",
-        per_buyer_limit: "2",
-      })
+      toVoucherBody(
+        {
+          ...FORM,
+          kind: "fixed",
+          value: "Rp 15.000",
+          quota: "1.000",
+          per_buyer_limit: "2",
+        },
+        "Asia/Makassar"
+      )
     ).toMatchObject({
       kind: "fixed",
       value: 15000,

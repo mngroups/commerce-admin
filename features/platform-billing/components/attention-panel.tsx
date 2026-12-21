@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
+import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 
 import { useAttention } from "../hooks/use-platform-invoices";
 
@@ -36,7 +36,7 @@ export function AttentionPanel() {
           {data.trials_ended.map((t) => (
             <li key={t.shop_id} className="flex min-w-0 flex-wrap justify-between gap-x-3">
               {shopLink(t.shop_id, t.shop_name)}
-              <span className="text-muted-foreground">{`berakhir ${formatDate(t.trial_ended_at)}`}</span>
+              <span className="text-muted-foreground">{`berakhir ${formatDate(t.trial_ended_at, PLATFORM_TIMEZONE)}`}</span>
             </li>
           ))}
         </Panel>

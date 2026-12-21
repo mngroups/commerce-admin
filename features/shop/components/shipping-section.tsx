@@ -17,9 +17,8 @@ import { formatIndonesianNumber } from "@mono/utils";
 import { useState } from "react";
 import { Controller, type UseFormReturn, useForm } from "react-hook-form";
 import type { z } from "zod";
-
 import { ListError } from "@/components/list-states";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { LocalDate, LocalDateTime } from "@/components/local-time";
 import { toast } from "@/lib/toast";
 
 import {
@@ -175,7 +174,7 @@ function Webhook({ account }: { account: ShippingAccount }) {
     return (
       <details className="min-w-0">
         <summary className="min-h-10 cursor-pointer py-2 text-sm">
-          Webhook aktif · terakhir {formatDateTime(account.last_webhook_at)}
+          Webhook aktif · terakhir <LocalDateTime iso={account.last_webhook_at} />
         </summary>
         <WebhookValues webhook={account.webhook} />
       </details>
@@ -211,8 +210,8 @@ function PriceProblem({ problem }: { problem: NonNullable<ShippingAccount["probl
           <>
             <p>{problem.message}</p>
             <p>
-              Sejak {formatDateTime(problem.since)}. Selama ini pembeli memakai ongkir tetap toko.
-              Kalau ongkir tetapnya Rp 0, pembeli tidak bisa memesan.
+              Sejak <LocalDateTime iso={problem.since} />. Selama ini pembeli memakai ongkir tetap
+              toko. Kalau ongkir tetapnya Rp 0, pembeli tidak bisa memesan.
             </p>
             <a
               href={BITESHIP_DASHBOARD}
@@ -356,7 +355,9 @@ function Connected({
   return (
     <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span>Biteship · Terhubung sejak {formatDate(account.connected_at)}</span>
+        <span>
+          Biteship · Terhubung sejak <LocalDate iso={account.connected_at} />
+        </span>
         {account.mode === "sandbox" && <Badge variant="secondary">Mode uji coba</Badge>}
       </div>
       {account.mode === "sandbox" && (

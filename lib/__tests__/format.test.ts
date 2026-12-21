@@ -15,9 +15,13 @@ describe("format", () => {
     expect(formatCount(-1200)).toBe("-1.200");
   });
 
-  it("formats API timestamps in WITA", () => {
-    // 2026-12-10T02:00Z is 10.00 WITA (UTC+8).
-    expect(formatDateTime("2026-12-10T02:00:00Z")).toBe("10 Des 2026, 10.00");
-    expect(formatDate("2026-12-09T17:00:00Z")).toBe("10 Des 2026");
+  it("formats API timestamps in the shop's zone, with its label", () => {
+    // 2026-12-10T02:00Z is 09.00 WIB, 10.00 WITA, 11.00 WIT.
+    expect(formatDateTime("2026-12-10T02:00:00Z", "Asia/Makassar")).toBe("10 Des 2026, 10.00 WITA");
+    expect(formatDateTime("2026-12-10T02:00:00Z", "Asia/Jakarta")).toBe("10 Des 2026, 09.00 WIB");
+    expect(formatDateTime("2026-12-10T02:00:00Z", "Asia/Jayapura")).toBe("10 Des 2026, 11.00 WIT");
+    // 16.30Z on 9 Dec is still 9 Dec in WIB, already 10 Dec in WITA.
+    expect(formatDate("2026-12-09T16:30:00Z", "Asia/Jakarta")).toBe("9 Des 2026");
+    expect(formatDate("2026-12-09T16:30:00Z", "Asia/Makassar")).toBe("10 Des 2026");
   });
 });

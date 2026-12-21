@@ -13,6 +13,8 @@ import {
 } from "@mono/ui";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
+import { type ShopTimezone, TIMEZONE_LABELS } from "@/lib/timezone";
 
 import { toast } from "@/lib/toast";
 
@@ -45,9 +47,10 @@ const toKey = (date: Date) =>
 /** Only what the seller changed; switching the kind also resends its value and cap. */
 function dirtyPatch(
   values: VoucherFormInput,
-  dirty: Partial<Record<keyof VoucherFormInput, unknown>>
+  dirty: Partial<Record<keyof VoucherFormInput, unknown>>,
+  timezone: ShopTimezone
 ) {
-  const body = toVoucherBody(values);
+  const body = toVoucherBody(values, timezone);
   const patch: VoucherPatch = {};
   if (dirty.kind)
     Object.assign(patch, { kind: body.kind, value: body.value, max_discount: body.max_discount });
@@ -70,18 +73,21 @@ export function VoucherFormModal({
 }) {
   const create = useCreateVoucher();
   const update = useUpdateVoucher();
+  const timezone = useShopTimezone();
   const form = useForm<VoucherFormInput>({
     resolver: zodResolver(voucherFormSchema),
     mode: "onChange",
-    defaultValues: EMPTY_VOUCHER_FORM(),
+    defaultValues: EMPTY_VOUCHER_FORM(timezone),
   });
   const editing = state?.mode === "edit" ? state.voucher : null;
   const kind = form.watch("kind");
 
   useEffect(() => {
     if (!state) return;
-    form.reset(state.mode === "edit" ? voucherToForm(state.voucher) : EMPTY_VOUCHER_FORM());
-  }, [state, form]);
+    form.reset(
+      state.mode === "edit" ? voucherToForm(state.voucher, timezone) : EMPTY_VOUCHER_FORM(timezone)
+    );
+  }, [state, form, timezone]);
 
   // Called after the reset above, so a restored draft wins over the prefill.
   const draftKey = state ? (editing ? `voucher:edit:${editing.id}` : "voucher:create") : null;
@@ -105,9 +111,12 @@ export function VoucherFormModal({
       },
     };
     if (editing) {
-      update.mutate({ id: editing.id, body: dirtyPatch(values, form.formState.dirtyFields) }, done);
+      update.mutate(
+        { id: editing.id, body: dirtyPatch(values, form.formState.dirtyFields, timezone) },
+        done
+      );
     } else {
-      create.mutate(toVoucherBody(values), done);
+      create.mutate(toVoucherBody(values, timezone), done);
     }
   });
 
@@ -170,7 +179,7 @@ export function VoucherFormModal({
             name="period"
             render={({ field, fieldState }) => (
               <div className="space-y-1.5">
-                <Label>Periode (WITA)</Label>
+                <Label>Periode ({TIMEZONE_LABELS[timezone]})</Label>
                 <DateRangePicker
                   value={
                     field.value

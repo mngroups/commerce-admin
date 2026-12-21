@@ -8,6 +8,8 @@ let state: { data?: Dashboard; isLoading: boolean; isError: boolean };
 const refetch = vi.fn();
 const useDashboard = vi.fn((_enabled: boolean) => ({ ...state, refetch }));
 vi.mock("../../hooks/use-dashboard", () => ({ useDashboard }));
+let timezone = "Asia/Makassar";
+vi.mock("@/features/shop/hooks/use-shop-settings", () => ({ useShopTimezone: () => timezone }));
 
 const { DashboardPage } = await import("../dashboard-page");
 
@@ -109,6 +111,17 @@ describe("DashboardPage", () => {
     renderPage();
     const chart = within(screen.getByRole("region", { name: "Pendapatan 30 hari" }));
     expect(chart.getByText("Rp 150.000")).toBeInTheDocument();
+    expect(chart.getByText("Penjualan bersih diskon, per hari (WITA)")).toBeInTheDocument();
+  });
+
+  it("names the shop's own zone on the chart and on order times", () => {
+    timezone = "Asia/Jakarta";
+    renderPage();
+    const chart = within(screen.getByRole("region", { name: "Pendapatan 30 hari" }));
+    expect(chart.getByText("Penjualan bersih diskon, per hari (WIB)")).toBeInTheDocument();
+    const recent = within(screen.getByRole("region", { name: "Pesanan terbaru" }));
+    expect(recent.getByText(/^Budi · .* WIB$/)).toBeInTheDocument();
+    timezone = "Asia/Makassar";
   });
 
   it("lists the newest orders and the stock running low, each linked", () => {

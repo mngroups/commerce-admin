@@ -3,10 +3,10 @@
 import { useModalParam } from "@mono/hooks/next";
 import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
 import type { ReactNode } from "react";
-
 import { SettingsCard } from "@/features/shop/components/settings-card";
 import { formatFeeBps, SUBSCRIPTION_STATUS_LABELS } from "@/lib/fee";
 import { formatDate } from "@/lib/format";
+import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 import { toast } from "@/lib/toast";
 
 import { useChangeSubscription, usePlans, useSubscription } from "../hooks/use-platform-shop";
@@ -40,7 +40,7 @@ function SubscriptionLines({ sub, plan }: { sub: Subscription; plan: Plan | unde
       <Row label="Status">
         <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
       </Row>
-      <Row label="Periode berakhir">{formatDate(sub.current_period_end)}</Row>
+      <Row label="Periode berakhir">{formatDate(sub.current_period_end, PLATFORM_TIMEZONE)}</Row>
       <Row label="Fee mall">{feeText(sub, plan)}</Row>
     </dl>
   );

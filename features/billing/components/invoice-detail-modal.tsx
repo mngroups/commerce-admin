@@ -2,14 +2,15 @@
 
 import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
 import { ExternalLink } from "lucide-react";
-
+import { useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
 import { formatCount, formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
+import type { ShopTimezone } from "@/lib/timezone";
 
 import { useInvoice } from "../hooks/use-invoices";
 import { canPay, type Invoice, invoiceStatus, LINE_KIND_LABELS, periodText } from "../schema";
 
-const dateOr = (iso: string | null) => (iso ? formatDate(iso) : "–");
+const dateOr = (iso: string | null, tz: ShopTimezone) => (iso ? formatDate(iso, tz) : "–");
 
 function DetailSkeleton() {
   return (
@@ -21,14 +22,14 @@ function DetailSkeleton() {
   );
 }
 
-export function Facts({ invoice }: { invoice: Invoice }) {
+export function Facts({ invoice, timezone }: { invoice: Invoice; timezone: ShopTimezone }) {
   const { label, tone } = invoiceStatus(invoice);
   const facts: [string, string][] = [
     ["Periode", periodText(invoice.period)],
-    ["Terbit", dateOr(invoice.issued_at)],
-    ["Jatuh tempo", dateOr(invoice.due_at)],
+    ["Terbit", dateOr(invoice.issued_at, timezone)],
+    ["Jatuh tempo", dateOr(invoice.due_at, timezone)],
   ];
-  if (invoice.paid_at) facts.push(["Dibayar", formatDate(invoice.paid_at)]);
+  if (invoice.paid_at) facts.push(["Dibayar", formatDate(invoice.paid_at, timezone)]);
   return (
     <div className="space-y-3">
       <StatusLabel tone={tone}>{label}</StatusLabel>
@@ -93,6 +94,7 @@ function PayFooter({ invoice }: { invoice: Invoice }) {
 /** Read-only invoice detail; `id` comes from the URL (`?modal=detail&target=<id>`). */
 export function InvoiceDetailModal({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data: invoice, isLoading, isError } = useInvoice(id);
+  const timezone = useShopTimezone();
 
   let body: React.ReactNode = <DetailSkeleton />;
   if (isError) {
@@ -100,7 +102,7 @@ export function InvoiceDetailModal({ id, onClose }: { id: string | null; onClose
   } else if (invoice && !isLoading) {
     body = (
       <div className="space-y-5">
-        <Facts invoice={invoice} />
+        <Facts invoice={invoice} timezone={timezone} />
         <Lines invoice={invoice} />
         {invoice.status === "issued" && !canPay(invoice) && (
           <p className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">

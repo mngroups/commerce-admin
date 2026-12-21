@@ -6,12 +6,12 @@ import { cn } from "@mono/utils";
 import { Printer } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { ChannelBadge } from "@/components/channel-badge";
 import { CodBadge } from "@/components/cod-badge";
 import { ListError } from "@/components/list-states";
+import { LocalDateTime } from "@/components/local-time";
 import { OrderStatusLabel } from "@/components/order-status-label";
-import { formatCount, formatDateTime } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 
 import { useOrder } from "../hooks/use-orders";
@@ -153,13 +153,13 @@ function PaymentAndShipment({ order }: { order: Order }) {
         <Row label="Tagih ke pembeli" value={formatRupiah(order.total)} strong />
       )}
       {payment.paid_at ? (
-        <Row label="Dibayar" value={formatDateTime(payment.paid_at)} />
+        <Row label="Dibayar" value=<LocalDateTime iso={payment.paid_at} /> />
       ) : (
         payment.expires_at &&
         waiting && (
           <Row
             label={cod ? "Batas konfirmasi" : "Batas bayar"}
-            value={formatDateTime(payment.expires_at)}
+            value=<LocalDateTime iso={payment.expires_at} />
           />
         )
       )}
@@ -189,7 +189,9 @@ function Ledger({ ledger }: { ledger: Order["ledger"] }) {
           label={
             <>
               <span>{LEDGER_LABEL[e.type]}</span>
-              <span className="block text-xs">{formatDateTime(e.occurred_at)}</span>
+              <span className="block text-xs">
+                <LocalDateTime iso={e.occurred_at} />
+              </span>
             </>
           }
           value={formatRupiah(e.amount)}
@@ -218,7 +220,7 @@ export function OrderDetailPage({ id }: { id: string }) {
             <ChannelBadge type={order.channel.type} />
             <CodBadge method={order.payment.method} />
             <span className="text-sm text-muted-foreground">
-              {formatDateTime(order.created_at)}
+              <LocalDateTime iso={order.created_at} />
             </span>
           </span>
         }

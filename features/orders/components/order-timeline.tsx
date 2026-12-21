@@ -1,5 +1,5 @@
+import { LocalDateTime } from "@/components/local-time";
 import { ORDER_STATUS_LABEL } from "@/components/order-status-label";
-import { formatDateTime } from "@/lib/format";
 
 import type { Order } from "../schema";
 
@@ -22,7 +22,10 @@ export function OrderTimeline({ history }: { history: Order["history"] }) {
           <p className="text-xs text-muted-foreground">
             <span>{SOURCE_LABEL[h.source]}</span>
             {h.actor && <span className="break-all"> · {h.actor}</span>}
-            <span> · {formatDateTime(h.created_at)}</span>
+            <span>
+              {" "}
+              · <LocalDateTime iso={h.created_at} />
+            </span>
           </p>
         </li>
       ))}

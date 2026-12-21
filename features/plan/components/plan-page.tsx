@@ -3,11 +3,10 @@
 import { PageHeader, Skeleton, StatusLabel } from "@mono/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { ListError } from "@/components/list-states";
+import { LocalDate } from "@/components/local-time";
 import { SettingsCard } from "@/features/shop/components/settings-card";
 import { formatFeeBps, SUBSCRIPTION_STATUS_LABELS } from "@/lib/fee";
-import { formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 
 import { useShopPlan, useStaffUsage } from "../hooks/use-shop-plan";
@@ -63,7 +62,9 @@ function CurrentPlan({ data }: { data: ShopPlan }) {
           </Row>
         )}
         {data.current_period_end && (
-          <Row label="Periode berakhir">{formatDate(data.current_period_end)}</Row>
+          <Row label="Periode berakhir">
+            <LocalDate iso={data.current_period_end} />
+          </Row>
         )}
         <Row label="Harga">{`${formatRupiah(plan.monthly_price)} / bulan`}</Row>
         {data.mall_fee_bps !== null && (

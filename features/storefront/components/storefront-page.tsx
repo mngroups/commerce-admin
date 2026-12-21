@@ -13,9 +13,8 @@ import {
 import { ExternalLink, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
 import { ListError } from "@/components/list-states";
-import { formatDateTime } from "@/lib/format";
+import { LocalDateTime } from "@/components/local-time";
 import { toast } from "@/lib/toast";
 
 import { isUnfilled } from "../helpers/section-defaults";
@@ -177,9 +176,13 @@ function StorefrontEditor({ data }: { data: StorefrontPageData }) {
       </PageHeader>
 
       <p className="text-sm text-muted-foreground">
-        {view.published_at
-          ? `Terakhir diterbitkan ${formatDateTime(view.published_at)}`
-          : "Belum pernah diterbitkan"}
+        {view.published_at ? (
+          <>
+            Terakhir diterbitkan <LocalDateTime iso={view.published_at} />
+          </>
+        ) : (
+          "Belum pernah diterbitkan"
+        )}
         {view.published_at && unpublished && " · Ada perubahan yang belum diterbitkan"}
       </p>
       <div className="flex flex-wrap items-center gap-2 text-sm">

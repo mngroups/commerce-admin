@@ -2,10 +2,10 @@
 
 import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
 import { useState } from "react";
-
 import { ListError } from "@/components/list-states";
 import { SettingsCard } from "@/features/shop/components/settings-card";
 import { formatDate } from "@/lib/format";
+import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 
 import { useGrantTheme, useRevokeTheme, useThemeShops } from "../hooks/use-platform-themes";
 import type { PlatformThemeDetail, ThemeAccess } from "../schema";
@@ -53,7 +53,7 @@ export function ThemeAccessCard({ theme }: { theme: PlatformThemeDetail }) {
                   <p className="text-sm font-medium break-words">{s.name}</p>
                   <p className="text-xs break-words text-muted-foreground">
                     {s.slug}
-                    {s.granted_at && ` · sejak ${formatDate(s.granted_at)}`}
+                    {s.granted_at && ` · sejak ${formatDate(s.granted_at, PLATFORM_TIMEZONE)}`}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {!s.granted_at && <StatusLabel tone="warning">Akses dicabut</StatusLabel>}

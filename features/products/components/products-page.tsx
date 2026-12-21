@@ -15,14 +15,14 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback } from "react";
-
 import { DetailButton } from "@/components/detail-button";
 import { ListFilters } from "@/components/list-filters";
 import { ListEmpty, ListError } from "@/components/list-states";
+import { LocalDate } from "@/components/local-time";
 import { useCategories } from "@/features/categories/hooks/use-categories";
 import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
 import { productLock } from "@/features/plan/lock";
-import { formatCount, formatDate, formatPriceRange } from "@/lib/format";
+import { formatCount, formatPriceRange } from "@/lib/format";
 import { readPage, writeParams } from "@/lib/url-params";
 
 import { useProducts } from "../hooks/use-products";
@@ -76,7 +76,7 @@ const COLUMNS: TableColumn<ProductListItem>[] = [
     horizontalAlign: "right",
     cell: (p) => formatCount(p.stock_total),
   },
-  { id: "updated", header: "Diperbarui", cell: (p) => formatDate(p.updated_at) },
+  { id: "updated", header: "Diperbarui", cell: (p) => <LocalDate iso={p.updated_at} /> },
   {
     id: "actions",
     header: "Aksi",

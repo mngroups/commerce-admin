@@ -14,13 +14,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { z } from "zod";
-
 import { ChannelBadge } from "@/components/channel-badge";
 import { CodBadge } from "@/components/cod-badge";
 import { DetailButton } from "@/components/detail-button";
 import { ListEmpty, ListError } from "@/components/list-states";
+import { LocalDateTime } from "@/components/local-time";
 import { OrderStatusLabel } from "@/components/order-status-label";
-import { formatDateTime } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
 
@@ -43,7 +42,12 @@ const COLUMNS: TableColumn<OrderListItem>[] = [
     minWidth: 180,
     cell: (o) => <span className="font-medium break-all text-foreground">{o.number}</span>,
   },
-  { id: "date", header: "Tanggal", minWidth: 150, cell: (o) => formatDateTime(o.created_at) },
+  {
+    id: "date",
+    header: "Tanggal",
+    minWidth: 150,
+    cell: (o) => <LocalDateTime iso={o.created_at} />,
+  },
   {
     id: "buyer",
     header: "Pembeli",
@@ -77,7 +81,9 @@ function OrderCard({ order: o }: { order: OrderListItem }) {
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <ChannelBadge type={o.channel.type} />
           <CodBadge method={o.payment_method} />
-          <span>{formatDateTime(o.created_at)}</span>
+          <span>
+            <LocalDateTime iso={o.created_at} />
+          </span>
         </div>
         <p className="text-sm font-medium">{formatRupiah(o.total)}</p>
       </div>
