@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { contractKeys } from "@/test-utils/contract";
 import { ANALYTICS, BASIC } from "@/test-utils/fixtures/analytics";
 import { analyticsSchema, parseRange } from "../schema";
 
@@ -7,6 +8,10 @@ describe("analytics schema", () => {
     expect(analyticsSchema.parse(ANALYTICS)).toEqual(ANALYTICS);
     expect(analyticsSchema.parse(BASIC).sources).toBeNull();
     expect(analyticsSchema.parse(BASIC).products).toBeNull();
+  });
+
+  it("matches the commerce-api contract", () => {
+    expect(Object.keys(analyticsSchema.shape).sort()).toEqual(contractKeys("/v1/analytics", "get"));
   });
 
   it("rejects a response missing a total", () => {
