@@ -282,7 +282,7 @@ function DailyChart({ data }: { data: Analytics }) {
           xKey="day"
           series={[
             { key: "visitors", label: "Pengunjung", color: "var(--color-primary)" },
-            { key: "page_views", label: "Tayangan halaman", color: "#0ea5e9" },
+            { key: "page_views", label: "Tayangan halaman", color: "#f59e0b" },
           ]}
           valueFormatter={formatCount}
           yTickFormatter={formatCount}
