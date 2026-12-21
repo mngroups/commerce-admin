@@ -10,6 +10,7 @@ import { useShopSettings } from "../hooks/use-shop-settings";
 import { useSingleShop } from "../shop-context";
 import { BankSection } from "./bank-section";
 import { LocationSection } from "./location-section";
+import { MarketingSection } from "./marketing-section";
 import { OrderSection } from "./order-section";
 import { PaymentSection } from "./payment-section";
 import { ProfileSection } from "./profile-section";
@@ -51,6 +52,7 @@ export function SettingsPage() {
         <ShippingSection />
         <OrderSection settings={settings} />
         <StorefrontSection settings={settings} />
+        <MarketingSection />
         {!singleShop && <LocationSection />}
         <StaffSection />
       </div>

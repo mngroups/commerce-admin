@@ -234,3 +234,49 @@ export const tryCourierResultSchema = z.object({
 });
 export type TryCourierForm = { postal_code: string; book?: ServiceChoice };
 export type TryCourierResult = z.infer<typeof tryCourierResultSchema>;
+
+// ── Pemasaran (pixels and Search Console) ───────────────────────────────────
+
+/** `GET/PATCH /v1/shop/marketing`: the shop's public tracking and verification ids. */
+export const shopMarketingSchema = z.object({
+  ga4_id: z.string().nullable(),
+  meta_pixel_id: z.string().nullable(),
+  tiktok_pixel_id: z.string().nullable(),
+  google_site_verification: z.string().nullable(),
+});
+export type ShopMarketing = z.infer<typeof shopMarketingSchema>;
+export type ShopMarketingPatch = Partial<ShopMarketing>;
+
+/** A pasted `<meta name="google-site-verification" content="…" />` becomes its content. */
+export function extractVerification(input: string): string {
+  const value = input.trim();
+  const tag = /content\s*=\s*["']([^"']*)["']/i.exec(value);
+  return value.startsWith("<") && tag ? tag[1].trim() : value;
+}
+
+/** An optional id: trimmed (and upper-cased when asked), checked by `pattern`, empty is `null`. */
+function idField(pattern: RegExp, message: string, upper = false) {
+  return z
+    .string()
+    .transform((v) => (upper ? v.trim().toUpperCase() : v.trim()))
+    .refine((v) => v === "" || pattern.test(v), message)
+    .transform((v) => (v === "" ? null : v));
+}
+
+export const marketingFormSchema = z.object({
+  ga4_id: idField(/^G-[A-Z0-9]{4,15}$/, "ID GA4 diawali G-, contoh G-ABC123XYZ", true),
+  meta_pixel_id: idField(/^\d{10,20}$/, "ID Meta Pixel 10–20 angka"),
+  tiktok_pixel_id: idField(
+    /^[A-Z0-9]{15,25}$/,
+    "ID TikTok Pixel 15–25 huruf besar atau angka",
+    true
+  ),
+  google_site_verification: z
+    .string()
+    .transform(extractVerification)
+    .refine(
+      (v) => v === "" || /^[A-Za-z0-9_-]{10,100}$/.test(v),
+      "Kode verifikasi 10–100 huruf, angka, - atau _"
+    )
+    .transform((v) => (v === "" ? null : v)),
+});
