@@ -11,9 +11,7 @@ describe("analytics schema", () => {
   });
 
   it("matches the commerce-api contract", () => {
-    // tracking_since is new in the API; the union holds before and after the contract re-sync.
-    const keys = [...new Set([...contractKeys("/v1/analytics", "get"), "tracking_since"])].sort();
-    expect(Object.keys(analyticsSchema.shape).sort()).toEqual(keys);
+    expect(Object.keys(analyticsSchema.shape).sort()).toEqual(contractKeys("/v1/analytics", "get"));
   });
 
   it("takes tracking_since as a date or null", () => {
