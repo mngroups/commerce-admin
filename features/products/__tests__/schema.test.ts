@@ -15,13 +15,6 @@ import {
 
 const keys = (schema: { shape: object }) => Object.keys(schema.shape).sort();
 
-/**
- * Stage 3 fields commerce-api adds in parallel; contract/openapi.json gets them on the next sync.
- * TODO(contract sync): drop this so the detail check is strict again.
- */
-const withSeo = (contract: string[]) =>
-  [...new Set([...contract, "seo_description", "seo_title"])].sort();
-
 describe("product schemas mirror the API", () => {
   it("list item", () => {
     expect(keys(productListItemSchema)).toEqual(
@@ -29,9 +22,7 @@ describe("product schemas mirror the API", () => {
     );
   });
   it("detail", () => {
-    expect(keys(apiProductSchema)).toEqual(
-      withSeo(contractKeys("/v1/catalog/products/{id}", "get"))
-    );
+    expect(keys(apiProductSchema)).toEqual(contractKeys("/v1/catalog/products/{id}", "get"));
   });
   it("stock level", () => {
     expect(keys(stockLevelSchema)).toEqual(contractKeys("/v1/stock/adjust", "post"));

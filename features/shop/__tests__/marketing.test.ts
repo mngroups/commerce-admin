@@ -16,18 +16,6 @@ const {
   shopMarketingSchema,
 } = await import("../schema");
 
-/**
- * Stage 3 fields commerce-api adds in parallel; contract/openapi.json gets them on the next sync.
- * TODO(contract sync): drop this filter so the check is strict again.
- */
-const STAGE3_KEYS = [
-  "features",
-  "feed_urls",
-  "meta_capi_token_set",
-  "meta_test_event_code",
-  "server_events",
-  "tiktok_events_token_set",
-];
 const actions = await import("../actions/shop.actions");
 const { useShopMarketing } = await import("../hooks/use-shop-marketing");
 
@@ -44,9 +32,7 @@ describe("marketing data", () => {
       { method: "PATCH", body: JSON.stringify({ ga4_id: null }) },
     ]);
     const contract = contractKeys("/v1/shop/marketing", "get");
-    expect(Object.keys(shopMarketingSchema.shape).sort()).toEqual(
-      [...new Set([...contract, ...STAGE3_KEYS])].sort()
-    );
+    expect(Object.keys(shopMarketingSchema.shape).sort()).toEqual(contract);
     expect(shopMarketingSchema.parse(MARKETING)).toEqual(MARKETING);
   });
 
