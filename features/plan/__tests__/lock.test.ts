@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { OPEN_PLAN, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 
-import { domainLock, exportLock, productLock, staffLock, staffText, voucherLock } from "../lock";
+import {
+  domainLock,
+  exportLock,
+  productLock,
+  seoLock,
+  staffLock,
+  staffText,
+  voucherLock,
+} from "../lock";
 
 const at = (products: number, max: number | null = 100) => ({
   ...SHOP_PLAN,
@@ -109,5 +117,14 @@ describe("staffLock", () => {
     expect(staffLock(SHOP_PLAN, undefined)).toBeNull();
     expect(staffLock(undefined, { max: 1, used: 1 })).toBeNull();
     expect(staffLock({ ...SHOP_PLAN, single_shop: true }, { max: 1, used: 1 })).toBeNull();
+  });
+});
+
+describe("seoLock", () => {
+  it("locks without seo_overrides and opens with it, while loading or single shop", () => {
+    expect(seoLock(SHOP_PLAN)).toBe("SEO per produk tersedia mulai paket Tumbuh.");
+    expect(seoLock(OPEN_PLAN)).toBeNull();
+    expect(seoLock(undefined)).toBeNull();
+    expect(seoLock({ ...SHOP_PLAN, single_shop: true })).toBeNull();
   });
 });

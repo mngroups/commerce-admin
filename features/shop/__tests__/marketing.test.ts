@@ -2,13 +2,20 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { contractKeys } from "@/test-utils/contract";
-import { MARKETING } from "@/test-utils/fixtures/shop";
+import { MARKETING, MARKETING_TUMBUH } from "@/test-utils/fixtures/shop";
 import { shopQueryWrapper } from "@/test-utils/query";
 
 const apiData = vi.fn();
 vi.mock("@/lib/api", () => ({ apiData }));
 
-const { extractVerification, marketingFormSchema, shopMarketingSchema } = await import("../schema");
+const {
+  extractVerification,
+  marketingFormSchema,
+  serverEventsFormSchema,
+  serverEventsPatch,
+  shopMarketingSchema,
+} = await import("../schema");
+
 const actions = await import("../actions/shop.actions");
 const { useShopMarketing } = await import("../hooks/use-shop-marketing");
 
@@ -24,10 +31,75 @@ describe("marketing data", () => {
       "/v1/shop/marketing",
       { method: "PATCH", body: JSON.stringify({ ga4_id: null }) },
     ]);
-    expect(Object.keys(shopMarketingSchema.shape).sort()).toEqual(
-      contractKeys("/v1/shop/marketing", "get")
-    );
+    const contract = contractKeys("/v1/shop/marketing", "get");
+    expect(Object.keys(shopMarketingSchema.shape).sort()).toEqual(contract);
     expect(shopMarketingSchema.parse(MARKETING)).toEqual(MARKETING);
+  });
+
+  it("parses the stage 3 shape and defaults it for an older API", () => {
+    expect(shopMarketingSchema.parse(MARKETING_TUMBUH)).toEqual(MARKETING_TUMBUH);
+    const old = {
+      ga4_id: null,
+      meta_pixel_id: null,
+      tiktok_pixel_id: null,
+      google_site_verification: null,
+    };
+    expect(shopMarketingSchema.parse(old)).toEqual({
+      ...old,
+      meta_test_event_code: null,
+      meta_capi_token_set: false,
+      tiktok_events_token_set: false,
+      server_events: { meta: null, tiktok: null },
+      features: { server_events: false, seo_overrides: false, catalog_feed: false },
+      feed_urls: null,
+    });
+    expect(
+      shopMarketingSchema.safeParse({ ...MARKETING_TUMBUH, features: { server_events: true } })
+        .success
+    ).toBe(false);
+  });
+
+  it("builds the Conversions API patch: typed tokens set, blank tokens stay absent", () => {
+    const values = (v: object) =>
+      serverEventsFormSchema.parse({
+        meta_capi_token: "",
+        tiktok_events_token: "",
+        meta_test_event_code: "",
+        ...v,
+      });
+    expect(serverEventsPatch(values({}), { meta_test_event_code: null })).toEqual({});
+    expect(
+      serverEventsPatch(values({ meta_capi_token: " EAAB123 " }), { meta_test_event_code: null })
+    ).toEqual({ meta_capi_token: "EAAB123" });
+    expect(
+      serverEventsPatch(values({ tiktok_events_token: "tt-token" }), {
+        meta_test_event_code: null,
+      })
+    ).toEqual({ tiktok_events_token: "tt-token" });
+    expect(
+      serverEventsPatch(values({ meta_test_event_code: "TEST99" }), {
+        meta_test_event_code: "TEST1",
+      })
+    ).toEqual({ meta_test_event_code: "TEST99" });
+    expect(serverEventsPatch(values({}), { meta_test_event_code: "TEST1" })).toEqual({
+      meta_test_event_code: null,
+    });
+    expect(
+      serverEventsFormSchema.safeParse({
+        meta_capi_token: "",
+        tiktok_events_token: "",
+        meta_test_event_code: "bad code!",
+      }).success
+    ).toBe(false);
+  });
+
+  it("sends a cleared token as null", async () => {
+    apiData.mockResolvedValue(MARKETING);
+    await actions.updateShopMarketingAction({ meta_capi_token: null });
+    expect(apiData.mock.calls[0][1]).toEqual({
+      method: "PATCH",
+      body: JSON.stringify({ meta_capi_token: null }),
+    });
   });
 
   it("validates and normalises each field", () => {

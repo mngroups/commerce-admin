@@ -15,6 +15,8 @@ export const planLimitsSchema = z.object({
   custom_logo: z.boolean(),
   themes: z.number().nullable(),
   marketplace_channels: z.number().nullable(),
+  /** Per-product SEO title and description (stage 3); defaults for an API without it. */
+  seo_overrides: z.boolean().default(false),
 });
 export type PlanLimits = z.infer<typeof planLimitsSchema>;
 

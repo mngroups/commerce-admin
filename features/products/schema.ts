@@ -64,6 +64,9 @@ export const apiProductSchema = z.object({
   status: productStatusSchema,
   variants: z.array(variantSchema),
   media: z.array(mediaSchema),
+  /** Search-result title and description overrides; null = the store's automatic ones. */
+  seo_title: z.string().nullable().default(null),
+  seo_description: z.string().nullable().default(null),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -139,6 +142,8 @@ export type CreateProductBody = {
   category_id: string | null;
   platform_category_id: string | null;
   status: "draft" | "active";
+  seo_title: string | null;
+  seo_description: string | null;
   variants: VariantBody[];
 };
 export type ProductPatch = Partial<Omit<CreateProductBody, "variants">>;
@@ -163,6 +168,27 @@ const variantFormSchema = z.object({
     .pipe(intField({ min: 0, message: "Stok awal tidak valid" })),
 });
 
+export const SEO_TITLE_MAX = 70;
+export const SEO_DESCRIPTION_MAX = 160;
+
+/** An optional SEO override: trimmed, at most `max` characters, empty is `null`. */
+const seoField = (max: number) =>
+  z
+    .string()
+    .default("")
+    .transform((v) => v.trim())
+    .refine((v) => v.length <= max, `Maksimal ${max} karakter`)
+    .transform((v) => (v === "" ? null : v));
+
+/** The store's automatic meta description: the description as one line, cut at `max`. */
+export function descriptionExcerpt(description: string, max = SEO_DESCRIPTION_MAX): string {
+  const text = description
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
 /** The product page's form: typed text in, API numbers out. */
 export const productFormSchema = z
   .object({
@@ -177,6 +203,8 @@ export const productFormSchema = z
       .nullish()
       .transform((v) => (!v || v === NO_CATEGORY ? null : v)),
     status: z.enum(["draft", "active"]),
+    seo_title: seoField(SEO_TITLE_MAX),
+    seo_description: seoField(SEO_DESCRIPTION_MAX),
     option_names: z
       .array(z.string().trim().min(1, "Nama opsi wajib diisi").max(30, "Maksimal 30 karakter"))
       .max(2, "Maksimal 2 jenis opsi"),

@@ -2,6 +2,7 @@ import type {
   CourierRate,
   ShippingAccount,
   ShippingSettings,
+  ShopMarketing,
   ShopSettings,
 } from "@/features/shop/schema";
 
@@ -77,9 +78,34 @@ export const COURIER_RATE: CourierRate = {
   cod: true,
 };
 
-export const MARKETING = {
+export const MARKETING: ShopMarketing = {
   ga4_id: "G-ABC123XYZ",
   meta_pixel_id: null,
   tiktok_pixel_id: null,
   google_site_verification: null,
+  meta_test_event_code: null,
+  meta_capi_token_set: false,
+  tiktok_events_token_set: false,
+  server_events: { meta: null, tiktok: null },
+  features: { server_events: false, seo_overrides: false, catalog_feed: false },
+  feed_urls: null,
+};
+
+/** A Tumbuh shop with both Conversions API tokens and its catalog feeds. */
+export const MARKETING_TUMBUH: ShopMarketing = {
+  ...MARKETING,
+  meta_pixel_id: "1234567890",
+  tiktok_pixel_id: "C1A2B3C4D5E6F7G",
+  meta_test_event_code: "TEST123",
+  meta_capi_token_set: true,
+  tiktok_events_token_set: true,
+  server_events: {
+    meta: { last_sent_at: "2026-12-20T02:00:00.000Z", last_error: null },
+    tiktok: { last_sent_at: null, last_error: "Token tidak valid" },
+  },
+  features: { server_events: true, seo_overrides: true, catalog_feed: true },
+  feed_urls: {
+    google: "https://toko.omza.id/feeds/google.xml",
+    meta: "https://toko.omza.id/feeds/meta.xml",
+  },
 };

@@ -9,9 +9,16 @@ import {
   FloatingSelect,
   FloatingTextarea,
   Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  Input,
   Label,
   StickyFormFooter,
   Switch,
+  Textarea,
 } from "@mono/ui";
 import { formatIndonesianNumber } from "@mono/utils";
 import { History, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
@@ -27,6 +34,9 @@ import {
 } from "react-hook-form";
 
 import { useCategories } from "@/features/categories/hooks/use-categories";
+import { PlanLockNotice } from "@/features/plan/components/plan-lock-notice";
+import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
+import { seoLock } from "@/features/plan/lock";
 import { useSingleShop } from "@/features/shop/shop-context";
 import { formatCount } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -34,12 +44,15 @@ import { usePlatformCategories } from "../hooks/use-platform-categories";
 import { useCreateProduct, useReplaceVariants, useUpdateProduct } from "../hooks/use-products";
 import { platformCategoryOptions } from "../platform-category-schema";
 import {
+  descriptionExcerpt,
   NO_CATEGORY,
   type Product,
   type ProductFormInput,
   type ProductFormValues,
   type ProductPatch,
   productFormSchema,
+  SEO_DESCRIPTION_MAX,
+  SEO_TITLE_MAX,
   toVariantBody,
   type Variant,
 } from "../schema";
@@ -65,6 +78,8 @@ const EMPTY: ProductFormInput = {
   category_id: NO_CATEGORY,
   platform_category_id: NO_CATEGORY,
   status: "draft",
+  seo_title: "",
+  seo_description: "",
   option_names: [],
   variants: [emptyRow(0)],
 };
@@ -80,6 +95,8 @@ export function toFormValues(product: Product): ProductFormInput {
     category_id: product.category_id ?? NO_CATEGORY,
     platform_category_id: product.platform_category_id ?? NO_CATEGORY,
     status: product.status === "active" ? "active" : "draft",
+    seo_title: product.seo_title ?? "",
+    seo_description: product.seo_description ?? "",
     option_names: names,
     variants: product.variants.map((v) => ({
       id: v.id,
@@ -100,6 +117,8 @@ const TOP_FIELDS = [
   "category_id",
   "platform_category_id",
   "status",
+  "seo_title",
+  "seo_description",
 ] as const;
 
 /** A saved variant's stock, with "Atur stok" (modal) and its history. Read-only numbers. */
@@ -141,6 +160,60 @@ function StockStrip({ variant, onAdjust }: { variant: Variant; onAdjust: (v: Var
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * An SEO override with a real placeholder (the automatic value) and an `n/max` counter; the
+ * floating fields keep their placeholder for the label, so these are plain labelled fields.
+ */
+function SeoField({
+  control,
+  name,
+  label,
+  max,
+  placeholder,
+  disabled,
+  multiline,
+}: {
+  control: Control<ProductFormInput>;
+  name: "seo_title" | "seo_description";
+  label: string;
+  max: number;
+  placeholder: string;
+  disabled: boolean;
+  multiline?: boolean;
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => {
+        const length = field.value?.length ?? 0;
+        const props = { ...field, value: field.value ?? "", placeholder, disabled };
+        return (
+          <FormItem className="space-y-1">
+            <FormLabel>{label}</FormLabel>
+            <FormControl>
+              {multiline ? (
+                <Textarea {...props} rows={3} className="min-h-20" />
+              ) : (
+                <Input {...props} className="min-h-10" />
+              )}
+            </FormControl>
+            <div className="flex items-start gap-2">
+              <FormMessage className="flex-1 text-xs" />
+              <p
+                aria-live="polite"
+                className={`ml-auto shrink-0 text-xs ${length > max ? "text-destructive" : "text-muted-foreground"}`}
+              >
+                {length}/{max}
+              </p>
+            </div>
+          </FormItem>
+        );
+      }}
+    />
   );
 }
 
@@ -301,6 +374,8 @@ export function ProductForm({ mode, product }: ProductFormProps) {
 
   const categories = useCategories();
   const singleShop = useSingleShop();
+  const seoLocked = seoLock(useShopPlan().data);
+  const [watchedName, watchedDescription] = form.watch(["name", "description"]);
   const platformCategories = usePlatformCategories(!singleShop);
   const create = useCreateProduct();
   const update = useUpdateProduct();
@@ -369,6 +444,8 @@ export function ProductForm({ mode, product }: ProductFormProps) {
           category_id: values.category_id,
           platform_category_id: values.platform_category_id,
           status: values.status,
+          seo_title: values.seo_title,
+          seo_description: values.seo_description,
           variants,
         });
         clearDraft();
@@ -512,6 +589,44 @@ export function ProductForm({ mode, product }: ProductFormProps) {
             <Plus />
             Tambah varian
           </Button>
+        </section>
+
+        <section className="space-y-4 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+          <StepHeading
+            step={4}
+            title="SEO"
+            help="Judul dan deskripsi di hasil pencarian Google. Kosongkan untuk memakai nama dan deskripsi produk."
+          />
+          {seoLocked && (
+            <PlanLockNotice>
+              <p className="font-medium">{seoLocked}</p>
+              <p className="text-muted-foreground">
+                Naik paket untuk memakainya.{" "}
+                <Link href="/pengaturan/paket" className="font-medium text-primary hover:underline">
+                  Lihat paket
+                </Link>
+              </p>
+            </PlanLockNotice>
+          )}
+          <SeoField
+            control={control}
+            name="seo_title"
+            label="Judul SEO"
+            max={SEO_TITLE_MAX}
+            placeholder={watchedName?.trim() || "Nama produk"}
+            disabled={!!seoLocked}
+          />
+          <SeoField
+            control={control}
+            name="seo_description"
+            label="Deskripsi SEO"
+            max={SEO_DESCRIPTION_MAX}
+            placeholder={
+              descriptionExcerpt(watchedDescription ?? "") || "Cuplikan deskripsi produk"
+            }
+            disabled={!!seoLocked}
+            multiline
+          />
         </section>
 
         <StickyFormFooter className="flex justify-end gap-3">

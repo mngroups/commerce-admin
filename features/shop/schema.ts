@@ -237,15 +237,60 @@ export type TryCourierResult = z.infer<typeof tryCourierResultSchema>;
 
 // ── Pemasaran (pixels and Search Console) ───────────────────────────────────
 
-/** `GET/PATCH /v1/shop/marketing`: the shop's public tracking and verification ids. */
+/** The last Conversions API delivery to one provider; null until the first try. */
+const serverEventDeliverySchema = z
+  .object({ last_sent_at: z.string().nullable(), last_error: z.string().nullable() })
+  .nullable();
+
+/** Plan features the Pemasaran screens and the product form lock on. */
+export const marketingFeaturesSchema = z.object({
+  server_events: z.boolean(),
+  seo_overrides: z.boolean(),
+  catalog_feed: z.boolean(),
+});
+export type MarketingFeatures = z.infer<typeof marketingFeaturesSchema>;
+
+/**
+ * `GET/PATCH /v1/shop/marketing`: the shop's public tracking and verification ids, whether the
+ * Conversions API tokens are stored (never the tokens), their last delivery, the plan features
+ * and the catalog feed URLs. The stage 3 fields default so an older API still parses.
+ */
 export const shopMarketingSchema = z.object({
   ga4_id: z.string().nullable(),
   meta_pixel_id: z.string().nullable(),
   tiktok_pixel_id: z.string().nullable(),
   google_site_verification: z.string().nullable(),
+  meta_test_event_code: z.string().nullable().default(null),
+  meta_capi_token_set: z.boolean().default(false),
+  tiktok_events_token_set: z.boolean().default(false),
+  server_events: z
+    .object({ meta: serverEventDeliverySchema, tiktok: serverEventDeliverySchema })
+    .default({ meta: null, tiktok: null }),
+  features: marketingFeaturesSchema.default({
+    server_events: false,
+    seo_overrides: false,
+    catalog_feed: false,
+  }),
+  feed_urls: z.object({ google: z.string(), meta: z.string() }).nullable().default(null),
 });
 export type ShopMarketing = z.infer<typeof shopMarketingSchema>;
-export type ShopMarketingPatch = Partial<ShopMarketing>;
+export type ServerEventDelivery = ShopMarketing["server_events"]["meta"];
+
+/** The write-only Conversions API tokens: a string sets, `null` clears, absent keeps. */
+export const SERVER_EVENT_TOKENS = ["meta_capi_token", "tiktok_events_token"] as const;
+export type ServerEventToken = (typeof SERVER_EVENT_TOKENS)[number];
+
+export type ShopMarketingPatch = Partial<
+  Pick<
+    ShopMarketing,
+    | "ga4_id"
+    | "meta_pixel_id"
+    | "tiktok_pixel_id"
+    | "google_site_verification"
+    | "meta_test_event_code"
+  >
+> &
+  Partial<Record<ServerEventToken, string | null>>;
 
 /** A pasted `<meta name="google-site-verification" content="…" />` becomes its content. */
 export function extractVerification(input: string): string {
@@ -280,3 +325,28 @@ export const marketingFormSchema = z.object({
     )
     .transform((v) => (v === "" ? null : v)),
 });
+
+/** The Conversions API form: a blank token keeps the stored one; a blank test code clears it. */
+export const serverEventsFormSchema = z.object({
+  meta_capi_token: z.string().trim().max(1000, "Token maksimal 1000 karakter"),
+  tiktok_events_token: z.string().trim().max(1000, "Token maksimal 1000 karakter"),
+  meta_test_event_code: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^[A-Za-z0-9_-]{1,50}$/.test(v), "Kode uji 1–50 huruf atau angka")
+    .transform((v) => (v === "" ? null : v)),
+});
+export type ServerEventsFormInput = z.input<typeof serverEventsFormSchema>;
+export type ServerEventsFormValues = z.output<typeof serverEventsFormSchema>;
+
+/** The PATCH of the Conversions API form: typed tokens, and the test code when it changed. */
+export function serverEventsPatch(
+  values: ServerEventsFormValues,
+  saved: Pick<ShopMarketing, "meta_test_event_code">
+): ShopMarketingPatch {
+  const patch: ShopMarketingPatch = {};
+  for (const token of SERVER_EVENT_TOKENS) if (values[token]) patch[token] = values[token];
+  if (values.meta_test_event_code !== saved.meta_test_event_code)
+    patch.meta_test_event_code = values.meta_test_event_code;
+  return patch;
+}
