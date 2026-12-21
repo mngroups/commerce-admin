@@ -1,5 +1,6 @@
 import type { AppShellEntry, AppShellNavItem } from "@mono/ui";
 import {
+  BarChart3,
   BookOpen,
   Boxes,
   LayoutDashboard,
@@ -25,6 +26,9 @@ export const PLATFORM_BILLING_HREF = "/platform/tagihan";
 /** Custom storefront themes, run by MN operators: hidden in a single-shop deployment. */
 export const PLATFORM_THEMES_HREF = "/platform/tema";
 
+/** Visits and sales over 7/30/90 days (growth stage 2). */
+export const ANALYTICS_HREF = "/analisis";
+
 /** The Panduan page: open to every signed-in user, so it has no entry in ROUTE_PERMISSIONS. */
 export const GUIDE_HREF = "/panduan";
 
@@ -45,6 +49,7 @@ export const SAAS_ONLY_HREFS: readonly string[] = [
  */
 export const MENU_ITEMS: AppShellEntry[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Analisis", href: ANALYTICS_HREF, icon: BarChart3 },
   {
     kind: "group",
     id: "penjualan",

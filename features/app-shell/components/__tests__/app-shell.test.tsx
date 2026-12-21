@@ -139,6 +139,15 @@ describe("AppShell", () => {
     expect(group("Pengaturan").queryByText("Staf")).not.toBeInTheDocument();
   });
 
+  it("shows Analisis only to who may view orders", () => {
+    const menu = () => within(screen.getByRole("navigation", { name: "Menu" }));
+    const { unmount } = renderShell(["shop.order:view"]);
+    expect(menu().getByText("Analisis")).toBeInTheDocument();
+    unmount();
+    renderShell(["shop.product:manage"]);
+    expect(menu().queryByText("Analisis")).not.toBeInTheDocument();
+  });
+
   it("puts the daily pages in the mobile bottom nav", () => {
     renderShell(ALL);
     expect(mobileTabs()).toEqual(["Dashboard", "Pesanan", "Produk", "Pelanggan"]);
