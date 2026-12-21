@@ -56,6 +56,7 @@ features/
 ├── staff/                   # Pengaturan → Staf: add, roles, suspend, reset, remove via commerce-api (/pengaturan/staf)
 ├── billing/                 # Pengaturan → Tagihan: the seller's invoices from MN (/pengaturan/tagihan)
 ├── dashboard/               # Tiles + revenue per channel (/dashboard, the landing route)
+├── analytics/               # Analisis: visits, funnel, sources, top products over 7/30/90 days; CSV via /analisis/export (/analisis)
 ├── products/                # List, create/edit with variants and mall category, media upload, stock adjust (/produk)
 ├── categories/              # Category list + modal (/kategori)
 ├── stock/                   # Stock history per variant (/stok)
