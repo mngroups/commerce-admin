@@ -4,6 +4,7 @@ import { contractKeys } from "@/test-utils/contract";
 
 import {
   apiProductSchema,
+  descriptionExcerpt,
   NO_CATEGORY,
   productFormSchema,
   productListItemSchema,
@@ -14,6 +15,13 @@ import {
 
 const keys = (schema: { shape: object }) => Object.keys(schema.shape).sort();
 
+/**
+ * Stage 3 fields commerce-api adds in parallel; contract/openapi.json gets them on the next sync.
+ * TODO(contract sync): drop this so the detail check is strict again.
+ */
+const withSeo = (contract: string[]) =>
+  [...new Set([...contract, "seo_description", "seo_title"])].sort();
+
 describe("product schemas mirror the API", () => {
   it("list item", () => {
     expect(keys(productListItemSchema)).toEqual(
@@ -21,7 +29,9 @@ describe("product schemas mirror the API", () => {
     );
   });
   it("detail", () => {
-    expect(keys(apiProductSchema)).toEqual(contractKeys("/v1/catalog/products/{id}", "get"));
+    expect(keys(apiProductSchema)).toEqual(
+      withSeo(contractKeys("/v1/catalog/products/{id}", "get"))
+    );
   });
   it("stock level", () => {
     expect(keys(stockLevelSchema)).toEqual(contractKeys("/v1/stock/adjust", "post"));
@@ -135,5 +145,49 @@ describe("productFormSchema", () => {
       variants: [{ ...variant, id: "v1", initial_stock: "" }],
     });
     expect(parsed.variants[0]).toMatchObject({ id: "v1", initial_stock: 0 });
+  });
+});
+
+describe("product SEO fields", () => {
+  it("are null when the API leaves them out, and read when it sends them", () => {
+    const api = {
+      id: "p1",
+      slug: "kaos",
+      name: "Kaos",
+      description: "",
+      category_id: null,
+      platform_category_id: null,
+      status: "active",
+      variants: [],
+      media: [],
+      created_at: "2026-12-10T00:00:00Z",
+      updated_at: "2026-12-10T00:00:00Z",
+    };
+    expect(apiProductSchema.parse(api)).toMatchObject({ seo_title: null, seo_description: null });
+    expect(apiProductSchema.parse({ ...api, seo_title: "Judul" }).seo_title).toBe("Judul");
+  });
+
+  it("trims, turns empty into null and caps at 70 / 160", () => {
+    const parse = (v: object) => productFormSchema.safeParse({ ...form, ...v });
+    expect(parse({}).data).toMatchObject({ seo_title: null, seo_description: null });
+    expect(parse({ seo_title: "  ", seo_description: "" }).data).toMatchObject({
+      seo_title: null,
+      seo_description: null,
+    });
+    expect(parse({ seo_title: " Judul " }).data?.seo_title).toBe("Judul");
+    expect(parse({ seo_title: "x".repeat(70) }).success).toBe(true);
+    expect(messages({ ...form, seo_title: "x".repeat(71) })).toEqual(["Maksimal 70 karakter"]);
+    expect(parse({ seo_description: "x".repeat(160) }).success).toBe(true);
+    expect(messages({ ...form, seo_description: "x".repeat(161) })).toEqual([
+      "Maksimal 160 karakter",
+    ]);
+  });
+
+  it("excerpts the description as the automatic meta description", () => {
+    expect(descriptionExcerpt("<p>Katun</p>\n\n<b>combed</b>  30s")).toBe("Katun combed 30s");
+    expect(descriptionExcerpt("")).toBe("");
+    const long = descriptionExcerpt("kata ".repeat(50));
+    expect(long).toHaveLength(160);
+    expect(long.endsWith("…")).toBe(true);
   });
 });

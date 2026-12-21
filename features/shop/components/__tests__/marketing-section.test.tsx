@@ -2,16 +2,22 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MARKETING } from "@/test-utils/fixtures/shop";
+import { MARKETING, MARKETING_TUMBUH, SETTINGS } from "@/test-utils/fixtures/shop";
 import { fail, ok } from "@/test-utils/query";
 import { OWNER, renderShop } from "@/test-utils/render-shop";
 
-const actions = { getShopMarketingAction: vi.fn(), updateShopMarketingAction: vi.fn() };
+const actions = {
+  getShopMarketingAction: vi.fn(),
+  updateShopMarketingAction: vi.fn(),
+  getShopSettingsAction: vi.fn(async () => SETTINGS),
+};
 vi.mock("../../actions/shop.actions", () => actions);
 
 const { MarketingSection } = await import("../marketing-section");
 
 const card = async () => screen.findByRole("region", { name: "Pemasaran" });
+const capi = async () => screen.findByRole("region", { name: "Conversions API" });
+const feed = async () => screen.findByRole("region", { name: "Feed katalog" });
 const save = (r: HTMLElement) => userEvent.click(within(r).getByRole("button", { name: "Simpan" }));
 
 describe("MarketingSection", () => {
@@ -95,5 +101,145 @@ describe("MarketingSection", () => {
     await userEvent.type(within(r).getByLabelText("ID Meta Pixel"), "1234567890");
     await save(r);
     expect(await screen.findByText("ID Meta Pixel tidak valid")).toBeInTheDocument();
+  });
+
+  describe("Conversions API", () => {
+    const tumbuh = (patch: object = {}) =>
+      actions.getShopMarketingAction.mockResolvedValue({ ...MARKETING_TUMBUH, ...patch });
+
+    it("is locked with the plan upsell without server_events", async () => {
+      renderShop(<MarketingSection />);
+      const r = await capi();
+      expect(within(r).getByText("Tersedia mulai paket Tumbuh")).toBeInTheDocument();
+      expect(within(r).getByRole("link", { name: "Lihat paket" })).toHaveAttribute(
+        "href",
+        "/pengaturan/paket"
+      );
+      expect(within(r).queryByLabelText("Token Meta Conversions API")).not.toBeInTheDocument();
+    });
+
+    it("sets a new token as a password and saves only it", async () => {
+      tumbuh({ meta_capi_token_set: false, server_events: { meta: null, tiktok: null } });
+      renderShop(<MarketingSection />);
+      const r = await capi();
+      const input = within(r).getByLabelText("Token Meta Conversions API");
+      expect(input).toHaveAttribute("type", "password");
+      expect(
+        within(r).getByText(/Meta Events Manager → Settings → Conversions API/)
+      ).toBeInTheDocument();
+      expect(within(r).getByText(/TikTok Events Manager → pilih pixel/)).toBeInTheDocument();
+      await userEvent.type(input, "EAAB-token");
+      await save(r);
+      await waitFor(() =>
+        expect(actions.updateShopMarketingAction).toHaveBeenCalledWith({
+          meta_capi_token: "EAAB-token",
+        })
+      );
+      expect(await screen.findByText("Conversions API disimpan")).toBeInTheDocument();
+    });
+
+    it("shows a stored token as Tersimpan with its last delivery or error", async () => {
+      tumbuh();
+      renderShop(<MarketingSection />);
+      const r = await capi();
+      expect(within(r).getAllByText("Tersimpan")).toHaveLength(2);
+      expect(within(r).queryByLabelText("Token Meta Conversions API")).not.toBeInTheDocument();
+      expect(
+        within(r).getByText(
+          (_, el) => el?.textContent === "Terakhir terkirim 20 Des 2026, 09.00 WIB"
+        )
+      ).toBeInTheDocument();
+      expect(within(r).getByRole("alert")).toHaveTextContent("Gagal terkirim: Token tidak valid");
+    });
+
+    it("says nothing was sent yet for a stored token without deliveries", async () => {
+      tumbuh({ server_events: { meta: null, tiktok: null } });
+      renderShop(<MarketingSection />);
+      const r = await capi();
+      expect(within(r).getAllByText("Belum ada event terkirim")).toHaveLength(2);
+    });
+
+    it("replaces a stored token, or cancels back to Tersimpan", async () => {
+      tumbuh();
+      renderShop(<MarketingSection />);
+      const r = await capi();
+      await userEvent.click(within(r).getByRole("button", { name: "Ganti token TikTok" }));
+      await userEvent.click(within(r).getByRole("button", { name: "Batal" }));
+      expect(within(r).queryByLabelText("Token TikTok Events API")).not.toBeInTheDocument();
+      await userEvent.click(within(r).getByRole("button", { name: "Ganti token TikTok" }));
+      await userEvent.type(within(r).getByLabelText("Token TikTok Events API"), "tt-new");
+      await save(r);
+      await waitFor(() =>
+        expect(actions.updateShopMarketingAction).toHaveBeenCalledWith({
+          tiktok_events_token: "tt-new",
+        })
+      );
+      await waitFor(() =>
+        expect(within(r).queryByLabelText("Token TikTok Events API")).not.toBeInTheDocument()
+      );
+    });
+
+    it("clears a token with null", async () => {
+      tumbuh();
+      actions.updateShopMarketingAction.mockResolvedValue(
+        ok({ ...MARKETING_TUMBUH, meta_capi_token_set: false })
+      );
+      renderShop(<MarketingSection />);
+      const r = await capi();
+      await userEvent.click(within(r).getByRole("button", { name: "Hapus token Meta" }));
+      await waitFor(() =>
+        expect(actions.updateShopMarketingAction).toHaveBeenCalledWith({ meta_capi_token: null })
+      );
+      expect(await screen.findByText("Token Meta dihapus")).toBeInTheDocument();
+      expect(await within(r).findByLabelText("Token Meta Conversions API")).toBeInTheDocument();
+    });
+
+    it("saves and clears the Meta test event code", async () => {
+      tumbuh();
+      renderShop(<MarketingSection />);
+      const r = await capi();
+      const code = within(r).getByLabelText("Kode uji Meta (opsional)");
+      expect(code).toHaveValue("TEST123");
+      await userEvent.clear(code);
+      await save(r);
+      await waitFor(() =>
+        expect(actions.updateShopMarketingAction).toHaveBeenCalledWith({
+          meta_test_event_code: null,
+        })
+      );
+    });
+  });
+
+  describe("Feed katalog", () => {
+    it("is locked with the plan upsell without catalog_feed", async () => {
+      renderShop(<MarketingSection />);
+      const r = await feed();
+      expect(within(r).getByText("Tersedia mulai paket Tumbuh")).toBeInTheDocument();
+      expect(within(r).queryByRole("button", { name: /Salin URL/ })).not.toBeInTheDocument();
+    });
+
+    it("says a sandbox shop has no feed", async () => {
+      actions.getShopMarketingAction.mockResolvedValue({ ...MARKETING_TUMBUH, feed_urls: null });
+      renderShop(<MarketingSection />);
+      const r = await feed();
+      expect(within(r).getByText("Toko mode uji tidak punya feed.")).toBeInTheDocument();
+    });
+
+    it("shows both feed URLs with how-tos and copies them", async () => {
+      const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error());
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      actions.getShopMarketingAction.mockResolvedValue(MARKETING_TUMBUH);
+      renderShop(<MarketingSection />);
+      const r = await feed();
+      expect(within(r).getByText("https://toko.omza.id/feeds/google.xml")).toBeInTheDocument();
+      expect(within(r).getByText(/Products → Feeds → Scheduled fetch/)).toBeInTheDocument();
+      expect(within(r).getByText(/Catalog → Data sources → Data feed/)).toBeInTheDocument();
+      await userEvent.click(within(r).getByRole("button", { name: "Salin URL feed Google" }));
+      expect(writeText).toHaveBeenCalledWith("https://toko.omza.id/feeds/google.xml");
+      expect(await screen.findByText("URL disalin")).toBeInTheDocument();
+      await userEvent.click(within(r).getByRole("button", { name: "Salin URL feed Meta" }));
+      expect(writeText).toHaveBeenLastCalledWith("https://toko.omza.id/feeds/meta.xml");
+      expect(await screen.findByText("Gagal menyalin URL")).toBeInTheDocument();
+    });
   });
 });

@@ -15,6 +15,7 @@ export const SHOP_PLAN: ShopPlan = {
     custom_logo: false,
     themes: 1,
     marketplace_channels: 0,
+    seo_overrides: false,
   },
   limits_plan_name: "Omza Mulai",
   usage: { products: 42 },
@@ -42,6 +43,7 @@ export const OPEN_PLAN: ShopPlan = {
     custom_logo: false,
     themes: null,
     marketplace_channels: 0,
+    seo_overrides: true,
   },
   limits_plan_name: "Omza Tumbuh",
   unlocks: {
@@ -67,7 +69,13 @@ export const SUBSCRIPTION: Subscription = {
   created_at: "2026-12-15T04:00:00.000Z",
 };
 
-const LIMITS = { themes: 1, marketplace_channels: 0, max_staff: 1, custom_logo: false };
+const LIMITS = {
+  themes: 1,
+  marketplace_channels: 0,
+  max_staff: 1,
+  custom_logo: false,
+  seo_overrides: false,
+};
 export const PLANS: Plan[] = [
   {
     code: "mulai",

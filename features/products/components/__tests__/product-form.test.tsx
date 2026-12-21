@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OPEN_PLAN, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
@@ -20,6 +21,12 @@ vi.mock("@/features/categories/actions/categories.actions", () => ({
   listCategoriesAction: vi.fn(async () => [
     { id: "c1", slug: "atasan", name: "Atasan", position: 0 },
   ]),
+}));
+
+const getShopPlanAction = vi.fn(async () => OPEN_PLAN);
+vi.mock("@/features/plan/actions/plan.actions", () => ({
+  getShopPlanAction,
+  getStaffUsageAction: vi.fn(),
 }));
 
 vi.mock("../../actions/platform-categories.actions", () => ({
@@ -65,6 +72,8 @@ const PRODUCT: Product = {
     },
   ],
   media: [],
+  seo_title: null,
+  seo_description: null,
   created_at: "2026-12-10T00:00:00Z",
   updated_at: "2026-12-10T00:00:00Z",
 };
@@ -87,7 +96,10 @@ async function fillSimple() {
 }
 
 describe("ProductForm (create)", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getShopPlanAction.mockResolvedValue(OPEN_PLAN);
+  });
 
   it("creates a simple product and opens it", async () => {
     actions.createProductAction.mockResolvedValue(ok({ ...PRODUCT, id: "p9" }));
@@ -102,6 +114,8 @@ describe("ProductForm (create)", () => {
         category_id: null,
         platform_category_id: null,
         status: "draft",
+        seo_title: null,
+        seo_description: null,
         variants: [
           {
             sku: "KAOS-1",
@@ -327,5 +341,72 @@ describe("ProductForm (edit)", () => {
     await user.click(await screen.findByRole("button", { name: "Batal" }));
     await waitForModalClosed();
     expect(screen.getByRole("group", { name: "Varian 2", hidden: true })).toBeInTheDocument();
+  });
+});
+
+describe("ProductForm SEO", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getShopPlanAction.mockResolvedValue(OPEN_PLAN);
+  });
+
+  it("shows the automatic values as placeholders and counts characters", async () => {
+    renderShop(<ProductForm mode="create" />);
+    expect(screen.getByRole("heading", { name: "SEO" })).toBeInTheDocument();
+    const title = field(screen, "Judul SEO");
+    const description = field(screen, "Deskripsi SEO");
+    expect(title).toHaveAttribute("placeholder", "Nama produk");
+    await user.type(field(screen, "Nama produk"), "Kaos Polos");
+    await user.type(field(screen, "Deskripsi"), "Katun   combed\n30s");
+    expect(title).toHaveAttribute("placeholder", "Kaos Polos");
+    expect(description).toHaveAttribute("placeholder", "Katun combed 30s");
+    expect(screen.getByText("0/70")).toBeInTheDocument();
+    expect(screen.getByText("0/160")).toBeInTheDocument();
+    await user.type(title, "Kaos polos murah");
+    expect(screen.getByText("16/70")).toBeInTheDocument();
+    await user.type(title, "x".repeat(60));
+    expect(await screen.findByText("Maksimal 70 karakter")).toBeInTheDocument();
+    expect(screen.getByText("76/70")).toHaveClass("text-destructive");
+  });
+
+  it("creates with the typed SEO title and an empty description as null", async () => {
+    actions.createProductAction.mockResolvedValue(ok({ ...PRODUCT, id: "p9" }));
+    renderShop(<ProductForm mode="create" />);
+    await fillSimple();
+    await user.type(field(screen, "Judul SEO"), "  Kaos Polos Katun  ");
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() =>
+      expect(actions.createProductAction).toHaveBeenCalledWith(
+        expect.objectContaining({ seo_title: "Kaos Polos Katun", seo_description: null })
+      )
+    );
+  });
+
+  it("patches only the SEO field that changed, and clears it as null", async () => {
+    const saved = { ...PRODUCT, seo_title: "Lama", seo_description: "Deskripsi lama" };
+    actions.updateProductAction.mockResolvedValue(ok({ ...saved, seo_description: null }));
+    renderShop(<ProductForm mode="edit" product={saved} />);
+    expect(field(screen, "Judul SEO")).toHaveValue("Lama");
+    await user.clear(field(screen, "Deskripsi SEO"));
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() =>
+      expect(actions.updateProductAction).toHaveBeenCalledWith("p1", { seo_description: null })
+    );
+  });
+
+  it("is locked with the plan upsell on a plan without seo_overrides", async () => {
+    getShopPlanAction.mockResolvedValue(SHOP_PLAN);
+    renderShop(<ProductForm mode="create" />);
+    expect(
+      await screen.findByText("SEO per produk tersedia mulai paket Tumbuh.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Lihat paket" })).toHaveAttribute(
+      "href",
+      "/pengaturan/paket"
+    );
+    expect(field(screen, "Judul SEO")).toBeDisabled();
+    expect(field(screen, "Deskripsi SEO")).toBeDisabled();
   });
 });

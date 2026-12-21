@@ -38,6 +38,13 @@ export const voucherLock = featureLock("vouchers", "Voucher");
 /** Why "Ekspor CSV" is locked, or null when the plan has it. */
 export const exportLock = featureLock("customer_export", "Ekspor pelanggan");
 
+/** Why the product form's SEO fields are locked, or null when the plan has them. */
+export function seoLock(plan: ShopPlan | undefined): string | null {
+  const current = limitsOf(plan);
+  if (!current || current.limits.seo_overrides) return null;
+  return "SEO per produk tersedia mulai paket Tumbuh.";
+}
+
 /** Why "Tambah staf" is locked, or null when there is room or the figures are not known. */
 export function staffLock(
   plan: ShopPlan | undefined,

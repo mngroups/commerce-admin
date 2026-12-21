@@ -14,6 +14,7 @@ describe("shop plan schema mirrors the API", () => {
       "marketplace_channels",
       "max_products",
       "max_staff",
+      "seo_overrides",
       "themes",
       "vouchers",
     ]);
