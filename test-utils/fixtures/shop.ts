@@ -76,3 +76,10 @@ export const COURIER_RATE: CourierRate = {
   etd_days: "1-2",
   cod: true,
 };
+
+export const MARKETING = {
+  ga4_id: "G-ABC123XYZ",
+  meta_pixel_id: null,
+  tiktok_pixel_id: null,
+  google_site_verification: null,
+};

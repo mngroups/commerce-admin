@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LOCATION } from "@/test-utils/fixtures/location";
 import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
-import { SETTINGS } from "@/test-utils/fixtures/shop";
+import { MARKETING, SETTINGS } from "@/test-utils/fixtures/shop";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
@@ -12,6 +12,8 @@ import { renderShop } from "@/test-utils/render-shop";
 const actions = {
   getShopSettingsAction: vi.fn(),
   updateShopSettingsAction: vi.fn(),
+  getShopMarketingAction: vi.fn(),
+  updateShopMarketingAction: vi.fn(),
   listChannelsAction: vi.fn(),
 };
 vi.mock("../../actions/shop.actions", () => actions);
@@ -46,9 +48,15 @@ describe("SettingsPage", () => {
     vi.clearAllMocks();
     actions.getShopSettingsAction.mockResolvedValue(SETTINGS);
     getShopPlanAction.mockResolvedValue(DOMAIN_PLAN);
+    actions.getShopMarketingAction.mockResolvedValue(MARKETING);
     actions.updateShopSettingsAction.mockImplementation(async (patch) =>
       ok({ ...SETTINGS, ...patch })
     );
+  });
+
+  it("includes the Pemasaran section after Storefront", async () => {
+    renderShop(<SettingsPage />);
+    expect(await section("Pemasaran")).toBeInTheDocument();
   });
 
   it("says when the shop is in mode uji, and only then", async () => {

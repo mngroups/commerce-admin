@@ -7,8 +7,11 @@ import { apiData } from "@/lib/api";
 import {
   type Channel,
   channelListSchema,
+  type ShopMarketing,
+  type ShopMarketingPatch,
   type ShopSettings,
   type ShopSettingsPatch,
+  shopMarketingSchema,
   shopSettingsSchema,
 } from "../schema";
 
@@ -25,5 +28,17 @@ export async function getShopSettingsAction(): Promise<ShopSettings> {
 export async function updateShopSettingsAction(patch: ShopSettingsPatch) {
   return wrapServerAction(() =>
     apiData(SETTINGS, { method: "PATCH", body: JSON.stringify(patch) }, shopSettingsSchema)
+  );
+}
+
+const MARKETING = "/v1/shop/marketing";
+
+export async function getShopMarketingAction(): Promise<ShopMarketing> {
+  return apiData(MARKETING, { method: "GET" }, shopMarketingSchema);
+}
+
+export async function updateShopMarketingAction(patch: ShopMarketingPatch) {
+  return wrapServerAction(() =>
+    apiData(MARKETING, { method: "PATCH", body: JSON.stringify(patch) }, shopMarketingSchema)
   );
 }
