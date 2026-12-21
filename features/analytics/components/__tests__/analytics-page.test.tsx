@@ -13,6 +13,11 @@ vi.mock("../../hooks/use-analytics", () => ({ useAnalytics }));
 vi.mock("@/features/shop/hooks/use-shop-settings", () => ({
   useShopTimezone: () => "Asia/Makassar",
 }));
+let mobile = false;
+vi.mock("@mono/hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@mono/hooks")>()),
+  useIsMobile: () => mobile,
+}));
 const toastError = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: { error: (m: string) => toastError(m) } }));
 
@@ -45,7 +50,38 @@ const zeroTotals = (): Analytics["totals"] => {
 describe("AnalyticsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mobile = false;
     state = { data: ANALYTICS, isLoading: false, isError: false };
+  });
+
+  it("notes when tracking began inside the range", () => {
+    state = {
+      data: { ...ANALYTICS, tracking_since: "2026-12-18" },
+      isLoading: false,
+      isError: false,
+    };
+    renderPage();
+    expect(
+      screen.getByText(
+        "Kunjungan mulai dicatat sejak 18 Desember 2026. Angka konversi hanya menghitung pesanan sejak tanggal itu."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about tracking when the whole range is tracked", () => {
+    renderPage();
+    expect(screen.queryByText(/mulai dicatat sejak/)).not.toBeInTheDocument();
+  });
+
+  it("stacks top products on mobile with a full-width detail button", () => {
+    mobile = true;
+    renderPage(["shop.order:view", "shop.product:manage"]);
+    const products = within(screen.getByRole("region", { name: "Produk terpopuler" }));
+    expect(products.queryByRole("table")).not.toBeInTheDocument();
+    const item = within(products.getByRole("listitem"));
+    expect(item.getByText("Kaos Polos")).toBeInTheDocument();
+    expect(item.getByText("Dilihat 80 · Ke keranjang 12")).toBeInTheDocument();
+    expect(item.getByRole("link", { name: "Lihat detail" })).toHaveClass("w-full");
   });
 
   it("shows each total with its change against the previous period", () => {

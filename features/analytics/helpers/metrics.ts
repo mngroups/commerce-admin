@@ -37,9 +37,9 @@ export function formatRate(fraction: number): string {
   return `${formatIndonesianNumber(fraction * 100, { maximumFractionDigits: 1 })}%`;
 }
 
-/** `part / whole` as a percentage, or null when `whole` is 0. */
+/** `part / whole` as a percentage capped at 100, or null when `whole` is 0. */
 export function share(part: number, whole: number): number | null {
-  return whole > 0 ? (part / whole) * 100 : null;
+  return whole > 0 ? Math.min(100, (part / whole) * 100) : null;
 }
 
 /** A share from `share` for display: "42,5%", or "—" when there is none. */
@@ -75,6 +75,16 @@ export function funnelSteps(funnel: Analytics["funnel"]): FunnelStep[] {
     ofStart: share(funnel[key], start),
     ofPrevious: i === 0 ? null : share(funnel[key], funnel[FUNNEL[i - 1].key]),
   }));
+}
+
+/**
+ * The day tracking began when it falls after the range's first day (so the range is only partly
+ * tracked), else null. Both are YYYY-MM-DD in the shop's zone, so they compare as strings.
+ */
+export function partialTrackingSince(data: Analytics): string | null {
+  const first = data.daily[0]?.date;
+  if (!data.tracking_since || !first) return null;
+  return data.tracking_since > first ? data.tracking_since : null;
 }
 
 /** True while the shop has no visits or sales at all in the period. */

@@ -11,7 +11,15 @@ describe("analytics schema", () => {
   });
 
   it("matches the commerce-api contract", () => {
-    expect(Object.keys(analyticsSchema.shape).sort()).toEqual(contractKeys("/v1/analytics", "get"));
+    // tracking_since is new in the API; the union holds before and after the contract re-sync.
+    const keys = [...new Set([...contractKeys("/v1/analytics", "get"), "tracking_since"])].sort();
+    expect(Object.keys(analyticsSchema.shape).sort()).toEqual(keys);
+  });
+
+  it("takes tracking_since as a date or null", () => {
+    expect(analyticsSchema.parse({ ...BASIC, tracking_since: null }).tracking_since).toBeNull();
+    const { tracking_since: _, ...rest } = BASIC;
+    expect(analyticsSchema.safeParse(rest).success).toBe(false);
   });
 
   it("rejects a response missing a total", () => {

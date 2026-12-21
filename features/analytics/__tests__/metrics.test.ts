@@ -7,6 +7,7 @@ import {
   formatShare,
   funnelSteps,
   isEmpty,
+  partialTrackingSince,
   rateDelta,
   share,
   sourceLabel,
@@ -75,6 +76,19 @@ describe("funnelSteps", () => {
     expect(steps[4]).toMatchObject({ count: 10, ofStart: 5, ofPrevious: 50 });
   });
 
+  it("never shows more than 100%", () => {
+    // Paid orders can outnumber checkout sessions (orders paid from before tracking began).
+    const steps = funnelSteps({
+      sessions: 10,
+      product_views: 4,
+      add_to_cart: 2,
+      checkout: 1,
+      paid: 30,
+    });
+    expect(steps[4]).toMatchObject({ count: 30, ofStart: 100, ofPrevious: 100 });
+    expect(share(5, 2)).toBe(100);
+  });
+
   it("never divides by zero", () => {
     const steps = funnelSteps({
       sessions: 0,
@@ -121,5 +135,17 @@ describe("labels", () => {
     expect(sourceLabel("line")).toBe("line");
     expect(deviceLabel("mobile")).toBe("Ponsel");
     expect(deviceLabel("watch")).toBe("watch");
+  });
+});
+
+describe("partialTrackingSince", () => {
+  it("is the tracking date only when it falls after the range's first day", () => {
+    expect(partialTrackingSince(ANALYTICS)).toBeNull();
+    expect(partialTrackingSince({ ...ANALYTICS, tracking_since: null })).toBeNull();
+    expect(partialTrackingSince({ ...ANALYTICS, tracking_since: "2026-12-15" })).toBeNull();
+    expect(partialTrackingSince({ ...ANALYTICS, tracking_since: "2026-12-18" })).toBe("2026-12-18");
+    expect(
+      partialTrackingSince({ ...ANALYTICS, daily: [], tracking_since: "2026-12-18" })
+    ).toBeNull();
   });
 });

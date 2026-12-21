@@ -14,6 +14,8 @@ export const analyticsSchema = z.object({
   range: z.number(),
   timezone: z.string(),
   advanced: z.boolean(),
+  /** The day (YYYY-MM-DD, shop's zone) visits began to be recorded; null before the first one. */
+  tracking_since: z.string().nullable(),
   totals: z.object({
     visitors: metricSchema,
     sessions: metricSchema,

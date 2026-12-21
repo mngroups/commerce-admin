@@ -5,6 +5,8 @@ export const ANALYTICS: Analytics = {
   range: 7,
   timezone: "Asia/Jakarta",
   advanced: true,
+  // Before the range's first day (2026-12-15): the whole range is tracked.
+  tracking_since: "2026-12-01",
   totals: {
     visitors: { value: 120, previous: 100 },
     sessions: { value: 200, previous: 0 },

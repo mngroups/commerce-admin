@@ -1,6 +1,7 @@
 "use client";
 
 import { useCan } from "@mono/auth/react";
+import { useIsMobile } from "@mono/hooks";
 import { Badge, Button, PageHeader, Skeleton, TableEmptyState } from "@mono/ui";
 import { TrendLineChart } from "@mono/ui/charts";
 import { cn } from "@mono/utils";
@@ -36,6 +37,7 @@ import {
   formatShare,
   funnelSteps,
   isEmpty,
+  partialTrackingSince,
   rateDelta,
   share,
   sourceLabel,
@@ -176,7 +178,7 @@ const TILES: Tile[] = [
 
 function Kpis({ data }: { data: Analytics }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
       {TILES.map((tile) => {
         const metric = data.totals[tile.key];
         const Icon = tile.icon;
@@ -186,11 +188,11 @@ function Kpis({ data }: { data: Analytics }) {
             data-testid={`tile-${tile.key}`}
             className={cn(CARD, "space-y-2 p-3 md:p-4")}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-start gap-2">
               <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Icon className="size-4" aria-hidden />
               </span>
-              <p className="min-w-0 truncate text-xs text-muted-foreground md:text-sm">
+              <p className="min-w-0 self-center text-xs leading-tight break-words text-muted-foreground md:text-sm">
                 {tile.label}
               </p>
             </div>
@@ -398,6 +400,68 @@ function Sources({ rows }: { rows: NonNullable<Analytics["sources"]> }) {
   );
 }
 
+const detailHref = (id: string) => `/produk/${id}`;
+
+/** A table from md up; on a phone a stacked list, so "Lihat detail" fits without scrolling. */
+function ProductRows({
+  rows,
+  canOpen,
+}: {
+  rows: NonNullable<Analytics["products"]>;
+  canOpen: boolean;
+}) {
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    return (
+      <ul className="mt-3 divide-y">
+        {rows.map((row) => (
+          <li key={row.product_id} className="space-y-2 py-3">
+            <p className="text-sm font-medium break-words">{row.name}</p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {`Dilihat ${formatCount(row.views)} · Ke keranjang ${formatCount(row.add_to_cart)}`}
+            </p>
+            {canOpen && (
+              <Button asChild size="sm" variant="outline" className="min-h-10 w-full">
+                <Link href={detailHref(row.product_id)}>Lihat detail</Link>
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="border-b text-muted-foreground">
+          <tr>
+            <th className={TH}>Produk</th>
+            <th className={cn(TH, "text-right")}>Dilihat</th>
+            <th className={cn(TH, "text-right")}>Ke keranjang</th>
+            {canOpen && <th className={cn(TH, "text-right")}>Aksi</th>}
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {rows.map((row) => (
+            <tr key={row.product_id}>
+              <td className={cn(TD, "max-w-56 truncate font-medium")}>{row.name}</td>
+              <td className={cn(TD, "text-right tabular-nums")}>{formatCount(row.views)}</td>
+              <td className={cn(TD, "text-right tabular-nums")}>{formatCount(row.add_to_cart)}</td>
+              {canOpen && (
+                <td className={cn(TD, "text-right")}>
+                  <Button asChild size="sm" variant="outline" className="min-h-9">
+                    <Link href={detailHref(row.product_id)}>Lihat detail</Link>
+                  </Button>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Products({ rows }: { rows: NonNullable<Analytics["products"]> }) {
   const canOpen = useCan("shop.product:manage");
   return (
@@ -408,36 +472,7 @@ function Products({ rows }: { rows: NonNullable<Analytics["products"]> }) {
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Belum ada produk yang dilihat</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b text-muted-foreground">
-              <tr>
-                <th className={TH}>Produk</th>
-                <th className={cn(TH, "text-right")}>Dilihat</th>
-                <th className={cn(TH, "text-right")}>Ke keranjang</th>
-                {canOpen && <th className={cn(TH, "text-right")}>Aksi</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {rows.map((row) => (
-                <tr key={row.product_id}>
-                  <td className={cn(TD, "max-w-56 truncate font-medium")}>{row.name}</td>
-                  <td className={cn(TD, "text-right tabular-nums")}>{formatCount(row.views)}</td>
-                  <td className={cn(TD, "text-right tabular-nums")}>
-                    {formatCount(row.add_to_cart)}
-                  </td>
-                  {canOpen && (
-                    <td className={cn(TD, "text-right")}>
-                      <Button asChild size="sm" variant="outline" className="min-h-9">
-                        <Link href={`/produk/${row.product_id}`}>Lihat detail</Link>
-                      </Button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ProductRows rows={rows} canOpen={canOpen} />
       )}
     </section>
   );
@@ -448,7 +483,7 @@ function Products({ rows }: { rows: NonNullable<Analytics["products"]> }) {
 function AnalyticsSkeleton() {
   return (
     <div data-testid="analytics-skeleton" className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
         {TILES.map((t) => (
           <Skeleton key={t.key} className="h-28 rounded-2xl" />
         ))}
@@ -469,6 +504,29 @@ function EmptyState() {
       </span>
       <p className="max-w-sm text-sm text-muted-foreground">{EMPTY_TEXT}</p>
     </div>
+  );
+}
+
+const LONG_DATE = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** Tells the seller the range starts before visits were recorded, so conversion counts less. */
+function TrackingNote({ data }: { data: Analytics }) {
+  const since = partialTrackingSince(data);
+  if (!since) return null;
+  // A calendar day in the shop's zone: format it as that day, not as an instant.
+  const date = LONG_DATE.format(new Date(`${since}T00:00:00Z`));
+  return (
+    <p
+      role="note"
+      className="rounded-xl border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+    >
+      {`Kunjungan mulai dicatat sejak ${date}. Angka konversi hanya menghitung pesanan sejak tanggal itu.`}
+    </p>
   );
 }
 
@@ -533,6 +591,7 @@ export function AnalyticsPage() {
         subtitle="Kunjungan dan penjualan toko Anda"
         linkComponent={Link}
       />
+      {canView && data && <TrackingNote data={data} />}
       {canView && (
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <RangePicker value={range} advanced={advanced} onChange={setRange} />
