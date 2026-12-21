@@ -11,14 +11,13 @@ import {
 } from "@mono/ui";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-
 import { ChannelBadge } from "@/components/channel-badge";
 import { ListEmpty, ListError } from "@/components/list-states";
+import { LocalDateTime } from "@/components/local-time";
 import { useMovements } from "@/features/products/hooks/use-products";
 import type { StockMovement } from "@/features/products/schema";
 import { useChannels } from "@/features/shop/hooks/use-channels";
 import type { Channel } from "@/features/shop/schema";
-import { formatDateTime } from "@/lib/format";
 import { readPage, writeParams } from "@/lib/url-params";
 
 import { MOVEMENT_LABEL, signedQty } from "../movement";
@@ -32,7 +31,12 @@ function ChannelCell({ id, channels }: { id: string | null; channels: Channel[] 
 
 function columns(channels: Channel[]): TableColumn<StockMovement>[] {
   return [
-    { id: "time", header: "Waktu", minWidth: 160, cell: (m) => formatDateTime(m.created_at) },
+    {
+      id: "time",
+      header: "Waktu",
+      minWidth: 160,
+      cell: (m) => <LocalDateTime iso={m.created_at} />,
+    },
     { id: "type", header: "Jenis", cell: (m) => MOVEMENT_LABEL[m.type] },
     {
       id: "qty",
@@ -63,7 +67,7 @@ function MovementCard({ movement: m, channels }: { movement: StockMovement; chan
         <span className="font-semibold tabular-nums">{signedQty(m.type, m.qty)}</span>
       </div>
       <p className="text-xs text-muted-foreground">
-        {formatDateTime(m.created_at)} · {m.actor}
+        <LocalDateTime iso={m.created_at} /> · {m.actor}
       </p>
       <ChannelCell id={m.channel_id} channels={channels} />
       {m.note && <p className="text-sm break-words">{m.note}</p>}

@@ -18,11 +18,13 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-
 import { ChannelBadge } from "@/components/channel-badge";
+import { LocalDateTime } from "@/components/local-time";
 import { OrderStatusLabel } from "@/components/order-status-label";
-import { formatCount, formatDateTime } from "@/lib/format";
+import { useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
+import { formatCount } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
+import { TIMEZONE_LABELS } from "@/lib/timezone";
 
 import { useDashboard } from "../hooks/use-dashboard";
 import type { Dashboard } from "../schema";
@@ -263,6 +265,7 @@ function shortRupiah(n: number): string {
 }
 
 function RevenueTrend({ data }: { data: Dashboard }) {
+  const timezone = useShopTimezone();
   const rows = data.revenue_daily.map((d) => ({ day: dayLabel(d.date), amount: d.amount }));
   const total = data.revenue_daily.reduce((s, d) => s + d.amount, 0);
   return (
@@ -272,7 +275,9 @@ function RevenueTrend({ data }: { data: Dashboard }) {
           <h2 id="trend-title" className="text-base font-semibold">
             Pendapatan 30 hari
           </h2>
-          <p className="text-xs text-muted-foreground">Penjualan bersih diskon, per hari (WITA)</p>
+          <p className="text-xs text-muted-foreground">
+            Penjualan bersih diskon, per hari ({TIMEZONE_LABELS[timezone]})
+          </p>
         </div>
         <p className="text-lg font-semibold tabular-nums">{formatRupiah(total)}</p>
       </div>
@@ -350,7 +355,7 @@ function RecentOrders({ data }: { data: Dashboard }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{o.number}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {o.buyer_name || "—"} · {formatDateTime(o.created_at)}
+                    {o.buyer_name || "—"} · <LocalDateTime iso={o.created_at} />
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">

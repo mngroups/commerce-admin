@@ -4,10 +4,10 @@ import { Button, InfoNote, PageHeader, Skeleton } from "@mono/ui";
 import { ArrowLeft, Upload } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-
 import { ListError } from "@/components/list-states";
 import { SettingsCard } from "@/features/shop/components/settings-card";
 import { formatDateTime } from "@/lib/format";
+import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 
 import { usePlatformTheme } from "../hooks/use-platform-themes";
 import type { PlatformThemeDetail } from "../schema";
@@ -76,7 +76,7 @@ function ThemeDetail({ theme }: { theme: PlatformThemeDetail }) {
                     {v.version === version && " (terbaru)"}
                   </p>
                   <p className="text-xs break-words text-muted-foreground">
-                    {formatDateTime(v.imported_at)} oleh {v.imported_by}
+                    {formatDateTime(v.imported_at, PLATFORM_TIMEZONE)} oleh {v.imported_by}
                   </p>
                 </li>
               ))}

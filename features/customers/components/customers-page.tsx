@@ -15,13 +15,13 @@ import { Download } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback } from "react";
-
 import { DetailButton } from "@/components/detail-button";
 import { ListFilters } from "@/components/list-filters";
 import { ListEmpty, ListError } from "@/components/list-states";
+import { LocalDate } from "@/components/local-time";
 import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
 import { exportLock } from "@/features/plan/lock";
-import { formatCount, formatDate } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
 
@@ -69,7 +69,7 @@ const COLUMNS: TableColumn<Customer>[] = [
     horizontalAlign: "right",
     cell: (c) => formatRupiah(c.total_spent),
   },
-  { id: "last", header: "Terakhir belanja", cell: (c) => formatDate(c.last_order_at) },
+  { id: "last", header: "Terakhir belanja", cell: (c) => <LocalDate iso={c.last_order_at} /> },
   { id: "actions", header: "Aksi", horizontalAlign: "right", cell: detailButton },
 ];
 
@@ -87,7 +87,9 @@ function CustomerCard({ customer: c }: { customer: Customer }) {
         <p className="text-sm">
           {formatCount(c.order_count)} pesanan · {formatRupiah(c.total_spent)}
         </p>
-        <p className="text-xs text-muted-foreground">Terakhir {formatDate(c.last_order_at)}</p>
+        <p className="text-xs text-muted-foreground">
+          Terakhir <LocalDate iso={c.last_order_at} />
+        </p>
       </div>
       <div className="flex justify-end border-t bg-muted/30 px-4 py-2.5">{detailButton(c)}</div>
     </article>

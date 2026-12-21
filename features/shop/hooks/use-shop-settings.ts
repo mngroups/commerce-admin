@@ -4,6 +4,7 @@ import { unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { DEFAULT_TIMEZONE, type ShopTimezone } from "@/lib/timezone";
 import { toast } from "@/lib/toast";
 
 import { getShopSettingsAction, updateShopSettingsAction } from "../actions/shop.actions";
@@ -24,6 +25,11 @@ export function useShopSettings() {
 /** Mode uji: the shop takes sandbox keys only. False until the settings load. */
 export function useShopSandbox(): boolean {
   return Boolean(useShopSettings().data?.is_sandbox);
+}
+
+/** The open shop's zone: every time on its pages follows it. WITA until the settings load. */
+export function useShopTimezone(): ShopTimezone {
+  return useShopSettings().data?.timezone ?? DEFAULT_TIMEZONE;
 }
 
 /** Saves one section; the API answers with the whole settings, which become the cache. */

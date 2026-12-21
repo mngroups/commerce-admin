@@ -4,11 +4,11 @@ import { useCan } from "@mono/auth/react";
 import { PageHeader, Skeleton, StatusLabel } from "@mono/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { DetailButton } from "@/components/detail-button";
 import { ListError } from "@/components/list-states";
+import { LocalDate } from "@/components/local-time";
 import { OrderStatusLabel } from "@/components/order-status-label";
-import { formatCount, formatDate } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 
 import { useCustomer } from "../hooks/use-customers";
@@ -54,7 +54,9 @@ function Orders({ customer }: { customer: CustomerDetail }) {
             <p className="font-medium break-all">{o.number}</p>
             <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <OrderStatusLabel status={o.status} />
-              <span>{formatDate(o.created_at)}</span>
+              <span>
+                <LocalDate iso={o.created_at} />
+              </span>
               <span>· {formatRupiah(o.total)}</span>
             </p>
           </div>
@@ -103,8 +105,8 @@ export function CustomerDetailPage({ buyerId }: { buyerId: string }) {
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Stat label="Pesanan" value={formatCount(customer.order_count)} />
               <Stat label="Total belanja" value={formatRupiah(customer.total_spent)} />
-              <Stat label="Pertama belanja" value={formatDate(customer.first_order_at)} />
-              <Stat label="Terakhir belanja" value={formatDate(customer.last_order_at)} />
+              <Stat label="Pertama belanja" value={<LocalDate iso={customer.first_order_at} />} />
+              <Stat label="Terakhir belanja" value={<LocalDate iso={customer.last_order_at} />} />
             </dl>
           </Section>
           <Section id="customer-orders" title="Riwayat pesanan">

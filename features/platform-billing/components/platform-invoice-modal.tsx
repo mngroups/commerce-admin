@@ -5,10 +5,10 @@ import { Button, DynamicModal, FloatingInput, Form, Skeleton } from "@mono/ui";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
-
 import { ListError } from "@/components/list-states";
 import { Facts, Lines } from "@/features/billing/components/invoice-detail-modal";
 import { canPay, type Invoice } from "@/features/billing/schema";
+import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 import { toast } from "@/lib/toast";
 
 import { type Adjustment, type AdjustmentInput, adjustmentSchema } from "../adjustment-schema";
@@ -159,7 +159,7 @@ function Body({ invoice }: { invoice: Invoice }) {
   return (
     <div className="space-y-5">
       <p className="text-sm font-medium break-words">{invoice.shop_name}</p>
-      <Facts invoice={invoice} />
+      <Facts invoice={invoice} timezone={PLATFORM_TIMEZONE} />
       <Lines
         invoice={invoice}
         lineAction={(line) =>

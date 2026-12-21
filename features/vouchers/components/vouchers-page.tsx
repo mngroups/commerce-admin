@@ -15,12 +15,11 @@ import { CircleStop, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-
 import { ListEmpty, ListError } from "@/components/list-states";
+import { LocalDate } from "@/components/local-time";
 import { PlanLockNotice } from "@/features/plan/components/plan-lock-notice";
 import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
 import { voucherLock } from "@/features/plan/lock";
-import { formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
 
@@ -32,7 +31,11 @@ import { VoucherFormModal, type VoucherModalState } from "./voucher-form-modal";
 const PAGE_SIZE = 20;
 const MODES = ["create", "edit", "end"] as const;
 
-const periodText = (v: Voucher) => `${formatDate(v.starts_at)} – ${formatDate(v.ends_at)}`;
+const periodText = (v: Voucher) => (
+  <>
+    <LocalDate iso={v.starts_at} /> – <LocalDate iso={v.ends_at} />
+  </>
+);
 
 function VoucherStatus({ voucher }: { voucher: Voucher }) {
   const { label, tone } = voucherStatus(voucher);

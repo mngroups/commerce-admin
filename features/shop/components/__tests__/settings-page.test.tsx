@@ -85,6 +85,18 @@ describe("SettingsPage", () => {
     expect(await screen.findByText("Pengaturan disimpan")).toBeInTheDocument();
   });
 
+  it("saves the shop's timezone", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderShop(<SettingsPage />);
+    const profile = await section("Profil toko");
+    await user.click(within(profile).getByRole("combobox", { name: /zona waktu/i }));
+    await user.click(await screen.findByRole("option", { name: /^WIT —/ }));
+    await save(profile);
+    await waitFor(() =>
+      expect(actions.updateShopSettingsAction).toHaveBeenCalledWith({ timezone: "Asia/Jayapura" })
+    );
+  });
+
   it("lower-cases the domain, clears it to null, and rejects a bad one", async () => {
     renderShop(<SettingsPage />);
     const profile = await section("Profil toko");

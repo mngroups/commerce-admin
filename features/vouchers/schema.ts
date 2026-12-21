@@ -1,9 +1,9 @@
 import type { StatusTone } from "@mono/ui";
 import { z } from "zod";
-
 import { parseWholeNumber } from "@/lib/form-fields";
 import { formatCount } from "@/lib/format";
 import { formatRupiah, parseRupiah, RUPIAH_MESSAGE } from "@/lib/money";
+import { offsetMs, type ShopTimezone } from "@/lib/timezone";
 
 export const VOUCHER_KINDS = ["percent", "fixed"] as const;
 export type VoucherKind = (typeof VOUCHER_KINDS)[number];
@@ -58,39 +58,41 @@ export function voucherStatus(
   return { label: "Aktif", tone: "success" };
 }
 
-// ── Period (whole days in WITA, UTC+8) ─────────────────────────────────────
+// ── Period (whole days in the shop's zone) ──────────────────────────────────
 
-const WITA_MS = 8 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type Period = { from: string; to: string };
 
-const dayStartUtc = (key: string) => {
+const dayStartUtc = (key: string, tz: ShopTimezone) => {
   const [y, m, d] = key.split("-").map(Number);
-  return Date.UTC(y, m - 1, d) - WITA_MS;
+  return Date.UTC(y, m - 1, d) - offsetMs(tz);
 };
 
-/** The WITA calendar day ("YYYY-MM-DD") an instant falls on. */
-export function witaDayKey(instant: number | string): string {
+/** The calendar day ("YYYY-MM-DD") an instant falls on in `tz`. */
+export function localDayKey(instant: number | string, tz: ShopTimezone): string {
   const ms = typeof instant === "string" ? Date.parse(instant) : instant;
-  return new Date(ms + WITA_MS).toISOString().slice(0, 10);
+  return new Date(ms + offsetMs(tz)).toISOString().slice(0, 10);
 }
 
-/** `from` 00:00 WITA to the last millisecond of `to` in WITA. */
-export function periodToIso({ from, to }: Period): { starts_at: string; ends_at: string } {
+/** `from` 00:00 to the last millisecond of `to`, both in `tz`. */
+export function periodToIso(
+  { from, to }: Period,
+  tz: ShopTimezone
+): { starts_at: string; ends_at: string } {
   return {
-    starts_at: new Date(dayStartUtc(from)).toISOString(),
-    ends_at: new Date(dayStartUtc(to) + DAY_MS - 1).toISOString(),
+    starts_at: new Date(dayStartUtc(from, tz)).toISOString(),
+    ends_at: new Date(dayStartUtc(to, tz) + DAY_MS - 1).toISOString(),
   };
 }
 
-export function periodFromIso(startsAt: string, endsAt: string): Period {
-  return { from: witaDayKey(startsAt), to: witaDayKey(endsAt) };
+export function periodFromIso(startsAt: string, endsAt: string, tz: ShopTimezone): Period {
+  return { from: localDayKey(startsAt, tz), to: localDayKey(endsAt, tz) };
 }
 
-/** Today in WITA through `days` days later. */
-export function defaultPeriod(days = 30, now = Date.now()): Period {
-  return { from: witaDayKey(now), to: witaDayKey(now + days * DAY_MS) };
+/** Today in `tz` through `days` days later. */
+export function defaultPeriod(tz: ShopTimezone, days = 30, now = Date.now()): Period {
+  return { from: localDayKey(now, tz), to: localDayKey(now + days * DAY_MS, tz) };
 }
 
 // ── Form ───────────────────────────────────────────────────────────────────
@@ -147,7 +149,7 @@ export const voucherFormSchema = z
 export type VoucherFormInput = z.input<typeof voucherFormSchema>;
 
 /** Form values (already valid) → the API body. A fixed voucher carries no cap. */
-export function toVoucherBody(v: VoucherFormInput): VoucherBody {
+export function toVoucherBody(v: VoucherFormInput, tz: ShopTimezone): VoucherBody {
   const percent = v.kind === "percent";
   return {
     code: v.code.trim().toUpperCase(),
@@ -157,12 +159,12 @@ export function toVoucherBody(v: VoucherFormInput): VoucherBody {
     min_spend: parseRupiah(v.min_spend) as number,
     quota: v.quota.trim() ? intOf(v.quota) : null,
     per_buyer_limit: intOf(v.per_buyer_limit),
-    ...periodToIso(v.period as Period),
+    ...periodToIso(v.period as Period, tz),
     active: v.active,
   };
 }
 
-export const EMPTY_VOUCHER_FORM = (): VoucherFormInput => ({
+export const EMPTY_VOUCHER_FORM = (tz: ShopTimezone): VoucherFormInput => ({
   code: "",
   kind: "percent",
   value: "",
@@ -170,11 +172,11 @@ export const EMPTY_VOUCHER_FORM = (): VoucherFormInput => ({
   min_spend: "0",
   quota: "",
   per_buyer_limit: "1",
-  period: defaultPeriod(),
+  period: defaultPeriod(tz),
   active: true,
 });
 
-export function voucherToForm(v: Voucher): VoucherFormInput {
+export function voucherToForm(v: Voucher, tz: ShopTimezone): VoucherFormInput {
   const rupiah = (n: number) => String(n);
   return {
     code: v.code,
@@ -184,7 +186,7 @@ export function voucherToForm(v: Voucher): VoucherFormInput {
     min_spend: rupiah(v.min_spend),
     quota: v.quota === null ? "" : String(v.quota),
     per_buyer_limit: String(v.per_buyer_limit),
-    period: periodFromIso(v.starts_at, v.ends_at),
+    period: periodFromIso(v.starts_at, v.ends_at, tz),
     active: v.active,
   };
 }

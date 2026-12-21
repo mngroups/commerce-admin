@@ -1,8 +1,8 @@
 import { CHANNEL_TYPES } from "@mono/commerce";
 import { z } from "zod";
-
 import { intField } from "@/lib/form-fields";
 import { rupiahField } from "@/lib/money";
+import { SHOP_TIMEZONES, type ShopTimezone } from "@/lib/timezone";
 
 /** GET /v1/shop/channels, one item. */
 export const channelSchema = z.object({
@@ -33,7 +33,7 @@ export const shopSettingsSchema = z.object({
   flat_shipping_cost: z.number(),
   storefront_revalidate_url: z.string().nullable(),
   has_revalidate_secret: z.boolean(),
-  timezone: z.enum(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
+  timezone: z.enum(SHOP_TIMEZONES),
   billing_email: z.string().nullable(),
   /** Mode uji: payments and shipping are simulations. Only Omza operators switch it. */
   is_sandbox: z.boolean().default(false),
@@ -49,6 +49,7 @@ export type ShopSettingsPatch = Partial<{
   flat_shipping_cost: number;
   storefront_revalidate_url: string | null;
   storefront_revalidate_secret: string | null;
+  timezone: ShopTimezone;
 }>;
 
 // ── Section forms ──────────────────────────────────────────────────────────
@@ -69,6 +70,7 @@ export const domainField = z
 export const profileFormSchema = z.object({
   name: z.string().trim().min(1, "Nama toko wajib diisi").max(120, "Maksimal 120 karakter"),
   domain: domainField,
+  timezone: z.enum(SHOP_TIMEZONES),
 });
 
 export const bankFormSchema = z.object({

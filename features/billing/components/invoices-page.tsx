@@ -14,9 +14,8 @@ import {
 import { Eye } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-
 import { ListEmpty, ListError } from "@/components/list-states";
-import { formatDate } from "@/lib/format";
+import { LocalDate } from "@/components/local-time";
 import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
 
@@ -27,7 +26,7 @@ import { InvoiceDetailModal } from "./invoice-detail-modal";
 const PAGE_SIZE = 20;
 const MODES = ["detail"] as const;
 
-const dueText = (inv: Invoice) => (inv.due_at ? formatDate(inv.due_at) : "–");
+const dueText = (inv: Invoice) => (inv.due_at ? <LocalDate iso={inv.due_at} /> : "–");
 
 export function InvoiceStatus({ invoice }: { invoice: Invoice }) {
   const { label, tone } = invoiceStatus(invoice);

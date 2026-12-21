@@ -14,10 +14,10 @@ import {
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-
 import { DetailButton } from "@/components/detail-button";
 import { ListEmpty, ListError } from "@/components/list-states";
 import { formatDate } from "@/lib/format";
+import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 import { readPage, writeParams } from "@/lib/url-params";
 
 import { usePlatformShops } from "../hooks/use-platform-shops";
@@ -61,7 +61,7 @@ const COLUMNS: TableColumn<PlatformShop>[] = [
     cell: (s) => <span className="break-all">{s.domain ?? "—"}</span>,
   },
   { id: "status", header: "Status", cell: (s) => <ShopStatus shop={s} /> },
-  { id: "created", header: "Dibuat", cell: (s) => formatDate(s.created_at) },
+  { id: "created", header: "Dibuat", cell: (s) => formatDate(s.created_at, PLATFORM_TIMEZONE) },
   {
     id: "actions",
     header: "Aksi",
@@ -78,7 +78,9 @@ function ShopCard({ shop: s }: { shop: PlatformShop }) {
       </div>
       <p className="min-w-0 text-sm break-all text-muted-foreground">{s.slug}</p>
       {s.domain && <p className="min-w-0 text-sm break-all">{s.domain}</p>}
-      <p className="text-xs text-muted-foreground">Dibuat {formatDate(s.created_at)}</p>
+      <p className="text-xs text-muted-foreground">
+        Dibuat {formatDate(s.created_at, PLATFORM_TIMEZONE)}
+      </p>
       <div className="flex justify-end pt-1">
         <DetailButton href={detailHref(s)} label={s.name} />
       </div>

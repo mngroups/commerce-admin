@@ -11,10 +11,10 @@ import {
 } from "@mono/ui";
 import { Upload } from "lucide-react";
 import Link from "next/link";
-
 import { DetailButton } from "@/components/detail-button";
 import { ListEmpty, ListError } from "@/components/list-states";
 import { formatDate } from "@/lib/format";
+import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 
 import { usePlatformThemes } from "../hooks/use-platform-themes";
 import type { PlatformTheme } from "../schema";
@@ -29,7 +29,7 @@ const COLUMNS: TableColumn<PlatformTheme>[] = [
   { id: "version", header: "Versi", cell: (t) => t.version },
   { id: "grants", header: "Akses", cell: (t) => `${t.grants} toko` },
   { id: "live", header: "Dipakai", cell: (t) => `${t.live_shops} toko` },
-  { id: "imported", header: "Diimpor", cell: (t) => formatDate(t.imported_at) },
+  { id: "imported", header: "Diimpor", cell: (t) => formatDate(t.imported_at, PLATFORM_TIMEZONE) },
   { id: "actions", header: "Aksi", cell: detail },
 ];
 
@@ -41,7 +41,9 @@ function ThemeRowCard({ theme: t }: { theme: PlatformTheme }) {
         Versi {t.version} · akses {t.grants} toko · dipakai {t.live_shops} toko
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">Diimpor {formatDate(t.imported_at)}</p>
+        <p className="text-xs text-muted-foreground">
+          Diimpor {formatDate(t.imported_at, PLATFORM_TIMEZONE)}
+        </p>
         {detail(t)}
       </div>
     </article>

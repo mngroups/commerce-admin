@@ -1,13 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, FloatingInput, Form } from "@mono/ui";
+import { Button, FloatingInput, FloatingSelect, Form } from "@mono/ui";
 import { useState } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
 import { domainLock } from "@/features/plan/lock";
+import { TIMEZONE_OPTIONS } from "@/lib/timezone";
 import { toast } from "@/lib/toast";
 
 import { useUpdateShopSettings } from "../hooks/use-shop-settings";
@@ -19,7 +20,11 @@ import { SettingsCard } from "./settings-card";
 type Input = z.input<typeof profileFormSchema>;
 type Output = z.output<typeof profileFormSchema>;
 
-const toForm = (s: ShopSettings): Input => ({ name: s.name, domain: s.domain ?? "" });
+const toForm = (s: ShopSettings): Input => ({
+  name: s.name,
+  domain: s.domain ?? "",
+  timezone: s.timezone,
+});
 
 export function ProfileSection({ settings }: { settings: ShopSettings }) {
   const singleShop = useSingleShop();
@@ -38,6 +43,7 @@ export function ProfileSection({ settings }: { settings: ShopSettings }) {
     const patch: ShopSettingsPatch = {};
     if (dirty.name) patch.name = values.name;
     if (dirty.domain && !singleShop && !lock) patch.domain = values.domain;
+    if (dirty.timezone) patch.timezone = values.timezone;
     save.mutate(patch, {
       onSuccess: (next) => {
         toast.success("Pengaturan disimpan");
@@ -84,6 +90,17 @@ export function ProfileSection({ settings }: { settings: ShopSettings }) {
               )}
             </div>
           )}
+          <div className="space-y-1">
+            <FloatingSelect
+              control={plain.control}
+              name="timezone"
+              label="Zona waktu toko"
+              options={TIMEZONE_OPTIONS}
+            />
+            <p className="text-xs text-muted-foreground">
+              Jam pesanan, laporan, dan periode voucher mengikuti zona ini.
+            </p>
+          </div>
         </Form>
       </SettingsCard>
       <RemoveDomainModal
