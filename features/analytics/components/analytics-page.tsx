@@ -1,6 +1,7 @@
 "use client";
 
 import { useCan } from "@mono/auth/react";
+import type { PlanFeatureKey } from "@mono/commerce";
 import { useIsMobile } from "@mono/hooks";
 import { Badge, Button, PageHeader, Skeleton, TableEmptyState } from "@mono/ui";
 import { TrendLineChart } from "@mono/ui/charts";
@@ -24,6 +25,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { useDownload } from "@/features/customers/hooks/use-download";
+import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
+import { lockText } from "@/features/plan/lock";
 import { useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
 import { formatCount } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
@@ -54,7 +57,11 @@ import {
 } from "../schema";
 
 const CARD = "min-w-0 rounded-2xl border bg-card shadow-xs";
-export const UPSELL = "Tersedia mulai paket Tumbuh";
+/** The catalog's lock message for a feature; neutral while the plan is loading. */
+function useLockText(key: PlanFeatureKey): string {
+  return lockText(key, useShopPlan().data);
+}
+
 export const EMPTY_TEXT = "Belum ada kunjungan. Data muncul setelah toko dikunjungi.";
 export const EXPORT_HREF = "/analisis/export";
 
@@ -69,6 +76,7 @@ function RangePicker({
   advanced: boolean;
   onChange: (range: AnalyticsRange) => void;
 }) {
+  const upsell = useLockText("analytics_advanced");
   return (
     <fieldset className="flex flex-wrap items-center gap-2">
       <legend className="sr-only">Rentang waktu</legend>
@@ -82,7 +90,7 @@ function RangePicker({
             variant={range === value ? "default" : "outline"}
             aria-pressed={range === value}
             disabled={locked}
-            title={locked ? UPSELL : undefined}
+            title={locked ? upsell : undefined}
             className="min-h-10"
             onClick={() => onChange(range)}
           >
@@ -104,6 +112,7 @@ function RangePicker({
 
 function ExportAction({ range, advanced }: { range: AnalyticsRange; advanced: boolean }) {
   const { download, isDownloading } = useDownload();
+  const upsell = useLockText("analytics_advanced");
   const href = `${EXPORT_HREF}?range=${range}`;
   if (!advanced) {
     return (
@@ -112,7 +121,7 @@ function ExportAction({ range, advanced }: { range: AnalyticsRange; advanced: bo
           <Lock />
           Unduh CSV
         </Button>
-        <p className="text-xs text-muted-foreground">{UPSELL}</p>
+        <p className="text-xs text-muted-foreground">{upsell}</p>
       </div>
     );
   }
@@ -340,7 +349,16 @@ function Devices({ data }: { data: Analytics }) {
 
 // ── Sumber dan produk (Tumbuh) ─────────────────────────────────────────────
 
-function LockedCard({ id, title }: { id: string; title: string }) {
+function LockedCard({
+  id,
+  title,
+  feature,
+}: {
+  id: string;
+  title: string;
+  feature: PlanFeatureKey;
+}) {
+  const upsell = useLockText(feature);
   return (
     <section aria-labelledby={id} className={cn(CARD, "p-4 md:p-6")}>
       <h2 id={id} className="text-base font-semibold">
@@ -352,7 +370,7 @@ function LockedCard({ id, title }: { id: string; title: string }) {
       >
         <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <div className="space-y-1">
-          <p className="font-medium">{UPSELL}</p>
+          <p className="font-medium">{upsell}</p>
           <p className="text-muted-foreground">
             Naik paket untuk melihatnya.{" "}
             <Link href="/pengaturan/paket" className="font-medium text-primary hover:underline">
@@ -520,7 +538,7 @@ function HitList({
 
 function AiCrawls({ data }: { data: Analytics }) {
   const { ai_crawls: crawls } = data;
-  if (crawls.locked) return <LockedCard id="ai-title" title="Dibaca AI" />;
+  if (crawls.locked) return <LockedCard id="ai-title" title="Dibaca AI" feature="ai_visibility" />;
   const rows = crawls.by_day.map((d) => ({ day: dayLabel(d.day), hits: d.hits }));
   return (
     <section aria-labelledby="ai-title" className={cn(CARD, "space-y-4 p-4 md:p-6")}>
@@ -652,12 +670,12 @@ function Report({ data }: { data: Analytics }) {
         {data.advanced && data.sources ? (
           <Sources rows={data.sources} />
         ) : (
-          <LockedCard id="sources-title" title="Sumber pengunjung" />
+          <LockedCard id="sources-title" title="Sumber pengunjung" feature="analytics_advanced" />
         )}
         {data.advanced && data.products ? (
           <Products rows={data.products} />
         ) : (
-          <LockedCard id="products-title" title="Produk terpopuler" />
+          <LockedCard id="products-title" title="Produk terpopuler" feature="analytics_advanced" />
         )}
       </div>
       <AiCrawls data={data} />

@@ -13,7 +13,8 @@ vi.mock("../../actions/payment-account.actions", () => payment);
 const { RefundConsentNotice } = await import("../refund-consent-notice");
 
 const NONE = { required: true, version: REFUND_CONSENT_VERSION, consent: null, current: false };
-const NOTICE = "Pembayaran online belum aktif. Setujui pengembalian dana otomatis di Pengaturan.";
+const NOTICE =
+  "Pembayaran online belum aktif. Setujui pengembalian dana otomatis di Pengaturan Pembayaran.";
 
 async function settled() {
   await waitFor(() => expect(consent.getRefundConsentAction).toHaveBeenCalled());
@@ -34,9 +35,9 @@ describe("RefundConsentNotice", () => {
   it("tells a trial shop with a gateway and no consent, linking to the card", async () => {
     renderShop(<RefundConsentNotice />);
     expect(await screen.findByText(NOTICE)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Buka Pengaturan" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Buka Pembayaran" })).toHaveAttribute(
       "href",
-      "/pengaturan#refund-consent"
+      "/pengaturan/pembayaran#refund-consent"
     );
   });
 

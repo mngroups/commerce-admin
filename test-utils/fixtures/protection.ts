@@ -22,6 +22,7 @@ export const REFUNDS: ShopRefund[] = [
     failure: "balance",
     created_at: "2026-12-20T03:00:00.000Z",
     settled_at: null,
+    settle_note: null,
   },
   {
     id: "r2",
@@ -32,5 +33,6 @@ export const REFUNDS: ShopRefund[] = [
     failure: null,
     created_at: "2026-12-19T03:00:00.000Z",
     settled_at: "2026-12-19T04:00:00.000Z",
+    settle_note: null,
   },
 ];

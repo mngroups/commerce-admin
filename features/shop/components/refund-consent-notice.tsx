@@ -5,6 +5,7 @@ import { InfoNote } from "@mono/ui";
 import Link from "next/link";
 import { usePaymentAccount } from "../hooks/use-payment-account";
 import { useRefundConsent } from "../hooks/use-refund-consent";
+import { SETTINGS_PAGES } from "../settings-links";
 import { REFUND_CONSENT_ANCHOR } from "./refund-consent-card";
 
 function Notice() {
@@ -16,10 +17,13 @@ function Notice() {
   return (
     <InfoNote
       type="warning"
-      title="Pembayaran online belum aktif. Setujui pengembalian dana otomatis di Pengaturan."
+      title="Pembayaran online belum aktif. Setujui pengembalian dana otomatis di Pengaturan Pembayaran."
       description={
-        <Link href={`/pengaturan#${REFUND_CONSENT_ANCHOR}`} className="font-medium underline">
-          Buka Pengaturan
+        <Link
+          href={`${SETTINGS_PAGES.payment}#${REFUND_CONSENT_ANCHOR}`}
+          className="font-medium underline"
+        >
+          Buka Pembayaran
         </Link>
       }
     />

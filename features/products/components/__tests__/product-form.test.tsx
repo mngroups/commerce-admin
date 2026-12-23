@@ -402,7 +402,9 @@ describe("ProductForm SEO", () => {
     getShopPlanAction.mockResolvedValue(SHOP_PLAN);
     renderShop(<ProductForm mode="create" />);
     expect(
-      await screen.findByText("SEO per produk tersedia mulai paket Tumbuh.")
+      await screen.findByText(
+        "SEO per produk tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+      )
     ).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Lihat paket" })[0]).toHaveAttribute(
       "href",
@@ -468,7 +470,7 @@ describe("ProductForm FAQ", () => {
     getShopPlanAction.mockResolvedValue(SHOP_PLAN);
     const { unmount } = renderShop(<ProductForm mode="create" />);
     expect(
-      await screen.findByText(/FAQ produk, dan laporan Dibaca AI tersedia mulai paket Tumbuh/)
+      await screen.findByText(/Info toko, FAQ & Dibaca AI tidak termasuk paket Omza Mulai/)
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tambah pertanyaan" })).toBeDisabled();
     unmount();

@@ -63,6 +63,7 @@ export const shopRefundSchema = z.object({
   failure: z.string().nullable(),
   created_at: z.string(),
   settled_at: z.string().nullable(),
+  settle_note: z.string().nullable(),
 });
 export type ShopRefund = z.infer<typeof shopRefundSchema>;
 export const shopRefundListSchema = z.object({
