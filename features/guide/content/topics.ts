@@ -15,10 +15,16 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     href: "/pengaturan",
     linkLabel: "Pengaturan toko",
     steps: [
-      { text: "Buka “Pengaturan” → “Toko”, lalu isi “Profil toko”." },
-      { text: "Isi “Rekening transfer” agar pembeli bisa membayar lewat transfer bank." },
       {
-        text: "Opsional: hubungkan “Pembayaran online” (Xendit atau Midtrans) dan “Pengiriman” (Biteship). Caranya ada di panduan Pengaturan toko di bawah.",
+        text: "Buka “Pengaturan” → “Toko” → “Profil toko”, lalu isi “Nama toko”.",
+        href: "/pengaturan/toko",
+      },
+      {
+        text: "Di “Pembayaran”, isi “Rekening transfer” agar pembeli bisa membayar lewat transfer bank.",
+        href: "/pengaturan/pembayaran",
+      },
+      {
+        text: "Opsional: hubungkan “Pembayaran online” (Xendit atau Midtrans) dan Biteship di “Pengiriman & pesanan”. Caranya ada di panduan Pengaturan toko di bawah.",
       },
       { text: "Tambahkan produk pertama di “Katalog & Stok” → “Produk”.", href: "/produk" },
       {
@@ -45,29 +51,40 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     href: "/pengaturan",
     linkLabel: "Pengaturan toko",
     steps: [
-      { text: "Di “Profil toko”, isi “Nama toko”." },
       {
-        text: "Kolom “Domain” diisi kalau toko memakai alamat sendiri. Kosongkan untuk memakai alamat bawaan.",
+        text: "Buka “Pengaturan” → “Toko” → “Profil toko”, lalu isi “Nama toko”.",
+        href: "/pengaturan/toko",
+      },
+      {
+        text: "Kolom “Domain” di “Profil toko” diisi kalau toko memakai alamat sendiri. Kosongkan untuk memakai alamat bawaan.",
+        href: "/pengaturan/toko",
         saasOnly: true,
       },
       {
-        text: "Di “Rekening transfer”, pilih bank, lalu isi “Nomor rekening” dan “Nama pemilik rekening”.",
+        text: "Di “Pembayaran” → “Rekening transfer”, pilih bank, lalu isi “Nomor rekening” dan “Nama pemilik rekening”.",
+        href: "/pengaturan/pembayaran",
       },
       {
-        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: di “Pembayaran online”, pilih Xendit atau Midtrans, isi kunci dari akun gateway Anda, lalu tekan tombol Hubungkan.",
+        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: di “Pembayaran” → “Pembayaran online”, pilih Xendit atau Midtrans, isi kunci dari akun gateway Anda, lalu tekan tombol Hubungkan.",
+        href: "/pengaturan/pembayaran",
       },
       {
-        text: "Untuk ongkir otomatis dan pesan kurir: isi “Kunci API Biteship” dan alamat penjemputan di “Pengiriman”, lalu tekan “Hubungkan Biteship”.",
+        text: "Untuk ongkir otomatis dan pesan kurir: di “Pengiriman & pesanan”, isi “Kunci API Biteship” dan alamat penjemputan, lalu tekan “Hubungkan Biteship”.",
+        href: "/pengaturan/pengiriman",
       },
       {
         text: "Untuk bayar di tempat, nyalakan “Terima COD” di “Bayar di tempat (COD)”, atur “Batas nilai COD”, lalu tekan “Simpan COD”.",
+        href: "/pengaturan/pengiriman",
       },
-      { text: "Di “Pesanan & ongkir”, atur “Batas bayar (jam)” untuk pesanan transfer." },
+      {
+        text: "Di “Pesanan & ongkir”, atur “Batas bayar (jam)” untuk pesanan transfer.",
+        href: "/pengaturan/pengiriman",
+      },
     ],
     notes: [
       "Uang dari pembayaran online masuk langsung ke akun Xendit atau Midtrans toko Anda.",
       "COD hanya bisa dinyalakan dengan kunci Biteship asli, bukan kunci uji coba.",
-      { text: "“Lokasi toko” diatur oleh tim Omza.", saasOnly: true },
+      { text: "“Lokasi toko” di “Profil toko” diatur oleh tim Omza.", saasOnly: true },
     ],
   },
   {

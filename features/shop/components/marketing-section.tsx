@@ -29,6 +29,7 @@ import {
   serverEventsFormSchema,
   serverEventsPatch,
 } from "../schema";
+import { AdvancedDisclosure } from "./advanced-disclosure";
 import { SettingsCard } from "./settings-card";
 
 type Input = z.input<typeof marketingFormSchema>;
@@ -46,7 +47,7 @@ const FIELDS = [
   [
     "bing_site_verification",
     "Kode verifikasi Bing",
-    "Bing Webmaster Tools → Settings → Verify ownership → HTML meta tag; salin isi atribut content",
+    "Dari Bing Webmaster Tools (metode tag meta HTML): salin isi atribut content",
   ],
 ] as const;
 
@@ -294,7 +295,7 @@ function ServerEventsForm({ marketing }: { marketing: ShopMarketing }) {
     <SettingsCard
       id="settings-server-events"
       title="Conversions API"
-      description="Server Omza mengirim event pembelian ke Meta dan TikTok saat pesanan dibayar, tanpa bergantung pada cookie browser. Perlu ID pixel di atas."
+      description="Omza mengirim event pembelian ke Meta dan TikTok saat pesanan dibayar, tanpa cookie browser. Perlu ID pixel di atas."
       onSubmit={submit}
       canSave={isValid && isDirty}
       saving={save.isPending}
@@ -317,18 +318,23 @@ function ServerEventsForm({ marketing }: { marketing: ShopMarketing }) {
             }
           />
         ))}
-        <div className="space-y-1">
-          <FloatingInput
-            control={plain.control}
-            name="meta_test_event_code"
-            label="Kode uji Meta (opsional)"
-            autoCapitalize="none"
-            spellCheck={false}
-          />
-          <p className="text-xs text-muted-foreground">
-            Dari Meta Events Manager → Test events. Kosongkan setelah selesai menguji.
-          </p>
-        </div>
+        <AdvancedDisclosure
+          hint="Kode uji Meta"
+          defaultOpen={Boolean(marketing.meta_test_event_code)}
+        >
+          <div className="space-y-1">
+            <FloatingInput
+              control={plain.control}
+              name="meta_test_event_code"
+              label="Kode uji Meta (opsional)"
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+            <p className="text-xs text-muted-foreground">
+              Dari Meta Events Manager → Test events. Kosongkan setelah selesai menguji.
+            </p>
+          </div>
+        </AdvancedDisclosure>
       </Form>
     </SettingsCard>
   );
