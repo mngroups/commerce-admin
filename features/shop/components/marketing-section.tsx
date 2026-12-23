@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Can } from "@mono/auth/react";
+import type { PlanFeatureKey } from "@mono/commerce";
 import { Badge, Button, FloatingInput, Form, Skeleton } from "@mono/ui";
 import { Check } from "lucide-react";
 import Link from "next/link";
@@ -12,6 +13,8 @@ import type { z } from "zod";
 import { ListError } from "@/components/list-states";
 import { LocalDateTime } from "@/components/local-time";
 import { PlanLockNotice } from "@/features/plan/components/plan-lock-notice";
+import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
+import { lockText } from "@/features/plan/lock";
 import { toast } from "@/lib/toast";
 
 import { useShopMarketing, useUpdateShopMarketing } from "../hooks/use-shop-marketing";
@@ -27,8 +30,6 @@ import {
   serverEventsPatch,
 } from "../schema";
 import { SettingsCard } from "./settings-card";
-
-export const UPSELL = "Tersedia mulai paket Tumbuh";
 
 type Input = z.input<typeof marketingFormSchema>;
 type Output = z.output<typeof marketingFormSchema>;
@@ -110,10 +111,11 @@ function MarketingForm({ marketing }: { marketing: ShopMarketing }) {
 }
 
 /** The plan upsell in place of a feature the shop's plan lacks. */
-function PlanUpsell() {
+function PlanUpsell({ feature }: { feature: PlanFeatureKey }) {
+  const upsell = lockText(feature, useShopPlan().data);
   return (
     <PlanLockNotice>
-      <p className="font-medium">{UPSELL}</p>
+      <p className="font-medium">{upsell}</p>
       <p className="text-muted-foreground">
         Naik paket untuk memakainya.{" "}
         <Link href="/pengaturan/paket" className="font-medium text-primary hover:underline">
@@ -340,7 +342,7 @@ function ServerEventsCard({ marketing }: { marketing: ShopMarketing }) {
       title="Conversions API"
       description="Kirim event pembelian dari server ke Meta dan TikTok."
     >
-      <PlanUpsell />
+      <PlanUpsell feature="server_events" />
     </SettingsCard>
   );
 }
@@ -371,7 +373,7 @@ function FeedCard({ marketing }: { marketing: ShopMarketing }) {
     );
 
   let body: React.ReactNode;
-  if (!marketing.features.catalog_feed) body = <PlanUpsell />;
+  if (!marketing.features.catalog_feed) body = <PlanUpsell feature="catalog_feed" />;
   else if (!urls)
     body = <p className="text-sm text-muted-foreground">Toko mode uji tidak punya feed.</p>;
   else

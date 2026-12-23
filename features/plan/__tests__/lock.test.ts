@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { OPEN_PLAN, SHOP_PLAN } from "@/test-utils/fixtures/plan";
+import { OPEN_PLAN, planFeatures, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 
 import {
   aiLock,
+  analyticsLock,
+  catalogFeedLock,
   domainLock,
   exportLock,
+  featureLock,
+  LOCK_FALLBACK,
+  lockText,
   productLock,
   seoLock,
+  serverEventsLock,
   staffLock,
   staffText,
   voucherLock,
@@ -47,15 +53,13 @@ describe("domainLock", () => {
     expect(domainLock(SHOP_PLAN)).toBe(
       "Domain sendiri tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
     );
-    expect(
-      domainLock({ ...SHOP_PLAN, unlocks: { ...SHOP_PLAN.unlocks, custom_domain: null } })
-    ).toBe("Domain sendiri tidak termasuk paket Omza Mulai. Hubungi tim Omza untuk naik paket.");
+    expect(domainLock({ ...SHOP_PLAN, features: planFeatures([], null) })).toBe(
+      "Domain sendiri tidak termasuk paket Omza Mulai. Hubungi tim Omza untuk naik paket."
+    );
   });
 
   it("is open when the plan allows it, while loading or single shop", () => {
-    expect(
-      domainLock({ ...SHOP_PLAN, limits: { ...SHOP_PLAN.limits!, custom_domain: true } })
-    ).toBeNull();
+    expect(domainLock({ ...SHOP_PLAN, features: planFeatures(["custom_domain"]) })).toBeNull();
     expect(domainLock(undefined)).toBeNull();
     expect(domainLock({ ...SHOP_PLAN, single_shop: true })).toBeNull();
   });
@@ -69,8 +73,7 @@ describe("voucherLock and exportLock", () => {
     expect(exportLock(SHOP_PLAN)).toBe(
       "Ekspor pelanggan tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
     );
-    const unlocks = { ...SHOP_PLAN.unlocks, vouchers: null };
-    expect(voucherLock({ ...SHOP_PLAN, unlocks })).toBe(
+    expect(voucherLock({ ...SHOP_PLAN, features: planFeatures([], null) })).toBe(
       "Voucher tidak termasuk paket Omza Mulai. Hubungi tim Omza untuk naik paket."
     );
   });
@@ -123,7 +126,9 @@ describe("staffLock", () => {
 
 describe("seoLock", () => {
   it("locks without seo_overrides and opens with it, while loading or single shop", () => {
-    expect(seoLock(SHOP_PLAN)).toBe("SEO per produk tersedia mulai paket Tumbuh.");
+    expect(seoLock(SHOP_PLAN)).toBe(
+      "SEO per produk tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+    );
     expect(seoLock(OPEN_PLAN)).toBeNull();
     expect(seoLock(undefined)).toBeNull();
     expect(seoLock({ ...SHOP_PLAN, single_shop: true })).toBeNull();
@@ -133,15 +138,42 @@ describe("seoLock", () => {
 describe("aiLock", () => {
   it("locks Mulai and opens Tumbuh, while loading or single shop", () => {
     expect(aiLock(SHOP_PLAN)).toBe(
-      "Info toko, FAQ produk, dan laporan Dibaca AI tersedia mulai paket Tumbuh."
+      "Info toko, FAQ & Dibaca AI tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
     );
     expect(aiLock(OPEN_PLAN)).toBeNull();
     expect(aiLock(undefined)).toBeNull();
     expect(aiLock({ ...SHOP_PLAN, single_shop: true })).toBeNull();
   });
+});
 
-  it("reads a missing key as locked", () => {
-    const { ai_visibility: _, ...limits } = OPEN_PLAN.limits!;
-    expect(aiLock({ ...OPEN_PLAN, limits: limits as never })).not.toBeNull();
+describe("featureLock", () => {
+  it("names the feature, the current plan and the unlocking plan", () => {
+    expect(analyticsLock(SHOP_PLAN)).toBe(
+      "Analisis lanjutan tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+    );
+    expect(serverEventsLock(SHOP_PLAN)).toContain("Conversions API (Meta & TikTok) tidak termasuk");
+    expect(catalogFeedLock(SHOP_PLAN)).toContain("Feed katalog (Google & Meta) tidak termasuk");
+  });
+
+  it("asks to contact the team when no plan has it", () => {
+    expect(featureLock("catalog_feed", { ...SHOP_PLAN, features: planFeatures([], null) })).toBe(
+      "Feed katalog (Google & Meta) tidak termasuk paket Omza Mulai. Hubungi tim Omza untuk naik paket."
+    );
+  });
+
+  it("is open when held, while loading, single shop, or without limits or features", () => {
+    expect(featureLock("catalog_feed", OPEN_PLAN)).toBeNull();
+    expect(featureLock("catalog_feed", undefined)).toBeNull();
+    expect(featureLock("catalog_feed", { ...SHOP_PLAN, single_shop: true })).toBeNull();
+    expect(
+      featureLock("catalog_feed", { ...SHOP_PLAN, limits: null, limits_plan_name: null })
+    ).toBeNull();
+    expect(featureLock("catalog_feed", { ...SHOP_PLAN, features: [] })).toBeNull();
+  });
+
+  it("lockText falls back to a neutral line", () => {
+    expect(lockText("vouchers", SHOP_PLAN)).toContain("Voucher tidak termasuk");
+    expect(lockText("vouchers", undefined)).toBe(LOCK_FALLBACK);
+    expect(LOCK_FALLBACK).toBe("Tidak termasuk paket Anda.");
   });
 });

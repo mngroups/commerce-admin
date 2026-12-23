@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LOCATION } from "@/test-utils/fixtures/location";
-import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
+import { planFeatures, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { MARKETING, SETTINGS } from "@/test-utils/fixtures/shop";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
@@ -40,7 +40,11 @@ vi.mock("@/features/plan/actions/plan.actions", () => ({ getShopPlanAction }));
 vi.mock("../../actions/location.actions", () => ({
   getShopLocationAction: vi.fn().mockResolvedValue(LOCATION),
 }));
-const DOMAIN_PLAN = { ...SHOP_PLAN, limits: { ...SHOP_PLAN.limits, custom_domain: true } };
+const DOMAIN_PLAN = {
+  ...SHOP_PLAN,
+  limits: { ...SHOP_PLAN.limits, custom_domain: true },
+  features: planFeatures(["custom_domain"]),
+};
 
 const { SettingsPage } = await import("../settings-page");
 

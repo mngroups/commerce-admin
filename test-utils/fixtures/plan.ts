@@ -1,5 +1,17 @@
+import { PLAN_FEATURES, type PlanFeatureKey } from "@mono/commerce";
 import type { ShopPlan } from "@/features/plan/schema";
 import type { Plan, Subscription } from "@/features/platform-shops/subscription-schema";
+
+/** The feature catalog as the API serves it: `held` keys are had, the rest unlock on `unlockedBy`. */
+export function planFeatures(
+  held: readonly PlanFeatureKey[],
+  unlockedBy: string | null = "Omza Tumbuh"
+): ShopPlan["features"] {
+  return PLAN_FEATURES.map((f) => {
+    const has = held.includes(f.key);
+    return { ...f, has, unlocked_by: has ? null : unlockedBy };
+  });
+}
 
 export const SHOP_PLAN: ShopPlan = {
   plan: { code: "mulai", name: "Omza Mulai", monthly_price: 199000 },
@@ -17,6 +29,9 @@ export const SHOP_PLAN: ShopPlan = {
     marketplace_channels: 0,
     seo_overrides: false,
     ai_visibility: false,
+    analytics_advanced: false,
+    server_events: false,
+    catalog_feed: false,
   },
   limits_plan_name: "Omza Mulai",
   usage: { products: 42 },
@@ -28,6 +43,7 @@ export const SHOP_PLAN: ShopPlan = {
     customer_export: "Omza Tumbuh",
     custom_logo: "Omza Multi-channel",
   },
+  features: planFeatures([]),
   single_shop: false,
 };
 
@@ -46,6 +62,9 @@ export const OPEN_PLAN: ShopPlan = {
     marketplace_channels: 0,
     seo_overrides: true,
     ai_visibility: true,
+    analytics_advanced: true,
+    server_events: true,
+    catalog_feed: true,
   },
   limits_plan_name: "Omza Tumbuh",
   unlocks: {
@@ -56,6 +75,10 @@ export const OPEN_PLAN: ShopPlan = {
     customer_export: null,
     custom_logo: "Omza Multi-channel",
   },
+  features: planFeatures(
+    PLAN_FEATURES.map((f) => f.key).filter((k) => k !== "custom_logo"),
+    "Omza Multi-channel"
+  ),
 };
 
 export const SUBSCRIPTION: Subscription = {
@@ -78,6 +101,9 @@ const LIMITS = {
   custom_logo: false,
   seo_overrides: false,
   ai_visibility: false,
+  analytics_advanced: false,
+  server_events: false,
+  catalog_feed: false,
 };
 export const PLANS: Plan[] = [
   {
