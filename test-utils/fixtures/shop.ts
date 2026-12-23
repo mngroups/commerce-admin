@@ -20,6 +20,8 @@ export const SETTINGS: ShopSettings = {
   timezone: "Asia/Jakarta",
   billing_email: null,
   is_sandbox: false,
+  in_trial: false,
+  orders_frozen: null,
   created_at: "2026-12-01T00:00:00Z",
 };
 

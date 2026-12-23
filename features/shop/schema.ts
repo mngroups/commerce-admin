@@ -1,4 +1,4 @@
-import { CHANNEL_TYPES } from "@mono/commerce";
+import { CHANNEL_TYPES, FREEZE_REASONS } from "@mono/commerce";
 import { z } from "zod";
 import { intField } from "@/lib/form-fields";
 import { rupiahField } from "@/lib/money";
@@ -37,6 +37,13 @@ export const shopSettingsSchema = z.object({
   billing_email: z.string().nullable(),
   /** Mode uji: payments and shipping are simulations. Only Omza operators switch it. */
   is_sandbox: z.boolean().default(false),
+  /** Masa awal: the shop has not yet graduated from buyer protection's first-orders rules. */
+  in_trial: z.boolean().default(false),
+  /** Null while the shop takes orders; else when and why Omza stopped them. */
+  orders_frozen: z
+    .object({ at: z.string(), reason: z.enum(FREEZE_REASONS) })
+    .nullable()
+    .default(null),
   created_at: z.string(),
 });
 export type ShopSettings = z.infer<typeof shopSettingsSchema>;

@@ -36,7 +36,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.9.2",
     "@mono/auth": "^0.5.0",
-    "@mono/commerce": "^0.18.0",
+    "@mono/commerce": "^0.20.0",
     "@mono/hooks": "^0.2.1",
     "@mono/ui": "^0.4.2",
     "@mono/utils": "^0.2.0",

@@ -1,4 +1,4 @@
-import { CHANNEL_TYPES, LEDGER_TYPES, ORDER_STATUSES } from "@mono/commerce";
+import { CHANNEL_TYPES, LEDGER_TYPES, ORDER_STATUSES, REFUND_STATUSES } from "@mono/commerce";
 import { z } from "zod";
 
 import { courierRateSchema, pickupSchema } from "@/features/shop/schema";
@@ -53,6 +53,15 @@ export type OrderRates = z.infer<typeof orderRatesSchema>;
 
 export const ORDER_SOURCES = ["seller", "buyer", "system", "channel"] as const;
 
+/** The refund Omza makes to the buyer when a protected order is cancelled. */
+export const orderRefundSchema = z.object({
+  status: z.enum(REFUND_STATUSES),
+  amount: z.number(),
+  failure: z.string().nullable(),
+  updated_at: z.string(),
+});
+export type OrderRefund = z.infer<typeof orderRefundSchema>;
+
 /** GET /v1/orders/{id}; also the body every order action answers with. */
 export const orderSchema = orderListItemSchema.extend({
   external_order_id: z.string().nullable(),
@@ -82,6 +91,13 @@ export const orderSchema = orderListItemSchema.extend({
   // Defaults: an API from before couriers sends neither.
   courier: orderCourierSchema.nullable().default(null),
   can_book: z.boolean().default(false),
+  // Defaults: an API from before buyer protection sends none of these.
+  /** False for a shop in its masa awal: the order ships through a booked courier only. */
+  can_ship_manually: z.boolean().default(true),
+  /** Ship before this moment or the order is cancelled and refunded; null when not protected. */
+  ship_deadline_at: z.string().nullable().default(null),
+  buyer_protected: z.boolean().default(false),
+  refund: orderRefundSchema.nullable().default(null),
   lines: z.array(
     z.object({
       variant_id: z.string(),
@@ -147,6 +163,16 @@ const ON_THE_WAY = new Set<OrderCourier["status"]>(["picked_up", "in_transit"]);
  * The API still decides, so a refusal is shown as-is.
  */
 export function availableActions(
+  order: Pick<
+    Order,
+    "status" | "channel" | "payment" | "courier" | "can_book" | "can_ship_manually"
+  >
+): OrderActionKind[] {
+  const kinds = baseActions(order);
+  return order.can_ship_manually ? kinds : kinds.filter((kind) => kind !== "ship");
+}
+
+function baseActions(
   order: Pick<Order, "status" | "channel" | "payment" | "courier" | "can_book">
 ): OrderActionKind[] {
   const direct = DIRECT_CHANNELS.has(order.channel.type);
