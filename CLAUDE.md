@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-The seller back-office of the Monexa commerce platform, shown to sellers as **Omza** (`APP_NAME` in `lib/app-config.ts`; favicon `app/icon.png`, logo `public/brand/omza-logo{,-dark}.png` via `AppLogo`, which shows the shop's own monexa-auth logo instead on a plan with `custom_logo`, or the `AUTH_ORG_HINT` company's on a jual-putus deployment; see `lib/shop-logo.ts`), on the `commerce-api` seller API (`/v1`). Design: `../docs/commerce/specs/2026-12-09-commerce-platform-design.md` ("Seller back-office"). Next.js 16 (App Router, Turbopack) frontend created from the Monexa app template. React 19, TypeScript, Tailwind CSS v4, [Biome](https://biomejs.dev) for lint + format, the **MoNo design system** (`@mono/ui`, shadcn/ui + Radix + Tailwind v4), `@mono/hooks`, `@mono/utils`, `@mono/auth` (session, API client, RBAC), [TanStack Query](https://tanstack.com/query) v5 for server state, [Zustand](https://github.com/pmndrs/zustand) for client state, [Zod](https://zod.dev) v4, [react-hook-form](https://react-hook-form.com), [Vitest](https://vitest.dev) + React Testing Library.
+The seller back-office of the Monexa commerce platform, shown to sellers as **Omza** (`APP_NAME` in `lib/app-config.ts`; favicon `app/icon.png`, logo `public/brand/omza-logo{,-dark}.png` via `AppLogo`, which shows the active shop's own logo instead on a plan with `custom_logo`, or the `AUTH_ORG_HINT` company's on a jual-putus deployment; see `lib/shop-logo.ts`), on the `commerce-api` seller API (`/v1`). Design: `../docs/commerce/specs/2026-12-09-commerce-platform-design.md` ("Seller back-office"). Next.js 16 (App Router, Turbopack) frontend created from the Monexa app template. React 19, TypeScript, Tailwind CSS v4, [Biome](https://biomejs.dev) for lint + format, the **MoNo design system** (`@mono/ui`, shadcn/ui + Radix + Tailwind v4), `@mono/hooks`, `@mono/utils`, `@mono/auth` (session, API client, RBAC), [TanStack Query](https://tanstack.com/query) v5 for server state, [Zustand](https://github.com/pmndrs/zustand) for client state, [Zod](https://zod.dev) v4, [react-hook-form](https://react-hook-form.com), [Vitest](https://vitest.dev) + React Testing Library.
 
 **Package manager:** `pnpm@10.33.0` (lockfile committed; do **not** mix in npm/yarn).
 **Node:** 24.22.1 (`.nvmrc`, `engines`, the Dockerfile and CI via `node-version-file`; bump all of them together).
@@ -21,7 +21,7 @@ The seller back-office of the Monexa commerce platform, shown to sellers as **Om
 ### Commerce rules (override the template)
 
 - **Coverage is 80%** (the design's threshold for app repos); the template keeps 100%.
-- **Org = shop.** Every React Query key for shop data is `shopKey(useShopId(), ...)` from `features/shop/shop-context.tsx`, so an org switch can never serve another shop's cached data.
+- **Active shop.** One org may own many shops. The shop being managed is the `mc_active_shop` cookie, checked against `GET /v1/shop/mine` by `getActiveShop()` (`features/shop-switch/active-shop.ts`) in the protected layout and sent as `X-Omza-Shop` by `apiData` / `proxyDownload` on every seller call (not on `/v1/shop/mine` or `/v1/platform/*`). No shop → "Belum ada toko untuk akun ini"; several and none chosen → "Pilih toko"; more than one → the top-bar `ShopSwitcher`. An org switch forgets the cookie. Jual putus has no list or switcher (shop = org). Every React Query key for shop data is `shopKey(useShopId(), ...)` from `features/shop/shop-context.tsx` (`useShopId()` = the active shop), so a shop or org switch can never serve another shop's cached data.
 - **API contract:** `contract/openapi.json` is a copy of `commerce-api/openapi/openapi.json`. Each feature's response schemas mirror it field for field, and a test compares them with `contractKeys()` (`test-utils/contract.ts`). Recopy it whenever the API changes. Never change the API from here.
 - **Money** is integer rupiah: show it with `formatRupiah`, read inputs with `rupiahField` / `parseRupiah` (`lib/money.ts`). Enums (`ORDER_STATUSES`, `CHANNEL_TYPES`, …) come from `@mono/commerce`.
 - **Tables** open a record through an "Aksi" column "Lihat detail" button (desktop table and mobile card alike), not a name link.
@@ -51,6 +51,7 @@ app/
 features/
 ├── app-shell/               # Sidebar shell, menu items, OrgSwitcher, RestrictedPage
 ├── auth/                    # Login/logout/org actions, useAuth, LoginForm, SsoErrorCard, ProtectedPage
+├── shop-switch/             # Active shop: getActiveShop, switchShop, top-bar ShopSwitcher, "Pilih toko" / no-shop pages
 ├── shop/                    # ShopProvider, useShopId, shopKey; settings page (sections, read-only Lokasi toko), channels
 ├── plan/                    # Pengaturan → Paket and the plan-lock helpers (/pengaturan/paket)
 ├── staff/                   # Pengaturan → Staf: add, roles, suspend, reset, remove via commerce-api (/pengaturan/staf)
@@ -183,6 +184,7 @@ Built by `createSession()` from `@mono/auth/server` with this app's cookie names
 | `<prefix>_access_token`  | yes      | Bearer token sent to BE                 |
 | `<prefix>_refresh_token` | yes      | Refresh; its presence means "signed in" |
 | `<prefix>_username`      | **no**   | Display name only — never trusted       |
+| `<prefix>_active_shop`   | yes      | Shop being managed (`X-Omza-Shop`)      |
 
 ---
 

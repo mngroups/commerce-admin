@@ -23,6 +23,19 @@ const env = {
   getSupportConfig: vi.fn((): { whatsapp: string; hours: string | null } | null => null),
 };
 vi.mock("@/lib/env", () => env);
+const getActiveShop = vi.fn();
+vi.mock("@/features/shop-switch/active-shop", () => ({ getActiveShop }));
+vi.mock("@/features/shop-switch/components/choose-shop-page", () => ({
+  ChooseShopPage: ({ shops }: { shops: { name: string }[] }) => (
+    <p>Pilih toko: {shops.map((shop) => shop.name).join(", ")}</p>
+  ),
+}));
+vi.mock("@/features/shop-switch/components/no-shop-page", () => ({
+  NoShopPage: () => <p>Belum ada toko untuk akun ini</p>,
+}));
+vi.mock("@/features/shop-switch/components/active-shop-sync", () => ({
+  ActiveShopSync: ({ shopId }: { shopId: string }) => <p>Menyimpan toko {shopId}</p>,
+}));
 vi.mock("@/features/shop/shop-context", () => ({
   ShopProvider: ({
     children,
@@ -49,6 +62,8 @@ vi.mock("@/features/app-shell/components/app-shell", () => ({
     orgCount,
     companyLogoUrl,
     support,
+    shop,
+    shops,
   }: {
     children: React.ReactNode;
     userName: string;
@@ -56,9 +71,13 @@ vi.mock("@/features/app-shell/components/app-shell", () => ({
     orgCount: number;
     companyLogoUrl: string | null;
     support: { whatsapp: string } | null;
+    shop: { name: string } | null;
+    shops: unknown[];
   }) => (
     <div
       data-testid="app-shell"
+      data-shop={shop?.name ?? ""}
+      data-shop-count={shops.length}
       data-user-name={userName}
       data-org={org?.name ?? ""}
       data-org-count={orgCount}
@@ -72,6 +91,15 @@ vi.mock("@/features/app-shell/components/app-shell", () => ({
 
 const { default: ProtectedLayout, generateViewport } = await import("../layout");
 
+const SHOP_A = { id: "s-a", name: "Toko A", slug: "toko-a", logo_url: null };
+const SHOP_B = { id: "s-b", name: "Toko B", slug: "toko-b", logo_url: null };
+/** Cookie values by name; any other cookie is absent. */
+function cookieValues(values: Record<string, string>) {
+  cookieGet.mockImplementation((name: string) =>
+    name in values ? { value: values[name] } : undefined
+  );
+}
+
 describe("protected layout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -79,6 +107,9 @@ describe("protected layout", () => {
     server.getPermissions.mockResolvedValue(["shop.order:view"]);
     server.resolveLandingRoute.mockResolvedValue("/pesanan");
     server.getActiveOrg.mockResolvedValue({ org: { id: "o1", name: "PT A" }, orgCount: 2 });
+    getActiveShop.mockResolvedValue({ shop: SHOP_A, shops: [SHOP_A], orgWide: false });
+    cookieGet.mockReturnValue(undefined);
+    env.isSingleShop.mockReturnValue(false);
   });
 
   it("colors the browser bar only for an organization with its own color", async () => {
@@ -122,17 +153,70 @@ describe("protected layout", () => {
     headersGet.mockReturnValue(null);
     getPanelLogoUrl.mockResolvedValue("https://auth.test/logo");
     render(await ProtectedLayout({ children: <p>page</p> }));
-    expect(getPanelLogoUrl).toHaveBeenCalledWith({ id: "o1", name: "PT A" });
+    expect(getPanelLogoUrl).toHaveBeenCalledWith({ id: "o1", name: "PT A" }, SHOP_A);
     expect(screen.getByTestId("app-shell")).toHaveAttribute("data-logo", "https://auth.test/logo");
   });
 
-  it("provides the active shop and the deployment mode", async () => {
+  it("keeps the org as the shop on a jual-putus deployment, without a shop list", async () => {
     headersGet.mockReturnValue(null);
     env.isSingleShop.mockReturnValue(true);
     render(await ProtectedLayout({ children: <p>page</p> }));
     const shop = screen.getByTestId("shop");
     expect(shop).toHaveAttribute("data-shop-id", "o1");
     expect(shop).toHaveAttribute("data-single-shop", "true");
+    expect(getActiveShop).not.toHaveBeenCalled();
+    expect(screen.getByText("page")).toBeInTheDocument();
+    expect(screen.getByTestId("app-shell")).toHaveAttribute("data-shop-count", "0");
+  });
+
+  it("provides the active shop's id (not the org's) and hands the shell the shop list", async () => {
+    headersGet.mockReturnValue(null);
+    cookieValues({ mc_active_shop: "s-b" });
+    getActiveShop.mockResolvedValue({ shop: SHOP_B, shops: [SHOP_A, SHOP_B], orgWide: true });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "s-b");
+    expect(screen.getByTestId("shop")).toHaveAttribute("data-single-shop", "false");
+    const shell = screen.getByTestId("app-shell");
+    expect(shell).toHaveAttribute("data-shop", "Toko B");
+    expect(shell).toHaveAttribute("data-shop-count", "2");
+    expect(screen.getByText("page")).toBeInTheDocument();
+  });
+
+  it("uses the only shop when none is saved", async () => {
+    headersGet.mockReturnValue(null);
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "s-a");
+    expect(screen.getByText("page")).toBeInTheDocument();
+  });
+
+  it("says so in place of the page when the member has no shop", async () => {
+    headersGet.mockReturnValue("/pesanan");
+    server.canAccessRoute.mockResolvedValue(true);
+    getActiveShop.mockResolvedValue({ shop: null, shops: [], orgWide: false });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("Belum ada toko untuk akun ini")).toBeInTheDocument();
+    expect(screen.queryByText("page")).not.toBeInTheDocument();
+    expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "");
+  });
+
+  it("asks to pick a shop when there are several and none is chosen", async () => {
+    headersGet.mockReturnValue("/pesanan");
+    server.canAccessRoute.mockResolvedValue(true);
+    getActiveShop.mockResolvedValue({ shop: null, shops: [SHOP_A, SHOP_B], orgWide: true });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("Pilih toko: Toko A, Toko B")).toBeInTheDocument();
+    expect(screen.queryByText("page")).not.toBeInTheDocument();
+    expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "");
+    expect(screen.getByTestId("app-shell")).toHaveAttribute("data-shop", "");
+  });
+
+  it("replaces a saved shop that is no longer the member's before showing the page", async () => {
+    headersGet.mockReturnValue(null);
+    cookieValues({ mc_active_shop: "s-gone" });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("Menyimpan toko s-a")).toBeInTheDocument();
+    expect(screen.queryByText("page")).not.toBeInTheDocument();
+    expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "");
   });
 
   it("provides no shop without an active org", async () => {
@@ -140,10 +224,11 @@ describe("protected layout", () => {
     server.getActiveOrg.mockResolvedValue({ org: null, orgCount: 0 });
     render(await ProtectedLayout({ children: <p>page</p> }));
     expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "");
+    expect(getActiveShop).not.toHaveBeenCalled();
   });
 
   it("renders an allowed page", async () => {
-    cookieGet.mockReturnValue({ value: "false" });
+    cookieValues({ sidebar_state: "false" });
     headersGet.mockReturnValue("/pesanan");
     server.canAccessRoute.mockResolvedValue(true);
     render(await ProtectedLayout({ children: <p>page</p> }));

@@ -10,6 +10,9 @@ import { appVersion } from "@/features/brand/app-version";
 import { AppLogo } from "@/features/brand/components/app-logo";
 import { MonexaEgg } from "@/features/brand/components/brand";
 import { FrozenBanner } from "@/features/shop/components/frozen-banner";
+import { useActiveShopId } from "@/features/shop/shop-context";
+import { ShopSwitcher } from "@/features/shop-switch/components/shop-switcher";
+import type { MyShop } from "@/features/shop-switch/schema";
 import { SupportButton } from "@/features/support/components/support-button";
 import type { SupportConfig } from "@/features/support/message";
 import { SupportProvider } from "@/features/support/support-context";
@@ -27,6 +30,8 @@ export function AppShell({
   orgCount = 0,
   companyLogoUrl = null,
   support = null,
+  shop = null,
+  shops = [],
 }: {
   children: ReactNode;
   defaultOpen: boolean;
@@ -38,12 +43,19 @@ export function AppShell({
   companyLogoUrl?: string | null;
   /** Where "Bantuan" sends reports; null renders no button and no top bar. */
   support?: SupportConfig | null;
+  /** The shop being managed; null on a jual-putus deployment or while none is chosen. */
+  shop?: MyShop | null;
+  /** Every shop the member may manage; more than one shows the shop switcher. */
+  shops?: MyShop[];
 }) {
   const pathname = usePathname();
   const { logout } = useAuth();
   const canOpen = useCanOpen();
   const menu = filterAppShellMenu(MENU_ITEMS, canOpen);
   const bottomNav = BOTTOM_NAV_ITEMS.filter((item) => canOpen(item.href));
+  const activeShopId = useActiveShopId();
+  const switcher =
+    shop && shops.length > 1 ? <ShopSwitcher shops={shops} activeId={shop.id} /> : null;
 
   return (
     <SupportProvider config={support}>
@@ -66,13 +78,18 @@ export function AppShell({
         }
         user={{ name: userName }}
         headerActions={
-          support ? (
-            <SupportButton
-              config={support}
-              shopName={org?.name ?? null}
-              shopId={org?.id ?? null}
-              reporter={userName}
-            />
+          switcher || support ? (
+            <>
+              {switcher}
+              {support && (
+                <SupportButton
+                  config={support}
+                  shopName={shop?.name ?? org?.name ?? null}
+                  shopId={shop?.id ?? org?.id ?? null}
+                  reporter={userName}
+                />
+              )}
+            </>
           ) : undefined
         }
         onLogout={logout}
@@ -83,7 +100,8 @@ export function AppShell({
         }}
       >
         <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-[calc(1rem+var(--safe-bottom))] md:px-8 md:py-8 xl:px-12">
-          <FrozenBanner />
+          {/* Shop data needs a shop: none while "Pilih toko" is up. */}
+          {activeShopId && <FrozenBanner />}
           {children}
         </div>
         <MonexaEgg />

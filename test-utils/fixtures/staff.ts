@@ -1,8 +1,18 @@
 import type { StaffMember, StaffRole } from "@/features/staff/schema";
 
 export const ROLES: StaffRole[] = [
-  { id: "r-owner", name: "Pemilik toko", description: "Semua akses toko" },
-  { id: "r-staff", name: "Staf pesanan", description: null },
+  {
+    id: "r-owner",
+    name: "Pemilik toko",
+    description: "Semua akses toko",
+    permissions: ["shop:all"],
+  },
+  {
+    id: "r-staff",
+    name: "Staf pesanan",
+    description: null,
+    permissions: ["shop.order:view"],
+  },
 ];
 const asRole = ({ id, name }: StaffRole) => ({ id, name });
 
@@ -14,6 +24,8 @@ export const ME: StaffMember = {
   active: true,
   can_reset_password: false,
   is_self: true,
+  access: "org_wide",
+  shop_ids: [],
 };
 export const BUDI: StaffMember = {
   user_id: "u-budi",
@@ -23,6 +35,8 @@ export const BUDI: StaffMember = {
   active: true,
   can_reset_password: true,
   is_self: false,
+  access: "shop",
+  shop_ids: ["s1"],
 };
 export const CITRA: StaffMember = {
   ...BUDI,

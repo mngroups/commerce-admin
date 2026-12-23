@@ -4,6 +4,7 @@ import { isRedirectError } from "@mono/auth";
 import { z } from "zod";
 
 import type { Org } from "@/features/auth/schema";
+import type { MyShop } from "@/features/shop-switch/schema";
 
 import { apiData } from "./api";
 import { getAuthPortalUrl, getCompanyLogoUrl } from "./app-config";
@@ -25,13 +26,20 @@ async function mayUseOwnLogo(): Promise<boolean> {
 }
 
 /**
- * The logo at the top of the panel; null shows Omza's. A shop's own logo (kept by monexa-auth
- * for its organization) needs a plan with `custom_logo`. A jual-putus deployment has no plans
- * and shows the client company's.
+ * The logo at the top of the panel; null shows Omza's. The active shop's own logo needs a plan
+ * with `custom_logo` (asked for that shop). It is the shop's logo from Tampilan toko; a shop
+ * that is its own organization (one org, one shop) without one keeps the organization's logo
+ * from monexa-auth. A jual-putus deployment has no plans and shows the client company's.
  */
-export async function getPanelLogoUrl(org: Org | null): Promise<string | null> {
+export async function getPanelLogoUrl(
+  org: Org | null,
+  shop: MyShop | null
+): Promise<string | null> {
   if (isSingleShop()) return getCompanyLogoUrl();
+  if (!shop || !(await mayUseOwnLogo())) return null;
+  if (shop.logo_url) return shop.logo_url;
   const portal = getAuthPortalUrl();
-  if (!portal || !org || !(await mayUseOwnLogo())) return null;
+  // In an org with many shops the org's logo is the partner's, not this shop's.
+  if (!portal || shop.id !== org?.id) return null;
   return `${portal}/branding/org-logos/${encodeURIComponent(org.id)}`;
 }

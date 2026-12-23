@@ -25,6 +25,18 @@ describe("proxyDownload", () => {
     vi.clearAllMocks();
   });
 
+  it("names the active shop", async () => {
+    const { cookies } = await import("next/headers");
+    const get = (name: string) => (name === "mc_active_shop" ? { value: "s-2" } : undefined);
+    vi.mocked(cookies).mockReturnValueOnce({ get } as never);
+    fetchMock.mockResolvedValue(new Response("a,b", { status: 200 }));
+    await proxyDownload("/v1/customers/export", "Gagal");
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({
+      "x-omza-shop": "s-2",
+      authorization: "Bearer tok",
+    });
+  });
+
   it("answers 401 without a session token", async () => {
     getAccessToken.mockResolvedValue(undefined);
     const res = await proxyDownload("/v1/customers/export", "Gagal");

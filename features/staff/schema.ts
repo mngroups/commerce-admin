@@ -10,6 +10,9 @@ export const staffMemberSchema = z.object({
   /** False for an account this shop did not create, or one used elsewhere too. */
   can_reset_password: z.boolean(),
   is_self: z.boolean(),
+  /** `org_wide` reaches every shop of the org; `shop` only the shops in `shop_ids`. */
+  access: z.enum(["org_wide", "shop"]),
+  shop_ids: z.array(z.string()),
 });
 export const staffListSchema = z.object({ items: z.array(staffMemberSchema) });
 export type StaffMember = z.infer<typeof staffMemberSchema>;
@@ -18,6 +21,7 @@ export const staffRoleSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().nullable(),
+  permissions: z.array(z.string()),
 });
 export const staffRoleListSchema = z.object({
   items: z.array(staffRoleSchema),
