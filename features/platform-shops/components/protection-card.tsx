@@ -86,12 +86,44 @@ function Lines({ view }: { view: Protection }) {
           "Tidak dibekukan"
         )}
       </Row>
+      <Row label="Persetujuan refund">
+        <span className="space-y-1">
+          <StatusLabel tone={view.consent.current ? "success" : "warning"}>
+            {view.consent.current ? "Berlaku" : "Belum berlaku"}
+          </StatusLabel>
+          <span className="block text-muted-foreground">
+            Versi terbaru {view.consent.latest_version}
+          </span>
+        </span>
+      </Row>
       {quota && (
         <Row label="Kuota Biteship">
           Habis sejak {formatDateTime(quota.since, PLATFORM_TIMEZONE)}
         </Row>
       )}
     </dl>
+  );
+}
+
+function ConsentHistory({ consent }: { consent: Protection["consent"] }) {
+  if (consent.history.length === 0)
+    return <p className="text-sm text-muted-foreground">Belum ada persetujuan</p>;
+  return (
+    <ul className="space-y-3">
+      {consent.history.map((h) => (
+        <li key={`${h.version}-${h.accepted_at}`} className="min-w-0 space-y-0.5 text-sm">
+          <p className="font-medium break-words">Versi {h.version}</p>
+          <p className="text-xs text-muted-foreground">
+            Disetujui {h.accepted_by_name} · {formatDateTime(h.accepted_at, PLATFORM_TIMEZONE)}
+          </p>
+          {h.withdrawn_at && (
+            <p className="text-xs text-muted-foreground">
+              Ditarik {h.withdrawn_by_name} · {formatDateTime(h.withdrawn_at, PLATFORM_TIMEZONE)}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -162,6 +194,10 @@ export function ProtectionCard({ shopId }: { shopId: string }) {
               {ACTION_LABEL[a]}
             </Button>
           ))}
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Riwayat persetujuan</h3>
+          <ConsentHistory consent={data.consent} />
         </div>
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">Riwayat</h3>

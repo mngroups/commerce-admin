@@ -13,6 +13,8 @@ const actions = {
   disconnectPaymentAccountAction: vi.fn(),
 };
 vi.mock("../../actions/payment-account.actions", () => actions);
+const consentActions = { getRefundConsentAction: vi.fn() };
+vi.mock("../../actions/refund-consent.actions", () => consentActions);
 const getShopSettingsAction = vi.fn();
 vi.mock("../../actions/shop.actions", () => ({ getShopSettingsAction }));
 
@@ -32,6 +34,12 @@ describe("PaymentSection", () => {
     vi.clearAllMocks();
     actions.getPaymentAccountAction.mockResolvedValue({ available: true, account: null });
     getShopSettingsAction.mockResolvedValue(SETTINGS);
+    consentActions.getRefundConsentAction.mockResolvedValue({
+      required: false,
+      version: "2026-12-22",
+      consent: null,
+      current: false,
+    });
     actions.connectPaymentAccountAction.mockResolvedValue(ok(PAYMENT_ACCOUNT));
     actions.disconnectPaymentAccountAction.mockResolvedValue(ok(null));
   });
@@ -45,6 +53,27 @@ describe("PaymentSection", () => {
       "type",
       "password"
     );
+  });
+
+  it("shows the consent card under the gateway form, and scrolls to it once a gateway is connected", async () => {
+    consentActions.getRefundConsentAction.mockResolvedValue({
+      required: true,
+      version: "2026-12-22",
+      consent: null,
+      current: false,
+    });
+    const scrollIntoView = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    renderShop(<PaymentSection />);
+    const region = await card();
+    const consent = await screen.findByRole("region", { name: "Persetujuan pengembalian dana" });
+    expect(region.compareDocumentPosition(consent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await userEvent.type(within(region).getByLabelText("Secret API Key"), "xnd_dev_1");
+    await userEvent.type(within(region).getByLabelText("Callback Verification Token"), "cb-1");
+    await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Xendit" }));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    expect(scrollIntoView.mock.contexts[0]).toHaveProperty("id", "refund-consent");
   });
 
   it("validates both fields", async () => {

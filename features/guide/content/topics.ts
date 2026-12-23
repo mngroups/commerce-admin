@@ -54,7 +54,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         text: "Di “Rekening transfer”, pilih bank, lalu isi “Nomor rekening” dan “Nama pemilik rekening”.",
       },
       {
-        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: di “Pembayaran online”, pilih Xendit atau Midtrans, isi kunci dari akun gateway Anda, lalu tekan tombol Hubungkan.",
+        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: di “Pembayaran online”, pilih Xendit atau Midtrans, isi kunci dari akun gateway Anda, lalu tekan tombol Hubungkan. Toko di masa awal juga harus menyetujui pengembalian dana otomatis: di “Persetujuan pengembalian dana”, centang “Saya sudah membaca dan menyetujui persetujuan ini”, lalu tekan “Setujui”.",
       },
       {
         text: "Untuk ongkir otomatis dan pesan kurir: isi “Kunci API Biteship” dan alamat penjemputan di “Pengiriman”, lalu tekan “Hubungkan Biteship”.",
@@ -67,6 +67,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     notes: [
       "Uang dari pembayaran online masuk langsung ke akun Xendit atau Midtrans toko Anda.",
       "COD hanya bisa dinyalakan dengan kunci Biteship asli, bukan kunci uji coba.",
+      "Tombol “Tarik persetujuan” menghentikan pembayaran online: toko hanya menerima bayar di tempat (COD).",
       "Biteship membatasi pesanan per bulan menurut paketnya (Starter 100, Grow 2.000, Scale 10.000). Isi “Paket” di “Pengiriman” supaya Omza memberi tahu saat kuota tinggal 20%. Kalau kuota habis, naikkan paket di dasbor Biteship lalu tekan “Periksa lagi”.",
       { text: "“Lokasi toko” diatur oleh tim Omza.", saasOnly: true },
     ],

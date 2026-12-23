@@ -74,6 +74,45 @@ describe("ProtectionCard", () => {
     expect(within(region).getByRole("button", { name: "Buka lagi" })).toBeVisible();
   });
 
+  it("shows the refund consent state, version and history", async () => {
+    actions.getProtectionAction.mockResolvedValue({
+      ...PROTECTION,
+      consent: {
+        current: false,
+        latest_version: "2026-12-22",
+        history: [
+          {
+            version: "2026-12-01",
+            accepted_at: "2026-12-02T03:00:00.000Z",
+            accepted_by_name: "Sari",
+            withdrawn_at: "2026-12-05T03:00:00.000Z",
+            withdrawn_by_name: "Sari W",
+          },
+          {
+            version: "2026-12-22",
+            accepted_at: "2026-12-23T03:00:00.000Z",
+            accepted_by_name: "Sari",
+            withdrawn_at: null,
+            withdrawn_by_name: null,
+          },
+        ],
+      },
+    });
+    renderShop(<ProtectionCard shopId="s1" />);
+    const region = await card();
+    expect(await within(region).findByText("Belum berlaku")).toBeVisible();
+    expect(within(region).getByText("Versi terbaru 2026-12-22")).toBeVisible();
+    expect(within(region).getByText("Versi 2026-12-01")).toBeVisible();
+    expect(within(region).getByText(/Ditarik Sari W/)).toBeVisible();
+    expect(within(region).getAllByText(/Disetujui Sari/)).toHaveLength(2);
+  });
+
+  it("says so when no consent was ever given", async () => {
+    renderShop(<ProtectionCard shopId="s1" />);
+    const region = await card();
+    expect(await within(region).findByText("Belum ada persetujuan")).toBeVisible();
+  });
+
   it("each action needs a note", async () => {
     actions.getProtectionAction.mockResolvedValue({ ...PROTECTION, frozen: FROZEN });
     renderShop(<ProtectionCard shopId="s1" />);

@@ -394,3 +394,18 @@ export function serverEventsPatch(
     patch.meta_test_event_code = values.meta_test_event_code;
   return patch;
 }
+
+/** GET, POST /v1/shop/refund-consent: the seller's consent to automatic refunds. */
+export const refundConsentViewSchema = z.object({
+  /** Only a shop in its masa awal must consent before it takes online payments. */
+  required: z.boolean(),
+  /** The newest text version. */
+  version: z.string(),
+  /** The consent that stands, of any version; null when none or withdrawn. */
+  consent: z
+    .object({ version: z.string(), accepted_at: z.string(), accepted_by_name: z.string() })
+    .nullable(),
+  /** The standing consent covers the newest version. */
+  current: z.boolean(),
+});
+export type RefundConsentView = z.infer<typeof refundConsentViewSchema>;

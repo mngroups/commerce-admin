@@ -21,6 +21,7 @@ import Link from "next/link";
 import { ChannelBadge } from "@/components/channel-badge";
 import { LocalDateTime } from "@/components/local-time";
 import { OrderStatusLabel } from "@/components/order-status-label";
+import { RefundConsentNotice } from "@/features/shop/components/refund-consent-notice";
 import { useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
 import { formatCount } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
@@ -477,6 +478,7 @@ export function DashboardPage() {
   return (
     <div className="min-w-0 space-y-6 md:space-y-8">
       <PageHeader title="Dashboard" subtitle="Ringkasan toko Anda hari ini" linkComponent={Link} />
+      <RefundConsentNotice />
       {body}
     </div>
   );
