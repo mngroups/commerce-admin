@@ -32,11 +32,12 @@ import {
   useFieldArray,
   useForm,
 } from "react-hook-form";
-
 import { useCategories } from "@/features/categories/hooks/use-categories";
+import { FaqEditor } from "@/features/geo/components/faq-editor";
+import { PRODUCT_FAQ_MAX } from "@/features/geo/schema";
 import { PlanLockNotice } from "@/features/plan/components/plan-lock-notice";
 import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
-import { seoLock } from "@/features/plan/lock";
+import { aiLock, seoLock } from "@/features/plan/lock";
 import { useSingleShop } from "@/features/shop/shop-context";
 import { formatCount } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -80,6 +81,7 @@ const EMPTY: ProductFormInput = {
   status: "draft",
   seo_title: "",
   seo_description: "",
+  faq: [],
   option_names: [],
   variants: [emptyRow(0)],
 };
@@ -97,6 +99,7 @@ export function toFormValues(product: Product): ProductFormInput {
     status: product.status === "active" ? "active" : "draft",
     seo_title: product.seo_title ?? "",
     seo_description: product.seo_description ?? "",
+    faq: product.faq.map((f) => ({ question: f.question, answer: f.answer })),
     option_names: names,
     variants: product.variants.map((v) => ({
       id: v.id,
@@ -374,7 +377,9 @@ export function ProductForm({ mode, product }: ProductFormProps) {
 
   const categories = useCategories();
   const singleShop = useSingleShop();
-  const seoLocked = seoLock(useShopPlan().data);
+  const plan = useShopPlan().data;
+  const seoLocked = seoLock(plan);
+  const faqLocked = aiLock(plan);
   const [watchedName, watchedDescription] = form.watch(["name", "description"]);
   const platformCategories = usePlatformCategories(!singleShop);
   const create = useCreateProduct();
@@ -446,6 +451,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
           status: values.status,
           seo_title: values.seo_title,
           seo_description: values.seo_description,
+          faq: values.faq,
           variants,
         });
         clearDraft();
@@ -458,6 +464,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       for (const key of TOP_FIELDS) {
         if (raw[key] !== initial[key]) Object.assign(patch, { [key]: values[key] });
       }
+      if (JSON.stringify(raw.faq) !== JSON.stringify(initial.faq)) patch.faq = values.faq;
       const rowsChanged =
         JSON.stringify([raw.option_names, raw.variants]) !==
         JSON.stringify([initial.option_names, initial.variants]);
@@ -626,6 +633,45 @@ export function ProductForm({ mode, product }: ProductFormProps) {
             }
             disabled={!!seoLocked}
             multiline
+          />
+        </section>
+
+        <section className="space-y-4 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+          <StepHeading
+            step={5}
+            title="FAQ produk"
+            help="Jawaban untuk pertanyaan yang sering muncul. Tampil di halaman produk dan mudah dibaca Google dan asisten AI."
+          />
+          {faqLocked && (
+            <PlanLockNotice>
+              <p className="font-medium">{faqLocked}</p>
+              <p className="text-muted-foreground">
+                Naik paket untuk memakainya.{" "}
+                <Link href="/pengaturan/paket" className="font-medium text-primary hover:underline">
+                  Lihat paket
+                </Link>
+              </p>
+            </PlanLockNotice>
+          )}
+          <Controller
+            control={control}
+            name="faq"
+            render={({ field, fieldState }) => (
+              <FaqEditor
+                label="FAQ produk"
+                items={field.value}
+                max={PRODUCT_FAQ_MAX}
+                disabled={!!faqLocked}
+                errors={(
+                  fieldState.error as unknown as
+                    | { question?: { message?: string }; answer?: { message?: string } }[]
+                    | undefined
+                )?.map((e) =>
+                  e ? { question: e.question?.message, answer: e.answer?.message } : undefined
+                )}
+                onChange={(items) => field.onChange(items)}
+              />
+            )}
           />
         </section>
 

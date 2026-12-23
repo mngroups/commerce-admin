@@ -2896,6 +2896,10 @@
                             "marketplace_channels": {
                               "nullable": true,
                               "type": "number"
+                            },
+                            "ai_visibility": {
+                              "default": false,
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -2910,7 +2914,8 @@
                             "seo_overrides",
                             "server_events",
                             "catalog_feed",
-                            "marketplace_channels"
+                            "marketplace_channels",
+                            "ai_visibility"
                           ],
                           "additionalProperties": false
                         },
@@ -4054,6 +4059,10 @@
                             "meta"
                           ],
                           "additionalProperties": false
+                        },
+                        "bing_site_verification": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -4066,7 +4075,8 @@
                         "tiktok_events_token_set",
                         "server_events",
                         "features",
-                        "feed_urls"
+                        "feed_urls",
+                        "bing_site_verification"
                       ],
                       "additionalProperties": false
                     }
@@ -4121,6 +4131,10 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 1000
+                  },
+                  "bing_site_verification": {
+                    "nullable": true,
+                    "type": "string"
                   }
                 }
               }
@@ -4267,6 +4281,10 @@
                             "meta"
                           ],
                           "additionalProperties": false
+                        },
+                        "bing_site_verification": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -4279,7 +4297,8 @@
                         "tiktok_events_token_set",
                         "server_events",
                         "features",
-                        "feed_urls"
+                        "feed_urls",
+                        "bing_site_verification"
                       ],
                       "additionalProperties": false
                     }
@@ -11158,6 +11177,30 @@
                         "weight_grams"
                       ]
                     }
+                  },
+                  "faq": {
+                    "default": [],
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 150
+                        },
+                        "answer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "answer"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -11315,6 +11358,30 @@
                         },
                         "updated_at": {
                           "type": "string"
+                        },
+                        "faq": {
+                          "default": [],
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "answer": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "answer"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -11510,6 +11577,30 @@
                         },
                         "updated_at": {
                           "type": "string"
+                        },
+                        "faq": {
+                          "default": [],
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "answer": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "answer"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -11588,6 +11679,30 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 160
+                  },
+                  "faq": {
+                    "default": [],
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 150
+                        },
+                        "answer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "answer"
+                      ]
+                    }
                   }
                 }
               }
@@ -11753,6 +11868,30 @@
                         },
                         "updated_at": {
                           "type": "string"
+                        },
+                        "faq": {
+                          "default": [],
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "answer": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "answer"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -12082,6 +12221,30 @@
                         },
                         "updated_at": {
                           "type": "string"
+                        },
+                        "faq": {
+                          "default": [],
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "answer": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "answer"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -12301,6 +12464,30 @@
                         },
                         "updated_at": {
                           "type": "string"
+                        },
+                        "faq": {
+                          "default": [],
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "answer": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "answer"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -12521,6 +12708,30 @@
                         },
                         "updated_at": {
                           "type": "string"
+                        },
+                        "faq": {
+                          "default": [],
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "answer": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "answer"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -12726,6 +12937,30 @@
                         },
                         "updated_at": {
                           "type": "string"
+                        },
+                        "faq": {
+                          "default": [],
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 150
+                              },
+                              "answer": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "answer"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -24474,6 +24709,7 @@
                                   "facebook",
                                   "tiktok",
                                   "google",
+                                  "ai",
                                   "whatsapp",
                                   "direct",
                                   "other"
@@ -24521,6 +24757,82 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "ai_crawls": {
+                          "type": "object",
+                          "properties": {
+                            "locked": {
+                              "type": "boolean"
+                            },
+                            "total": {
+                              "type": "number"
+                            },
+                            "by_operator": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "operator": {
+                                    "type": "string"
+                                  },
+                                  "hits": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "operator",
+                                  "hits"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "by_day": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "day": {
+                                    "type": "string"
+                                  },
+                                  "hits": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "day",
+                                  "hits"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "by_page_kind": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "page_kind": {
+                                    "type": "string"
+                                  },
+                                  "hits": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "page_kind",
+                                  "hits"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "locked",
+                            "total",
+                            "by_operator",
+                            "by_day",
+                            "by_page_kind"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -24533,7 +24845,8 @@
                         "daily",
                         "devices",
                         "sources",
-                        "products"
+                        "products",
+                        "ai_crawls"
                       ],
                       "additionalProperties": false
                     }
@@ -34169,6 +34482,371 @@
                     "data"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shop/info": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "info": {
+                          "type": "object",
+                          "properties": {
+                            "story": {
+                              "nullable": true,
+                              "type": "string",
+                              "maxLength": 3000
+                            },
+                            "shipping_policy": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "processing_days": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 14
+                                },
+                                "note": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 1000
+                                }
+                              },
+                              "required": [
+                                "processing_days"
+                              ]
+                            },
+                            "return_policy": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "accepted": {
+                                  "type": "boolean"
+                                },
+                                "days": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 30
+                                },
+                                "fee_paid_by": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "enum": [
+                                    "buyer",
+                                    "seller"
+                                  ]
+                                },
+                                "conditions": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 1000
+                                }
+                              },
+                              "required": [
+                                "accepted"
+                              ]
+                            },
+                            "faq": {
+                              "default": [],
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "question": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 150
+                                  },
+                                  "answer": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1000
+                                  }
+                                },
+                                "required": [
+                                  "question",
+                                  "answer"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "locked": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "info",
+                        "locked"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "code",
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "story": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 3000
+                  },
+                  "shipping_policy": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "processing_days": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 14
+                      },
+                      "note": {
+                        "nullable": true,
+                        "type": "string",
+                        "maxLength": 1000
+                      }
+                    },
+                    "required": [
+                      "processing_days"
+                    ]
+                  },
+                  "return_policy": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "accepted": {
+                        "type": "boolean"
+                      },
+                      "days": {
+                        "nullable": true,
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30
+                      },
+                      "fee_paid_by": {
+                        "nullable": true,
+                        "type": "string",
+                        "enum": [
+                          "buyer",
+                          "seller"
+                        ]
+                      },
+                      "conditions": {
+                        "nullable": true,
+                        "type": "string",
+                        "maxLength": 1000
+                      }
+                    },
+                    "required": [
+                      "accepted"
+                    ]
+                  },
+                  "faq": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 150
+                        },
+                        "answer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "answer"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "number"
+                    },
+                    "request_id": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "info": {
+                          "type": "object",
+                          "properties": {
+                            "story": {
+                              "nullable": true,
+                              "type": "string",
+                              "maxLength": 3000
+                            },
+                            "shipping_policy": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "processing_days": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 14
+                                },
+                                "note": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 1000
+                                }
+                              },
+                              "required": [
+                                "processing_days"
+                              ]
+                            },
+                            "return_policy": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "accepted": {
+                                  "type": "boolean"
+                                },
+                                "days": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 30
+                                },
+                                "fee_paid_by": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "enum": [
+                                    "buyer",
+                                    "seller"
+                                  ]
+                                },
+                                "conditions": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 1000
+                                }
+                              },
+                              "required": [
+                                "accepted"
+                              ]
+                            },
+                            "faq": {
+                              "default": [],
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "question": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 150
+                                  },
+                                  "answer": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1000
+                                  }
+                                },
+                                "required": [
+                                  "question",
+                                  "answer"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "locked": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "info",
+                        "locked"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "code",
+                    "data"
+                  ]
                 }
               }
             }

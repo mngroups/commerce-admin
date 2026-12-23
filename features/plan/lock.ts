@@ -45,6 +45,13 @@ export function seoLock(plan: ShopPlan | undefined): string | null {
   return "SEO per produk tersedia mulai paket Tumbuh.";
 }
 
+/** Why the store info, product FAQ and "Dibaca AI" are locked, or null when the plan has them. */
+export function aiLock(plan: ShopPlan | undefined): string | null {
+  const current = limitsOf(plan);
+  if (!current || current.limits.ai_visibility) return null;
+  return "Info toko, FAQ produk, dan laporan Dibaca AI tersedia mulai paket Tumbuh.";
+}
+
 /** Why "Tambah staf" is locked, or null when there is room or the figures are not known. */
 export function staffLock(
   plan: ShopPlan | undefined,

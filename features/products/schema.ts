@@ -1,6 +1,7 @@
-import { STOCK_MOVEMENT_TYPES } from "@mono/commerce";
+import { type FaqItem, faqItemSchema, PRODUCT_FAQ_MAX, STOCK_MOVEMENT_TYPES } from "@mono/commerce";
 import { z } from "zod";
 
+import { faqFormSchema } from "@/features/geo/schema";
 import { intField } from "@/lib/form-fields";
 import { optionalRupiahField, rupiahField } from "@/lib/money";
 
@@ -67,6 +68,8 @@ export const apiProductSchema = z.object({
   /** Search-result title and description overrides; null = the store's automatic ones. */
   seo_title: z.string().nullable().default(null),
   seo_description: z.string().nullable().default(null),
+  /** Questions and answers the seller wrote (GEO); `[]` on a plan without ai_visibility. */
+  faq: z.array(faqItemSchema).default([]),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -144,6 +147,7 @@ export type CreateProductBody = {
   status: "draft" | "active";
   seo_title: string | null;
   seo_description: string | null;
+  faq: FaqItem[];
   variants: VariantBody[];
 };
 export type ProductPatch = Partial<Omit<CreateProductBody, "variants">>;
@@ -205,6 +209,7 @@ export const productFormSchema = z
     status: z.enum(["draft", "active"]),
     seo_title: seoField(SEO_TITLE_MAX),
     seo_description: seoField(SEO_DESCRIPTION_MAX),
+    faq: faqFormSchema(PRODUCT_FAQ_MAX),
     option_names: z
       .array(z.string().trim().min(1, "Nama opsi wajib diisi").max(30, "Maksimal 30 karakter"))
       .max(2, "Maksimal 2 jenis opsi"),

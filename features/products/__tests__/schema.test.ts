@@ -46,6 +46,7 @@ const form = {
   description: "",
   category_id: null,
   status: "draft" as const,
+  faq: [],
   option_names: [],
   variants: [variant],
 };
@@ -154,7 +155,14 @@ describe("product SEO fields", () => {
       created_at: "2026-12-10T00:00:00Z",
       updated_at: "2026-12-10T00:00:00Z",
     };
-    expect(apiProductSchema.parse(api)).toMatchObject({ seo_title: null, seo_description: null });
+    expect(apiProductSchema.parse(api)).toMatchObject({
+      seo_title: null,
+      seo_description: null,
+      faq: [],
+    });
+    expect(apiProductSchema.parse({ ...api, faq: [{ question: "Q?", answer: "A" }] }).faq).toEqual([
+      { question: "Q?", answer: "A" },
+    ]);
     expect(apiProductSchema.parse({ ...api, seo_title: "Judul" }).seo_title).toBe("Judul");
   });
 

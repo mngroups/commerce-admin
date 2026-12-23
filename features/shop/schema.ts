@@ -260,6 +260,8 @@ export const shopMarketingSchema = z.object({
   meta_pixel_id: z.string().nullable(),
   tiktok_pixel_id: z.string().nullable(),
   google_site_verification: z.string().nullable(),
+  /** The Bing Webmaster Tools `msvalidate.01` code; defaults for an API without it. */
+  bing_site_verification: z.string().nullable().default(null),
   meta_test_event_code: z.string().nullable().default(null),
   meta_capi_token_set: z.boolean().default(false),
   tiktok_events_token_set: z.boolean().default(false),
@@ -287,6 +289,7 @@ export type ShopMarketingPatch = Partial<
     | "meta_pixel_id"
     | "tiktok_pixel_id"
     | "google_site_verification"
+    | "bing_site_verification"
     | "meta_test_event_code"
   >
 > &
@@ -323,6 +326,11 @@ export const marketingFormSchema = z.object({
       (v) => v === "" || /^[A-Za-z0-9_-]{10,100}$/.test(v),
       "Kode verifikasi 10–100 huruf, angka, - atau _"
     )
+    .transform((v) => (v === "" ? null : v)),
+  bing_site_verification: z
+    .string()
+    .transform(extractVerification)
+    .refine((v) => v === "" || /^[A-Fa-f0-9]{32}$/.test(v), "Kode verifikasi Bing tidak valid")
     .transform((v) => (v === "" ? null : v)),
 });
 

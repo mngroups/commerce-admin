@@ -83,6 +83,7 @@ export const MARKETING: ShopMarketing = {
   meta_pixel_id: null,
   tiktok_pixel_id: null,
   google_site_verification: null,
+  bing_site_verification: null,
   meta_test_event_code: null,
   meta_capi_token_set: false,
   tiktok_events_token_set: false,

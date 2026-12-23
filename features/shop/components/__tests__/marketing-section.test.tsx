@@ -84,6 +84,28 @@ describe("MarketingSection", () => {
     expect(await screen.findByText("Pengaturan disimpan")).toBeInTheDocument();
   });
 
+  it("shows the Bing field with its hint, validates it and saves the pasted tag", async () => {
+    renderShop(<MarketingSection />);
+    const r = await card();
+    const bing = within(r).getByLabelText("Kode verifikasi Bing");
+    expect(
+      within(r).getByText(/Bing Webmaster Tools → Settings → Verify ownership/)
+    ).toBeInTheDocument();
+    await userEvent.type(bing, "abc");
+    expect(await within(r).findByText("Kode verifikasi Bing tidak valid")).toBeInTheDocument();
+    await userEvent.clear(bing);
+    await userEvent.click(bing);
+    await userEvent.paste(
+      '<meta name="msvalidate.01" content="0123456789ABCDEF0123456789abcdef" />'
+    );
+    await save(r);
+    await waitFor(() =>
+      expect(actions.updateShopMarketingAction).toHaveBeenCalledWith({
+        bing_site_verification: "0123456789ABCDEF0123456789abcdef",
+      })
+    );
+  });
+
   it("clears an id as null", async () => {
     renderShop(<MarketingSection />);
     const r = await card();

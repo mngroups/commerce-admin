@@ -17,6 +17,8 @@ export const planLimitsSchema = z.object({
   marketplace_channels: z.number().nullable(),
   /** Per-product SEO title and description (stage 3); defaults for an API without it. */
   seo_overrides: z.boolean().default(false),
+  /** Store info, product FAQ and the AI crawler report (GEO); defaults for an API without it. */
+  ai_visibility: z.boolean().default(false),
 });
 export type PlanLimits = z.infer<typeof planLimitsSchema>;
 
