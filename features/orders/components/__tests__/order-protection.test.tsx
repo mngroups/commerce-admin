@@ -123,9 +123,9 @@ describe("cancelling a paid order", () => {
       actions.cancelOrderAction.mockResolvedValue({ ok: true, data: { ...BOOKABLE } });
       const dialog = await cancel({ buyer_protected: true, ...PAID(method) });
       expect(
-        dialog.getByText(/dikembalikan otomatis ke pembeli lewat payment gateway/)
+        dialog.getByText(/Omza mencoba mengembalikan dana ke pembeli lewat payment gateway/)
       ).toBeVisible();
-      expect(dialog.getByText(/Jangan kembalikan sendiri/)).toBeVisible();
+      expect(dialog.getByText(/Jangan kembalikan sendiri dulu/)).toBeVisible();
       expect(dialog.queryByRole("switch")).toBeNull();
       expect(dialog.queryByText(/lewat rekening Anda/)).toBeNull();
     }

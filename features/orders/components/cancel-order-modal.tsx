@@ -74,7 +74,7 @@ export function CancelOrderModal({
       description={[
         order.courier?.status === "pending" && "Kurir ikut dibatalkan.",
         autoRefund
-          ? "Stok kembali tersedia. Dana dikembalikan otomatis ke pembeli lewat payment gateway toko Anda. Jangan kembalikan sendiri."
+          ? "Stok kembali tersedia. Omza mencoba mengembalikan dana ke pembeli lewat payment gateway toko. Jangan kembalikan sendiri dulu. Kalau tidak bisa otomatis, halaman pesanan akan memberi tahu langkah Anda."
           : paid
             ? "Stok kembali tersedia. Kembalikan dana pembeli lewat rekening Anda."
             : "Stok yang dipesan kembali tersedia.",
