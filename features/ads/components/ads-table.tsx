@@ -12,6 +12,9 @@ import type { AdsAd, AdsCampaign } from "../schema";
 
 const TH = "px-3 py-2 text-left font-medium whitespace-nowrap";
 const TD = "px-3 py-2 whitespace-nowrap";
+// First column stays put while the rest scrolls sideways; the right edge reads via a hairline + shadow.
+const STICKY =
+  "sticky left-0 z-10 max-w-40 max-md:border-r max-md:shadow-[2px_0_4px_-2px_rgb(0_0_0/0.12)] md:max-w-none";
 const NUM = "text-right tabular-nums";
 
 type Row = Pick<AdsAd, "sessions" | "add_to_cart" | "paid_orders" | "revenue" | "ads_manager_url">;
@@ -44,7 +47,7 @@ function CampaignRows({ campaign }: { campaign: AdsCampaign }) {
   return (
     <Fragment>
       <tr data-testid="campaign-row">
-        <td className="px-3 py-2 font-medium">
+        <td className={cn("bg-card px-3 py-2 font-medium", STICKY)}>
           <div className="flex min-w-0 items-center gap-1">
             {campaign.ads.length > 0 ? (
               <Button
@@ -61,7 +64,7 @@ function CampaignRows({ campaign }: { campaign: AdsCampaign }) {
             ) : (
               <span className="size-9 shrink-0" aria-hidden />
             )}
-            <span className="max-w-64 truncate" title={name}>
+            <span className="max-w-24 min-w-0 truncate md:max-w-64" title={name}>
               {name}
             </span>
           </div>
@@ -71,8 +74,16 @@ function CampaignRows({ campaign }: { campaign: AdsCampaign }) {
       {open &&
         campaign.ads.map((ad) => (
           <tr key={ad.key} data-testid="ad-row" className="bg-muted/30">
-            <td className="px-3 py-2">
-              <span className="block max-w-64 truncate pl-11" title={ad.name ?? undefined}>
+            <td
+              className={cn(
+                "bg-[color-mix(in_oklab,var(--color-muted)_30%,var(--color-card))] px-3 py-2",
+                STICKY
+              )}
+            >
+              <span
+                className="block max-w-32 truncate pl-11 md:max-w-64"
+                title={ad.name ?? undefined}
+              >
                 {ad.name ?? "Iklan tanpa nama"}
               </span>
             </td>
@@ -90,7 +101,7 @@ export function AdsTable({ campaigns }: { campaigns: AdsCampaign[] }) {
       <table className="w-full text-sm">
         <thead className="border-b text-muted-foreground">
           <tr>
-            <th className={TH}>Kampanye / Iklan</th>
+            <th className={cn(TH, STICKY, "bg-card")}>Kampanye / Iklan</th>
             <th className={cn(TH, "text-right")}>Kunjungan</th>
             <th className={cn(TH, "text-right")}>Keranjang</th>
             <th className={cn(TH, "text-right")}>Dibayar</th>

@@ -54,6 +54,18 @@ describe("AdsPage", () => {
     expect(useAdsReport).toHaveBeenLastCalledWith(30, true);
   });
 
+  it("pins the name column so it stays visible while the table scrolls", () => {
+    renderPage();
+    const header = screen.getByRole("columnheader", { name: "Kampanye / Iklan" });
+    expect(header).toHaveClass("sticky", "left-0", "bg-card");
+    expect(screen.getByRole("columnheader", { name: "Kunjungan" })).not.toHaveClass("sticky");
+    const [campaign] = screen.getAllByTestId("campaign-row");
+    expect(campaign.querySelector("td")).toHaveClass("sticky", "left-0", "bg-card");
+    fireEvent.click(screen.getByRole("button", { name: "Tampilkan iklan Promo Desember" }));
+    const [ad] = screen.getAllByTestId("ad-row");
+    expect(ad.querySelector("td")).toHaveClass("sticky", "left-0");
+  });
+
   it("expands a campaign to its ads and collapses it again", () => {
     renderPage();
     expect(screen.queryByText("Video Kaos")).not.toBeInTheDocument();
