@@ -74,6 +74,7 @@ const ALL = [
   "shop.billing:view",
   "platform.shop:manage",
   "platform.billing:manage",
+  "platform.addon:manage",
 ];
 
 const SUPPORT = { whatsapp: "6281234567890", hours: null };
@@ -139,6 +140,7 @@ describe("AppShell", () => {
     expect(group("Pengaturan").getByText("Daftar toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tema toko")).toBeInTheDocument();
+    expect(group("Pengaturan").getByText("Add-ons toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tampilan toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Menu" }).parentElement).toHaveAttribute(
@@ -203,6 +205,12 @@ describe("AppShell", () => {
     expect(mobileTabs()).toEqual(["Dashboard", "Pesanan"]);
   });
 
+  it("menu item only with platform.addon:manage", () => {
+    renderShell(ALL.filter((p) => p !== "platform.addon:manage"));
+    expect(group("Pengaturan").getByText("Tema toko")).toBeInTheDocument();
+    expect(screen.queryByText("Add-ons toko")).not.toBeInTheDocument();
+  });
+
   it("drops the platform shop list in a single-shop deployment", () => {
     renderShell(ALL, true);
     expect(screen.queryByText("Daftar toko")).not.toBeInTheDocument();
@@ -210,6 +218,7 @@ describe("AppShell", () => {
     expect(screen.queryByText("Paket")).not.toBeInTheDocument();
     expect(screen.queryByText("Tagihan toko")).not.toBeInTheDocument();
     expect(screen.queryByText("Tema toko")).not.toBeInTheDocument();
+    expect(screen.queryByText("Add-ons toko")).not.toBeInTheDocument();
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
   });

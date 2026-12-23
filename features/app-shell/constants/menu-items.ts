@@ -111,6 +111,7 @@ export const MENU_ITEMS: AppShellEntry[] = [
       { label: "Daftar toko", href: PLATFORM_SHOPS_HREF },
       { label: "Tagihan toko", href: PLATFORM_BILLING_HREF },
       { label: "Tema toko", href: PLATFORM_THEMES_HREF },
+      { label: "Add-ons toko", href: PLATFORM_ADDONS_HREF },
     ],
   },
   { label: "Panduan", href: GUIDE_HREF, icon: BookOpen },

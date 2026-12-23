@@ -1,4 +1,5 @@
 import type { Addon, Catalog, Purchase } from "@/features/addons/schema";
+import type { OperatorPurchase } from "@/features/platform-addons/schema";
 
 export const ADDON: Addon = {
   id: "a1",
@@ -51,4 +52,21 @@ export const PURCHASE: Purchase = {
   started_at: null,
   done_at: null,
   cancelled_at: null,
+};
+
+export const OPERATOR_PURCHASE: OperatorPurchase = {
+  ...PURCHASE,
+  status: "queued",
+  paid_at: "2026-12-23T05:00:00Z",
+  answers: {
+    ...PURCHASE.answers,
+    attachments: ["uploads/0b7f2c1e-1111-4a2b-9c3d-123456789abc/logo.png"],
+    material_link: "https://drive.test/folder",
+  },
+  invoice: { ...PURCHASE.invoice, status: "paid", payment_url: null },
+  shop_id: "s1",
+  shop_name: "Kopi Senja",
+  shop_billing_email: "tagihan@kopisenja.test",
+  products: [{ id: "prod-1", name: "Kopi Gayo 250g" }],
+  attachment_urls: ["https://media.test/uploads/0b7f2c1e-1111-4a2b-9c3d-123456789abc/logo.png"],
 };
