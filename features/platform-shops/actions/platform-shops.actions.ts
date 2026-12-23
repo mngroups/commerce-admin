@@ -15,6 +15,7 @@ import {
 } from "../protection-schema";
 import {
   type CreateShopBody,
+  createdShopSchema,
   type PlatformShop,
   type PlatformShopList,
   type PlatformShopListParams,
@@ -40,7 +41,7 @@ export async function listPlatformShopsAction(
 
 export async function createPlatformShopAction(body: CreateShopBody) {
   return wrapServerAction(() =>
-    apiData(SHOPS, { method: "POST", body: JSON.stringify(body) }, platformShopSchema)
+    apiData(SHOPS, { method: "POST", body: JSON.stringify(body) }, createdShopSchema)
   );
 }
 

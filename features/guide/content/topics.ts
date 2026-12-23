@@ -335,8 +335,12 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     href: "/platform/toko",
     linkLabel: "Daftar toko",
     steps: [
-      { text: "Buat organisasi toko di Monexa Auth terlebih dahulu." },
-      { text: "Buka “Pengaturan” → “Daftar toko”, tekan “Toko baru”, lalu isi ID organisasinya." },
+      {
+        text: "Buka “Pengaturan” → “Daftar toko”, tekan “Toko baru”, lalu isi ID organisasi (satu organisasi boleh punya banyak toko) dan nama toko.",
+      },
+      {
+        text: "Isi “Email pemilik (opsional)” dan “Nama pemilik” jika klien perlu masuk sendiri. Password sementaranya tampil sekali: salin dan berikan ke klien.",
+      },
       { text: "Buka toko lewat “Lihat detail”." },
       {
         text: "Di kartu langganan, tekan “Mulai langganan”, pilih paket, lalu uji coba atau aktif.",

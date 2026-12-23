@@ -49,7 +49,7 @@ describe("ShopDetailPage — subscription", () => {
   it("shows the shop and its subscription", async () => {
     renderShop(<ShopDetailPage id="s1" />);
     expect(await screen.findByRole("heading", { name: "Toko Contoh" })).toBeInTheDocument();
-    expect(screen.getByText("toko-contoh")).toBeInTheDocument();
+    expect(screen.getByText("toko-contoh · Organisasi org-1")).toBeInTheDocument();
     const sub = await card();
     expect(await within(sub).findByText("Omza Mulai")).toBeInTheDocument();
     expect(within(sub).getByText("Uji coba")).toBeInTheDocument();
