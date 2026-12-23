@@ -9,6 +9,7 @@ import type { Org } from "@/features/auth/schema";
 import { appVersion } from "@/features/brand/app-version";
 import { AppLogo } from "@/features/brand/components/app-logo";
 import { MonexaEgg } from "@/features/brand/components/brand";
+import { FrozenBanner } from "@/features/shop/components/frozen-banner";
 import { SupportButton } from "@/features/support/components/support-button";
 import type { SupportConfig } from "@/features/support/message";
 import { SupportProvider } from "@/features/support/support-context";
@@ -82,6 +83,7 @@ export function AppShell({
         }}
       >
         <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-[calc(1rem+var(--safe-bottom))] md:px-8 md:py-8 xl:px-12">
+          <FrozenBanner />
           {children}
         </div>
         <MonexaEgg />

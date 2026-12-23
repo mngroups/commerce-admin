@@ -21,6 +21,7 @@ import { CourierPanel } from "./courier-panel";
 import { OrderActions } from "./order-actions";
 import { OrderDetailSkeleton } from "./order-detail-skeleton";
 import { OrderTimeline } from "./order-timeline";
+import { RefundPanel } from "./refund-panel";
 
 const LEDGER_LABEL: Record<LedgerType, string> = {
   sale: "Penjualan",
@@ -248,6 +249,11 @@ export function OrderDetailPage({ id }: { id: string }) {
           <Section id="order-payment" title="Pembayaran & pengiriman">
             <PaymentAndShipment order={order} />
           </Section>
+          {(order.buyer_protected || order.refund) && (
+            <Section id="order-protection" title="Perlindungan pembeli">
+              <RefundPanel order={order} />
+            </Section>
+          )}
           {order.courier && (
             <Section id="order-courier" title="Kurir">
               <CourierPanel courier={order.courier} />

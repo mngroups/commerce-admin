@@ -199,6 +199,8 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       "Pesanan COD yang tidak dijawab dalam 24 jam dibatalkan otomatis. Pesanan COD wajib dikirim lewat “Pesan kurir”.",
       "Paket COD yang ditolak pembeli kembali ke toko. Tekan “Barang sudah diterima” saat barang sampai.",
       "Pesanan transfer yang telat dibayar masih bisa dikonfirmasi dari tab “Kedaluwarsa”, paling lama 7 hari.",
+      "Toko di masa awal wajib mengirim lewat “Pesan kurir”. Pesanan yang dilindungi menampilkan batas kirim di “Perlindungan pembeli”; lewat dari itu pesanan dibatalkan dan dana dikembalikan otomatis.",
+      "Kalau ada pemberitahuan bahwa toko sedang tidak menerima pesanan, hubungi tim Omza untuk membuka toko lagi.",
     ],
   },
   {

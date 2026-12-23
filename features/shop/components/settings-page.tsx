@@ -15,6 +15,7 @@ import { MarketingSection } from "./marketing-section";
 import { OrderSection } from "./order-section";
 import { PaymentSection } from "./payment-section";
 import { ProfileSection } from "./profile-section";
+import { ProtectionNotice } from "./protection-notice";
 import { ShippingSection } from "./shipping-section";
 import { StaffSection } from "./staff-section";
 import { StorefrontSection } from "./storefront-section";
@@ -47,6 +48,7 @@ export function SettingsPage() {
             description="Toko ini untuk uji coba: pembayaran dan pengiriman hanya simulasi, pakai key sandbox. Transfer bank dan COD tidak ditawarkan, dan toko tidak tampil di mall. Hubungi Omza untuk mematikannya."
           />
         )}
+        {!settings.orders_frozen && <ProtectionNotice settings={settings} />}
         <ProfileSection settings={settings} />
         <BankSection settings={settings} />
         <PaymentSection />
