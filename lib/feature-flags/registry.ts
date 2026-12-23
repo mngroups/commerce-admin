@@ -15,6 +15,13 @@ export const FEATURE_FLAGS = {
     scope: "client",
     description: "Shows the flag-gated export button on the example page.",
   },
+  orderChannelFilter: {
+    envVar: "NEXT_PUBLIC_FEATURE_FLAGS",
+    defaultValue: false,
+    scope: "client",
+    description:
+      "Shows the Channel filter on the orders list (off while shops sell on their own store only).",
+  },
 } as const satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS;

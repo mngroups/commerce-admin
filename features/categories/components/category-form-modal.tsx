@@ -12,7 +12,7 @@ import { type Category, type CategoryFormInput, categoryFormSchema } from "../sc
 
 export type CategoryModalState = { mode: "create" } | { mode: "edit"; category: Category } | null;
 
-const EMPTY: CategoryFormInput = { name: "", position: "" };
+const EMPTY: CategoryFormInput = { name: "" };
 
 export function CategoryFormModal({
   state,
@@ -25,7 +25,7 @@ export function CategoryFormModal({
 }) {
   const create = useCreateCategory();
   const update = useUpdateCategory();
-  const form = useForm<CategoryFormInput, unknown, { name: string; position: number }>({
+  const form = useForm<CategoryFormInput, unknown, { name: string }>({
     resolver: zodResolver(categoryFormSchema),
     mode: "onChange",
     defaultValues: EMPTY,
@@ -34,12 +34,8 @@ export function CategoryFormModal({
 
   useEffect(() => {
     if (!state) return;
-    form.reset(
-      state.mode === "edit"
-        ? { name: state.category.name, position: String(state.category.position) }
-        : { name: "", position: String(nextPosition) }
-    );
-  }, [state, nextPosition, form]);
+    form.reset({ name: state.mode === "edit" ? state.category.name : "" });
+  }, [state, form]);
 
   const submit = form.handleSubmit((body) => {
     const done = {
@@ -48,8 +44,9 @@ export function CategoryFormModal({
         onClose();
       },
     };
+    // A new category goes last; the list's drag handles reorder it.
     if (state?.mode === "edit") update.mutate({ id: state.category.id, body }, done);
-    else create.mutate(body, done);
+    else create.mutate({ ...body, position: nextPosition }, done);
   });
 
   const { isValid, isDirty } = form.formState;
@@ -67,12 +64,6 @@ export function CategoryFormModal({
       <Form {...plain}>
         <form onSubmit={submit} className="space-y-4">
           <FloatingInput control={plain.control} name="name" label="Nama kategori" />
-          <FloatingInput
-            control={plain.control}
-            name="position"
-            label="Urutan"
-            inputMode="numeric"
-          />
         </form>
       </Form>
     </DynamicModal>

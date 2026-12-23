@@ -19,6 +19,9 @@ vi.mock("@mono/hooks", async (importOriginal) => ({
 const getDashboardAction = vi.fn();
 vi.mock("@/features/dashboard/actions/dashboard.actions", () => ({ getDashboardAction }));
 
+let channelFilter = true;
+vi.mock("@/lib/feature-flags/client", () => ({ useFeatureFlag: () => channelFilter }));
+
 const { OrdersPage } = await import("../orders-page");
 
 const ITEM: OrderListItem = {
@@ -36,6 +39,7 @@ describe("OrdersPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mobile = false;
+    channelFilter = true;
     window.history.replaceState(null, "", "/pesanan");
     // The tab count asks for one awaiting order and reads the total.
     listOrdersAction.mockImplementation(async (p: { page_size: number }) =>
@@ -109,7 +113,7 @@ describe("OrdersPage", () => {
   it("filters by channel", async () => {
     renderShop(<OrdersPage />);
     await screen.findByText("INV/261210/0001");
-    await userEvent.click(screen.getByRole("combobox", { name: /channel/i }));
+    await userEvent.click(await screen.findByRole("combobox", { name: /channel/i }));
     await userEvent.click(await screen.findByRole("option", { name: "Shopee" }));
     await waitFor(() =>
       expect(listOrdersAction).toHaveBeenLastCalledWith({
@@ -118,6 +122,21 @@ describe("OrdersPage", () => {
         channel_id: "ch2",
       })
     );
+  });
+
+  it("hides the channel filter while orderChannelFilter is off", async () => {
+    channelFilter = false;
+    renderShop(<OrdersPage />);
+    await screen.findByText("INV/261210/0001");
+    expect(screen.queryByRole("combobox", { name: /channel/i })).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Cari nomor pesanan/)).toBeInTheDocument();
+  });
+
+  it("keeps the channel filter when the URL already filters by one, flag or not", async () => {
+    channelFilter = false;
+    window.history.replaceState(null, "", "/pesanan?channel_id=ch1");
+    renderShop(<OrdersPage />);
+    expect(await screen.findByRole("combobox", { name: /channel/i })).toBeInTheDocument();
   });
 
   it("shows the empty state", async () => {

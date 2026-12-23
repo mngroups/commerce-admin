@@ -13,7 +13,7 @@ import {
   listCategoriesAction,
   updateCategoryAction,
 } from "../actions/categories.actions";
-import type { CategoryBody } from "../schema";
+import type { Category, CategoryBody } from "../schema";
 
 export function useCategories() {
   const shopId = useShopId();
@@ -46,3 +46,35 @@ export const useUpdateCategory = () =>
 
 export const useDeleteCategory = () =>
   useCategoryMutation(async (id: string) => unwrapServerAction(await deleteCategoryAction(id)));
+
+/**
+ * Saves a dragged order: numbers the categories 0..n-1 (which also clears duplicate positions)
+ * and patches only the ones that moved. The list shows the new order at once; a failure
+ * toasts and refetches what was saved.
+ */
+export function useReorderCategories() {
+  const shopId = useShopId();
+  const qc = useQueryClient();
+  const key = shopKey(shopId, "categories");
+  return useMutation({
+    mutationFn: async (ordered: Category[]) => {
+      const moved = ordered
+        .map((c, position) => ({ c, position }))
+        .filter(({ c, position }) => c.position !== position);
+      await Promise.all(
+        moved.map(async ({ c, position }) =>
+          unwrapServerAction(await updateCategoryAction(c.id, { name: c.name, position }))
+        )
+      );
+    },
+    onMutate: async (ordered) => {
+      await qc.cancelQueries({ queryKey: key });
+      qc.setQueryData<Category[]>(
+        key,
+        ordered.map((c, position) => ({ ...c, position }))
+      );
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+  });
+}
