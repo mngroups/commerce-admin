@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { ORDER_STATUS_LABEL } from "@/components/order-status-label";
 import { MENU_ITEMS } from "@/features/app-shell/constants/menu-items";
+import { SETTINGS_PAGE_HREFS } from "@/features/shop/settings-links";
 
 import { GUIDE_SECTIONS } from "../sections";
 import { GUIDE_TOPICS } from "../topics";
@@ -20,9 +21,13 @@ const EXTERNAL_LABELS = new Set<string>([
   "Batal",
 ]);
 
-const menuHrefs = MENU_ITEMS.flatMap((entry) =>
-  "children" in entry ? entry.children.map((c) => c.href) : [entry.href]
-);
+/** Menu screens, plus the Pengaturan sub-pages its overview links to (shown like it). */
+const menuHrefs = [
+  ...MENU_ITEMS.flatMap((entry) =>
+    "children" in entry ? entry.children.map((c) => c.href) : [entry.href]
+  ),
+  ...SETTINGS_PAGE_HREFS,
+];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -51,6 +56,11 @@ const shows = (code: string, label: string) =>
 /** Where each guide's screen lives. Shared pieces (menu, components) count for every guide. */
 const SCREEN_DIRS: Record<string, string[]> = {
   "/pengaturan": ["features/shop", "features/storefront", "features/products"],
+  "/pengaturan/toko": ["features/shop"],
+  "/pengaturan/pembayaran": ["features/shop"],
+  "/pengaturan/pengiriman": ["features/shop"],
+  "/pengaturan/pemasaran": ["features/shop"],
+  "/pengaturan/info-toko": ["features/shop"],
   "/tampilan-toko": ["features/storefront"],
   "/pengaturan/paket": ["features/plan"],
   "/pengaturan/staf": ["features/staff"],

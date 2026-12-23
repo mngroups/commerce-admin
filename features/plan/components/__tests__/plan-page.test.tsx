@@ -1,7 +1,7 @@
+import { PLAN_FEATURES } from "@mono/commerce";
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { OPEN_PLAN, SHOP_PLAN } from "@/test-utils/fixtures/plan";
+import { OPEN_PLAN, planFeatures, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { renderShop } from "@/test-utils/render-shop";
 
 const getShopPlanAction = vi.fn();
@@ -35,45 +35,48 @@ describe("PlanPage", () => {
     expect(within(plan).getByText("3 %")).toBeInTheDocument();
   });
 
-  it("lists every limit and the plan that lifts the ones in the way", async () => {
+  it("lists the count limits and every catalog feature with the plan that unlocks it", async () => {
     renderShop(<PlanPage />);
     const limits = await section("Batas paket");
     expect(await within(limits).findByText("1 / 1")).toBeInTheDocument();
     expect(
       within(limits)
         .getAllByRole("term")
-        .map((t) => t.textContent)
-    ).toEqual([
-      "Produk",
-      "Staf",
-      "Tema",
-      "Domain sendiri",
-      "Voucher",
-      "Ekspor pelanggan",
-      "Logo sendiri di panel",
-    ]);
+        .map((t) => t.querySelector("span:first-child")?.textContent ?? t.textContent)
+    ).toEqual(["Produk", "Staf", "Tema", ...PLAN_FEATURES.map((f) => f.label)]);
     expect(await row("Produk")).toBe("42 / 100");
     expect(await row("Staf")).toBe("1 / 1Tersedia di paket Omza Tumbuh");
     expect(await row("Tema")).toBe("1 tema");
-    for (const label of ["Domain sendiri", "Voucher", "Ekspor pelanggan"]) {
-      expect(await row(label)).toBe("TidakTersedia di paket Omza Tumbuh");
+    for (const f of PLAN_FEATURES) {
+      const item = within(limits).getByTestId(`plan-feature-${f.key}`);
+      expect(within(item).getByText(f.label)).toBeInTheDocument();
+      expect(within(item).getByText(f.description)).toBeInTheDocument();
+      expect(item).toHaveTextContent("TidakTersedia di paket Omza Tumbuh");
     }
-    expect(await row("Logo sendiri di panel")).toBe("TidakTersedia di paket Omza Multi-channel");
   });
 
-  it("has nothing to unlock where the plan has it all", async () => {
+  it("asks to contact the team when no plan has a feature", async () => {
+    getShopPlanAction.mockResolvedValue({ ...SHOP_PLAN, features: planFeatures([], null) });
+    renderShop(<PlanPage />);
+    const item = await screen.findByTestId("plan-feature-vouchers");
+    expect(item).toHaveTextContent("TidakHubungi tim Omza untuk naik paket.");
+    expect(item).not.toHaveTextContent("Tersedia di paket");
+  });
+
+  it("has no hint where the plan has every feature", async () => {
     getShopPlanAction.mockResolvedValue({
       ...OPEN_PLAN,
-      limits: { ...OPEN_PLAN.limits, custom_logo: true },
-      unlocks: { ...OPEN_PLAN.unlocks, custom_logo: null },
+      features: planFeatures(PLAN_FEATURES.map((f) => f.key)),
     });
     getStaffUsageAction.mockResolvedValue({ max: 5, used: 2 });
     renderShop(<PlanPage />);
-    expect(await row("Voucher")).toBe("Ya");
-    expect(await row("Ekspor pelanggan")).toBe("Ya");
-    expect(await row("Logo sendiri di panel")).toBe("Ya");
+    expect(await screen.findByTestId("plan-feature-vouchers")).toHaveTextContent("Ya");
+    for (const f of PLAN_FEATURES) {
+      expect(screen.getByTestId(`plan-feature-${f.key}`)).toHaveTextContent(/Ya$/);
+    }
     expect(await row("Tema")).toBe("Semua tema");
     expect(screen.queryByText(/Tersedia di paket/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hubungi tim Omza untuk naik paket\.$/)).not.toBeInTheDocument();
   });
 
   it("still shows the page and the staff maximum when the usage does not load", async () => {
@@ -82,15 +85,14 @@ describe("PlanPage", () => {
     expect(await row("Staf")).toBe("Maks. 1");
   });
 
-  it("shows an unlimited product count and an allowed domain", async () => {
+  it("shows an unlimited product count", async () => {
     getShopPlanAction.mockResolvedValue({
       ...SHOP_PLAN,
-      limits: { ...SHOP_PLAN.limits, max_products: null, custom_domain: true },
-      unlocks: { ...SHOP_PLAN.unlocks, more_products: null, custom_domain: null },
+      limits: { ...SHOP_PLAN.limits, max_products: null },
+      unlocks: { ...SHOP_PLAN.unlocks, more_products: null },
     });
     renderShop(<PlanPage />);
     expect(await row("Produk")).toBe("42 / Tanpa batas");
-    expect(await row("Domain sendiri")).toBe("Ya");
   });
 
   it("explains a shop without a plan", async () => {

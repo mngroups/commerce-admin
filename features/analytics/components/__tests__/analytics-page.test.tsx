@@ -1,8 +1,9 @@
 import { PermissionsProvider } from "@mono/auth/react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
+import type { ShopPlan } from "@/features/plan/schema";
 import { ANALYTICS, BASIC } from "@/test-utils/fixtures/analytics";
+import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
 
 import type { Analytics, AnalyticsRange } from "../../schema";
 
@@ -13,6 +14,8 @@ vi.mock("../../hooks/use-analytics", () => ({ useAnalytics }));
 vi.mock("@/features/shop/hooks/use-shop-settings", () => ({
   useShopTimezone: () => "Asia/Makassar",
 }));
+let plan: ShopPlan | undefined = SHOP_PLAN;
+vi.mock("@/features/plan/hooks/use-shop-plan", () => ({ useShopPlan: () => ({ data: plan }) }));
 let mobile = false;
 vi.mock("@mono/hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mono/hooks")>()),
@@ -22,6 +25,10 @@ const toastError = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: { error: (m: string) => toastError(m) } }));
 
 const { AnalyticsPage } = await import("../analytics-page");
+
+beforeEach(() => {
+  plan = SHOP_PLAN;
+});
 
 function renderPage(permissions: string[] = ["shop.order:view"]) {
   return render(
@@ -142,7 +149,11 @@ describe("AnalyticsPage", () => {
     renderPage();
     for (const name of ["Sumber pengunjung", "Produk terpopuler"]) {
       const card = within(screen.getByRole("region", { name }));
-      expect(card.getByText("Tersedia mulai paket Tumbuh")).toBeInTheDocument();
+      expect(
+        card.getByText(
+          "Analisis lanjutan tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+        )
+      ).toBeInTheDocument();
       expect(card.getByRole("link", { name: "Lihat paket" })).toHaveAttribute(
         "href",
         "/pengaturan/paket"
@@ -268,11 +279,23 @@ describe("AnalyticsPage Dibaca AI", () => {
     expect(card.queryByRole("list")).not.toBeInTheDocument();
   });
 
+  it("falls back to a neutral lock line while the plan loads", () => {
+    plan = undefined;
+    state = { data: BASIC, isLoading: false, isError: false };
+    renderPage();
+    const card = within(screen.getByRole("region", { name: "Dibaca AI" }));
+    expect(card.getByText("Tidak termasuk paket Anda.")).toBeInTheDocument();
+  });
+
   it("is locked on Mulai with the plan upsell and no numbers", () => {
     state = { data: BASIC, isLoading: false, isError: false };
     renderPage();
     const card = within(screen.getByRole("region", { name: "Dibaca AI" }));
-    expect(card.getByText("Tersedia mulai paket Tumbuh")).toBeInTheDocument();
+    expect(
+      card.getByText(
+        "Info toko, FAQ & Dibaca AI tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+      )
+    ).toBeInTheDocument();
     expect(card.getByRole("link", { name: "Lihat paket" })).toHaveAttribute(
       "href",
       "/pengaturan/paket"

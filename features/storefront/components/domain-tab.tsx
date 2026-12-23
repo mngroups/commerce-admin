@@ -10,7 +10,7 @@ import { toast } from "@/lib/toast";
 
 import type { StorefrontPageData } from "../schema";
 
-/** Domain: the shop's Omza address, and its own domain where the plan allows one (edited in Pengaturan). */
+/** Domain: the shop's Omza address, and its own domain where the plan allows one (edited in Pengaturan → Profil toko). */
 export function DomainTab({ data }: { data: StorefrontPageData }) {
   const { store, custom_domain, view } = data;
   const lock = domainLock(useShopPlan().data);
@@ -70,8 +70,8 @@ export function DomainTab({ data }: { data: StorefrontPageData }) {
         ) : (
           <p className="text-sm text-muted-foreground">
             Atur domain di{" "}
-            <Link href="/pengaturan" className="underline">
-              Pengaturan → Toko
+            <Link href="/pengaturan/toko" className="underline">
+              Pengaturan → Profil toko
             </Link>
           </p>
         )}

@@ -132,7 +132,9 @@ describe("InfoSection", () => {
     actions.getShopInfoAction.mockResolvedValue({ info: EMPTY, locked: true });
     renderShop(<InfoSection />);
     const r = await card();
-    expect(await within(r).findByText(/tersedia mulai paket Tumbuh/)).toBeInTheDocument();
+    expect(
+      await within(r).findByText(/Info toko, FAQ & Dibaca AI tidak termasuk paket Omza Mulai/)
+    ).toBeInTheDocument();
     expect(within(r).getByRole("link", { name: "Lihat paket" })).toHaveAttribute(
       "href",
       "/pengaturan/paket"
@@ -147,8 +149,6 @@ describe("InfoSection", () => {
     getShopPlanAction.mockReturnValue(new Promise(() => {}));
     actions.getShopInfoAction.mockResolvedValue({ info: EMPTY, locked: true });
     renderShop(<InfoSection />);
-    expect(
-      await screen.findByText("Info toko dan visibilitas AI tersedia mulai paket Tumbuh.")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Tidak termasuk paket Anda.")).toBeInTheDocument();
   });
 });

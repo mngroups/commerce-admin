@@ -1,3 +1,4 @@
+import { shopPlanFeatureSchema } from "@mono/commerce";
 import { z } from "zod";
 
 export const PLAN_CODES = ["mulai", "tumbuh", "multichannel"] as const;
@@ -19,6 +20,12 @@ export const planLimitsSchema = z.object({
   seo_overrides: z.boolean().default(false),
   /** Store info, product FAQ and the AI crawler report (GEO); defaults for an API without it. */
   ai_visibility: z.boolean().default(false),
+  /** Advanced analytics (stage 2); defaults for an API without it. */
+  analytics_advanced: z.boolean().default(false),
+  /** Conversions API tokens; defaults for an API without it. */
+  server_events: z.boolean().default(false),
+  /** Google and Meta catalog feeds; defaults for an API without it. */
+  catalog_feed: z.boolean().default(false),
 });
 export type PlanLimits = z.infer<typeof planLimitsSchema>;
 
@@ -43,6 +50,8 @@ export const shopPlanSchema = z.object({
     customer_export: z.string().nullable(),
     custom_logo: z.string().nullable(),
   }),
+  /** Every plan feature in catalog order: the one source for the Paket page and the locks. */
+  features: z.array(shopPlanFeatureSchema),
   single_shop: z.boolean(),
 });
 export type ShopPlan = z.infer<typeof shopPlanSchema>;

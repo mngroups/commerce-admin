@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { MARKETING, MARKETING_TUMBUH, SETTINGS } from "@/test-utils/fixtures/shop";
 import { fail, ok } from "@/test-utils/query";
 import { OWNER, renderShop } from "@/test-utils/render-shop";
@@ -12,6 +13,11 @@ const actions = {
   getShopSettingsAction: vi.fn(async () => SETTINGS),
 };
 vi.mock("../../actions/shop.actions", () => actions);
+const getShopPlanAction = vi.fn();
+vi.mock("@/features/plan/actions/plan.actions", () => ({
+  getShopPlanAction,
+  getStaffUsageAction: vi.fn(),
+}));
 
 const { MarketingSection } = await import("../marketing-section");
 
@@ -23,6 +29,7 @@ const save = (r: HTMLElement) => userEvent.click(within(r).getByRole("button", {
 describe("MarketingSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    getShopPlanAction.mockResolvedValue(SHOP_PLAN);
     actions.getShopMarketingAction.mockResolvedValue(MARKETING);
     actions.updateShopMarketingAction.mockImplementation(async (patch) =>
       ok({ ...MARKETING, ...patch })
@@ -89,7 +96,7 @@ describe("MarketingSection", () => {
     const r = await card();
     const bing = within(r).getByLabelText("Kode verifikasi Bing");
     expect(
-      within(r).getByText(/Bing Webmaster Tools → Settings → Verify ownership/)
+      within(r).getByText(/Dari Bing Webmaster Tools \(metode tag meta HTML\)/)
     ).toBeInTheDocument();
     await userEvent.type(bing, "abc");
     expect(await within(r).findByText("Kode verifikasi Bing tidak valid")).toBeInTheDocument();
@@ -132,7 +139,11 @@ describe("MarketingSection", () => {
     it("is locked with the plan upsell without server_events", async () => {
       renderShop(<MarketingSection />);
       const r = await capi();
-      expect(within(r).getByText("Tersedia mulai paket Tumbuh")).toBeInTheDocument();
+      expect(
+        await within(r).findByText(
+          "Conversions API (Meta & TikTok) tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+        )
+      ).toBeInTheDocument();
       expect(within(r).getByRole("link", { name: "Lihat paket" })).toHaveAttribute(
         "href",
         "/pengaturan/paket"
@@ -216,6 +227,21 @@ describe("MarketingSection", () => {
       expect(await within(r).findByLabelText("Token Meta Conversions API")).toBeInTheDocument();
     });
 
+    it("keeps the Meta test event code behind Lanjutan until one is set", async () => {
+      tumbuh({ meta_test_event_code: null });
+      renderShop(<MarketingSection />);
+      const r = await capi();
+      expect(within(r).queryByLabelText("Kode uji Meta (opsional)")).not.toBeInTheDocument();
+      await userEvent.click(within(r).getByRole("button", { name: /Lanjutan/ }));
+      await userEvent.type(within(r).getByLabelText("Kode uji Meta (opsional)"), "TEST9");
+      await save(r);
+      await waitFor(() =>
+        expect(actions.updateShopMarketingAction).toHaveBeenCalledWith({
+          meta_test_event_code: "TEST9",
+        })
+      );
+    });
+
     it("saves and clears the Meta test event code", async () => {
       tumbuh();
       renderShop(<MarketingSection />);
@@ -236,8 +262,19 @@ describe("MarketingSection", () => {
     it("is locked with the plan upsell without catalog_feed", async () => {
       renderShop(<MarketingSection />);
       const r = await feed();
-      expect(within(r).getByText("Tersedia mulai paket Tumbuh")).toBeInTheDocument();
+      expect(
+        await within(r).findByText(
+          "Feed katalog (Google & Meta) tidak termasuk paket Omza Mulai. Tersedia di paket Omza Tumbuh."
+        )
+      ).toBeInTheDocument();
       expect(within(r).queryByRole("button", { name: /Salin URL/ })).not.toBeInTheDocument();
+    });
+
+    it("shows a neutral lock line while the plan is unknown", async () => {
+      getShopPlanAction.mockReturnValue(new Promise(() => {}));
+      renderShop(<MarketingSection />);
+      const r = await feed();
+      expect(within(r).getByText("Tidak termasuk paket Anda.")).toBeInTheDocument();
     });
 
     it("says a sandbox shop has no feed", async () => {
