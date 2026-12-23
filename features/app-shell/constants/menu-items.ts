@@ -29,6 +29,9 @@ export const PLATFORM_THEMES_HREF = "/platform/tema";
 /** Visits and sales over 7/30/90 days (growth stage 2). */
 export const ANALYTICS_HREF = "/analisis";
 
+/** Sales per ad campaign and ad (Tumbuh and up). */
+export const ADS_HREF = "/iklan";
+
 /** The Panduan page: open to every signed-in user, so it has no entry in ROUTE_PERMISSIONS. */
 export const GUIDE_HREF = "/panduan";
 
@@ -50,6 +53,7 @@ export const SAAS_ONLY_HREFS: readonly string[] = [
 export const MENU_ITEMS: AppShellEntry[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Analisis", href: ANALYTICS_HREF, icon: BarChart3 },
+  { label: "Iklan", href: ADS_HREF, icon: Megaphone },
   {
     kind: "group",
     id: "penjualan",

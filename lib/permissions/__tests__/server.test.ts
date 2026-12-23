@@ -33,6 +33,13 @@ describe("permissions/server", () => {
     expect(await resolveLandingRoute()).toBe("/dashboard");
   });
 
+  it("gates /iklan with shop.order:view", async () => {
+    getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["shop.order:view"] });
+    expect(await canAccessRoute("/iklan")).toBe(true);
+    getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["shop.product:manage"] });
+    expect(await canAccessRoute("/iklan")).toBe(false);
+  });
+
   it("blocks a mapped route without its permission", async () => {
     getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: [] });
     expect(await canAccessRoute("/produk")).toBe(false);

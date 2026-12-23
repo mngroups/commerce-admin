@@ -22,6 +22,8 @@ export const planLimitsSchema = z.object({
   ai_visibility: z.boolean().default(false),
   /** Advanced analytics (stage 2); defaults for an API without it. */
   analytics_advanced: z.boolean().default(false),
+  /** Ads report (ad, campaign and source performance); defaults for an API without it. */
+  ads_report: z.boolean().default(false),
   /** Conversions API tokens; defaults for an API without it. */
   server_events: z.boolean().default(false),
   /** Google and Meta catalog feeds; defaults for an API without it. */

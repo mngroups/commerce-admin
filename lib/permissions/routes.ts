@@ -9,6 +9,7 @@ import type { RoutePermissions } from "@mono/auth";
 export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/pesanan": ["shop.order:view"],
   "/analisis": ["shop.order:view"],
+  "/iklan": ["shop.order:view"],
   "/produk": ["shop.product:manage"],
   "/kategori": ["shop.product:manage"],
   "/stok": ["shop.product:manage"],
