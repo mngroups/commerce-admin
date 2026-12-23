@@ -42,9 +42,9 @@ describe("DomainTab", () => {
 
   it("points to Pengaturan when no domain is set", () => {
     renderShop(<DomainTab data={data({ custom_domain: null })} />);
-    expect(screen.getByRole("link", { name: /Pengaturan → Toko/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Pengaturan → Profil toko/ })).toHaveAttribute(
       "href",
-      "/pengaturan"
+      "/pengaturan/toko"
     );
   });
 

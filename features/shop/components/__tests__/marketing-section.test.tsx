@@ -96,7 +96,7 @@ describe("MarketingSection", () => {
     const r = await card();
     const bing = within(r).getByLabelText("Kode verifikasi Bing");
     expect(
-      within(r).getByText(/Bing Webmaster Tools → Settings → Verify ownership/)
+      within(r).getByText(/Dari Bing Webmaster Tools \(metode tag meta HTML\)/)
     ).toBeInTheDocument();
     await userEvent.type(bing, "abc");
     expect(await within(r).findByText("Kode verifikasi Bing tidak valid")).toBeInTheDocument();
@@ -225,6 +225,21 @@ describe("MarketingSection", () => {
       );
       expect(await screen.findByText("Token Meta dihapus")).toBeInTheDocument();
       expect(await within(r).findByLabelText("Token Meta Conversions API")).toBeInTheDocument();
+    });
+
+    it("keeps the Meta test event code behind Lanjutan until one is set", async () => {
+      tumbuh({ meta_test_event_code: null });
+      renderShop(<MarketingSection />);
+      const r = await capi();
+      expect(within(r).queryByLabelText("Kode uji Meta (opsional)")).not.toBeInTheDocument();
+      await userEvent.click(within(r).getByRole("button", { name: /Lanjutan/ }));
+      await userEvent.type(within(r).getByLabelText("Kode uji Meta (opsional)"), "TEST9");
+      await save(r);
+      await waitFor(() =>
+        expect(actions.updateShopMarketingAction).toHaveBeenCalledWith({
+          meta_test_event_code: "TEST9",
+        })
+      );
     });
 
     it("saves and clears the Meta test event code", async () => {
