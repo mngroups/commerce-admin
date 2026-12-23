@@ -104,9 +104,11 @@ export function CourierPanel({ courier }: { courier: OrderCourier }) {
           }
         />
       )}
-      <Can perm="shop.settings:manage">
-        <ShopQuotaProblem />
-      </Can>
+      {(failure === "limit" || status === "failed") && (
+        <Can perm="shop.settings:manage">
+          <ShopQuotaProblem />
+        </Can>
+      )}
       {tracking_url?.startsWith("https://") && status !== "failed" && (
         <a
           href={tracking_url}

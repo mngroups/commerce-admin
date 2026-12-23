@@ -112,7 +112,11 @@ function ConnectForm({
           </p>
         </div>
         <ShippingFields control={form.control} couriers={available_couriers} />
-        <InfoNote type="info" title="Pilih paket Biteship" description={BITESHIP_PLAN_ADVICE} />
+        <InfoNote
+          type="info"
+          title="Paket Biteship yang cocok"
+          description={BITESHIP_PLAN_ADVICE}
+        />
       </Form>
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && (

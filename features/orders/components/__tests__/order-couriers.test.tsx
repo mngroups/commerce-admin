@@ -285,12 +285,22 @@ describe("the shop's Biteship quota on the order", () => {
     );
   });
 
+  it("keeps the shop's quota notice off a courier that did not fail", async () => {
+    shipping.getShippingAccountAction.mockResolvedValue({
+      available: true,
+      settings: settings(PROBLEM),
+    });
+    await open(order("paid", { status: "pending" }));
+    await waitFor(() => expect(panel().getByText("Menunggu dijemput")).toBeVisible());
+    expect(panel().queryByText("Kuota pesanan Biteship habis")).not.toBeInTheDocument();
+  });
+
   it("shows nothing while the quota is fine", async () => {
     shipping.getShippingAccountAction.mockResolvedValue({
       available: true,
       settings: settings(null),
     });
-    await open(order("paid", { status: "pending" }));
+    await open(order("paid", { status: "failed", failure: "limit" }));
     await waitFor(() => expect(shipping.getShippingAccountAction).toHaveBeenCalled());
     expect(panel().queryByRole("button", { name: "Periksa lagi" })).not.toBeInTheDocument();
   });

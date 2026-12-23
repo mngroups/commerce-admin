@@ -177,9 +177,9 @@ export const BITESHIP_PLAN_OPTIONS: { value: BiteshipPlan; label: string }[] = [
   { value: "scale", label: "Scale · 10.000 pesanan per bulan" },
   { value: "enterprise", label: "Enterprise · pesanan per bulan sesuai kontrak" },
 ];
-/** Which plan fits which monthly volume, so a new shop picks one before it opens. */
+/** Which plan fits which monthly volume; the plan itself is set after connecting. */
 export const BITESHIP_PLAN_ADVICE =
-  "Starter cukup untuk sampai 100 pesanan sebulan, Grow sampai 2.000, Scale sampai 10.000. Di atas itu, pakai Enterprise. Pilih paket yang muat untuk pesanan toko sebelum toko dibuka.";
+  "Starter cukup untuk sampai 100 pesanan sebulan, Grow sampai 2.000, Scale sampai 10.000. Di atas itu, pakai Enterprise. Paket Biteship toko diatur setelah akun dihubungkan, jadi pilih yang muat untuk pesanan toko sebelum toko dibuka.";
 
 export const biteshipQuotaSchema = z.object({
   plan: z.enum(BITESHIP_PLANS),
