@@ -66,6 +66,7 @@ features/
 ├── platform-shops/          # MN operator shop list + create; shop detail: plan, fee override, location (/platform/toko[/id])
 ├── platform-billing/        # MN operator invoices: attention, draft build, adjust/issue/void (/platform/tagihan)
 ├── guide/                   # Panduan: per-job guides, shown like the menu via useCanOpen (/panduan)
+├── support/                 # "Bantuan" top-bar button: report form → WhatsApp (SUPPORT_WHATSAPP; unset hides it)
 ├── platform-themes/         # MN operator custom themes: import + preview before saving, access per shop (/platform/tema)
 └── storefront/              # Tampilan toko: theme, homepage sections, footer, domain, preview (/tampilan-toko)
 components/                  # App-wide pieces: list filters/states, detail button, status/channel badges

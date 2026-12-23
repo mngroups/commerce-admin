@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cookieGet = vi.fn();
@@ -18,7 +18,10 @@ const getPageTheme = vi.fn();
 vi.mock("@/lib/org-theme", () => ({ getPageTheme }));
 const getPanelLogoUrl = vi.fn();
 vi.mock("@/lib/shop-logo", () => ({ getPanelLogoUrl }));
-const env = { isSingleShop: vi.fn(() => false) };
+const env = {
+  isSingleShop: vi.fn(() => false),
+  getSupportConfig: vi.fn((): { whatsapp: string; hours: string | null } | null => null),
+};
 vi.mock("@/lib/env", () => env);
 vi.mock("@/features/shop/shop-context", () => ({
   ShopProvider: ({
@@ -45,12 +48,14 @@ vi.mock("@/features/app-shell/components/app-shell", () => ({
     org,
     orgCount,
     companyLogoUrl,
+    support,
   }: {
     children: React.ReactNode;
     userName: string;
     org: { name: string } | null;
     orgCount: number;
     companyLogoUrl: string | null;
+    support: { whatsapp: string } | null;
   }) => (
     <div
       data-testid="app-shell"
@@ -58,6 +63,7 @@ vi.mock("@/features/app-shell/components/app-shell", () => ({
       data-org={org?.name ?? ""}
       data-org-count={orgCount}
       data-logo={companyLogoUrl ?? ""}
+      data-support={support?.whatsapp ?? ""}
     >
       {children}
     </div>
@@ -100,6 +106,16 @@ describe("protected layout", () => {
     const shell = screen.getByTestId("app-shell");
     expect(shell).toHaveAttribute("data-org", "PT A");
     expect(shell).toHaveAttribute("data-org-count", "2");
+  });
+
+  it("hands the shell the support number, when the deployment has one", async () => {
+    headersGet.mockReturnValue(null);
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByTestId("app-shell")).toHaveAttribute("data-support", "");
+    cleanup();
+    env.getSupportConfig.mockReturnValueOnce({ whatsapp: "6281234567890", hours: null });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByTestId("app-shell")).toHaveAttribute("data-support", "6281234567890");
   });
 
   it("hands the shell the logo of the active shop", async () => {

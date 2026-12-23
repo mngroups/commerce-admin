@@ -66,7 +66,9 @@ const SCREEN_DIRS: Record<string, string[]> = {
   "/platform/tema": ["features/platform-themes"],
 };
 
-const SHARED = ["components", "features/app-shell"].flatMap((d) => sourceFiles(path.join(ROOT, d)));
+const SHARED = ["components", "features/app-shell", "features/support"].flatMap((d) =>
+  sourceFiles(path.join(ROOT, d))
+);
 
 const noteText = (n: string | { text: string }) => (typeof n === "string" ? n : n.text);
 

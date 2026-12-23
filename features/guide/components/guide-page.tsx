@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { useCanOpen } from "@/features/app-shell/hooks/use-can-open";
 import { useSingleShop } from "@/features/shop/shop-context";
+import { useSupport } from "@/features/support/support-context";
 
 import { GUIDE_SECTIONS } from "../content/sections";
 import { GUIDE_TOPICS } from "../content/topics";
@@ -19,7 +20,8 @@ import { GuideTopicCard } from "./guide-topic-card";
 export function GuidePage() {
   const canOpen = useCanOpen();
   const singleShop = useSingleShop();
-  const sections = visibleSections(GUIDE_SECTIONS, GUIDE_TOPICS, canOpen, singleShop);
+  const support = useSupport() !== null;
+  const sections = visibleSections(GUIDE_SECTIONS, GUIDE_TOPICS, canOpen, singleShop, support);
   const visibleIds = sections.flatMap((s) => s.topics.map((t) => t.id)).join(" ");
 
   const [query, setQuery] = useState("");

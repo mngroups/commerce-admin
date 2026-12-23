@@ -8,7 +8,7 @@ import { RestrictedPage } from "@/features/app-shell/components/restricted-page"
 import ProtectedPage from "@/features/auth/components/protected-page";
 import { ShopProvider } from "@/features/shop/shop-context";
 import { COOKIES } from "@/lib/app-config";
-import { isSingleShop } from "@/lib/env";
+import { getSupportConfig, isSingleShop } from "@/lib/env";
 import { getPageTheme } from "@/lib/org-theme";
 import { ROUTE_PERMISSIONS } from "@/lib/permissions/routes";
 import {
@@ -55,6 +55,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
           org={org}
           orgCount={orgCount}
           companyLogoUrl={logoUrl}
+          support={getSupportConfig()}
         >
           <ProtectedPage>
             {allowed ? children : <RestrictedPage variant={hasAnyMenu ? "route" : "account"} />}
