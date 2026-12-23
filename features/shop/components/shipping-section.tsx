@@ -42,6 +42,7 @@ import {
   shippingDetailsFormSchema,
 } from "../schema";
 import { BiteshipQuotaPanel } from "./biteship-quota";
+import { CodOnlyWarning } from "./cod-only-warning";
 import { SettingsCard } from "./settings-card";
 import { ShippingFields } from "./shipping-fields";
 import { TryCourierModal } from "./try-courier-modal";
@@ -309,6 +310,7 @@ function CodForm({ account }: { account: ShippingAccount }) {
           Biaya COD ditanggung toko dan dipotong Biteship.
         </p>
       </div>
+      <CodOnlyWarning />
       <Form {...plain}>
         <Controller
           control={plain.control}

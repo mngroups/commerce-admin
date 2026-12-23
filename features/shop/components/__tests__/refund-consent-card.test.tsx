@@ -179,3 +179,18 @@ describe("RefundConsentCard", () => {
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
   });
 });
+
+describe("RefundConsentCard after a conflict", () => {
+  it("reads the consent again when accepting is refused", async () => {
+    vi.clearAllMocks();
+    actions.getRefundConsentAction.mockResolvedValue(NONE);
+    actions.acceptRefundConsentAction.mockResolvedValue(fail("Persetujuan sudah berlaku", 409));
+    renderShop(<RefundConsentCard />);
+    const region = await card();
+    await user().click(within(region).getByRole("checkbox"));
+    actions.getRefundConsentAction.mockResolvedValue(STANDING);
+    await user().click(within(region).getByRole("button", { name: "Setujui" }));
+    expect(await within(region).findByText(/Disetujui oleh Sari pada/)).toBeVisible();
+    expect(actions.getRefundConsentAction).toHaveBeenCalledTimes(2);
+  });
+});

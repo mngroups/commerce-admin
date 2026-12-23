@@ -36,7 +36,11 @@ export function useAcceptRefundConsent() {
     mutationFn: async (version: string) =>
       unwrapServerAction(await acceptRefundConsentAction(version)),
     onSuccess: (view) => qc.setQueryData(shopKey(shopId, REFUND_CONSENT_KEY), view),
-    onError: (error) => toast.error(getErrorMessage(error)),
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+      // A 409 means the view moved on (another tab): read it again.
+      return qc.invalidateQueries({ queryKey: shopKey(shopId, REFUND_CONSENT_KEY) });
+    },
   });
 }
 
@@ -47,6 +51,9 @@ export function useWithdrawRefundConsent() {
   return useMutation({
     mutationFn: async (_: undefined) => unwrapServerAction(await withdrawRefundConsentAction()),
     onSuccess: () => qc.invalidateQueries({ queryKey: shopKey(shopId, REFUND_CONSENT_KEY) }),
-    onError: (error) => toast.error(getErrorMessage(error)),
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+      return qc.invalidateQueries({ queryKey: shopKey(shopId, REFUND_CONSENT_KEY) });
+    },
   });
 }

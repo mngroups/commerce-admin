@@ -19,6 +19,9 @@ describe("ProtectionNotice", () => {
     renderShop(<ProtectionNotice settings={frozen("refund_failed")} />);
     expect(screen.getByText("Toko sedang tidak menerima pesanan")).toBeVisible();
     expect(screen.getByText(/Dana pembeli gagal dikembalikan/)).toBeVisible();
+    expect(
+      screen.getByText(/Kembalikan dana pembeli sendiri, lalu hubungi tim Omza/)
+    ).toBeVisible();
     expect(screen.getByText("Hubungi tim Omza untuk membuka toko lagi")).toBeVisible();
   });
 
@@ -33,11 +36,13 @@ describe("ProtectionNotice", () => {
   it("lists the masa awal rules for a trial shop and nothing for a graduated one", () => {
     const { unmount } = renderShop(<ProtectionNotice settings={{ ...SETTINGS, in_trial: true }} />);
     expect(screen.getByText("Toko di masa awal")).toBeVisible();
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
     expect(screen.getByText(/Biteship/)).toBeVisible();
     expect(screen.getByText(/Transfer manual tidak ditawarkan/)).toBeVisible();
     expect(screen.getByText(/dalam 3 hari/)).toBeVisible();
     expect(screen.getByText(/20 pesanan/)).toBeVisible();
+    expect(screen.getByText(/hanya bisa bayar di tempat \(COD\)/)).toBeVisible();
+    expect(screen.getByText(/toko belum bisa menerima pesanan/)).toBeVisible();
     unmount();
     renderShop(<ProtectionNotice settings={SETTINGS} />);
     expect(screen.queryByText("Toko di masa awal")).toBeNull();

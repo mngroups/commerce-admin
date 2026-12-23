@@ -20,7 +20,7 @@ export const protectionSchema = z.object({
   /** Set while the shop's Biteship order quota is exhausted. */
   quota_problem: z.object({ since: z.string() }).nullable(),
   frozen: z.object({ at: z.string(), reason: z.enum(FREEZE_REASONS) }).nullable(),
-  /** The refund consent: whether the newest text stands, and every acceptance and withdrawal. */
+  /** The refund consent: whether a consent stands (of any version), and every acceptance and withdrawal. */
   consent: z.object({
     current: z.boolean(),
     latest_version: z.string(),

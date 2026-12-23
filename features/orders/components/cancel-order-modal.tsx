@@ -23,6 +23,11 @@ const EMPTY: Values = { reason: "", refunded: false };
 const isPaid = (order: Order) =>
   order.payment.method !== "cod" && (order.status === "paid" || order.status === "processing");
 
+/** A protected order paid through the shop's gateway: Omza refunds the buyer there by itself. */
+const isAutoRefunded = (order: Order) =>
+  order.buyer_protected &&
+  (order.payment.method === "midtrans" || order.payment.method === "xendit");
+
 export function CancelOrderModal({
   order,
   open,
@@ -35,6 +40,7 @@ export function CancelOrderModal({
   action: ReturnType<typeof useOrderAction>;
 }) {
   const paid = isPaid(order);
+  const autoRefund = paid && isAutoRefunded(order);
   // Rejecting a COD order the shop never accepted.
   const rejecting = order.status === "awaiting_confirmation";
   const form = useForm<Values>({
@@ -50,7 +56,7 @@ export function CancelOrderModal({
   const submit = form.handleSubmit((values) => {
     const { reason, refunded } = cancelSchema.parse(values);
     action.mutate(
-      { id: order.id, kind: "cancel", body: { reason, refunded: paid && refunded } },
+      { id: order.id, kind: "cancel", body: { reason, refunded: paid && !autoRefund && refunded } },
       {
         onSuccess: () => {
           toast.success(rejecting ? "Pesanan ditolak" : "Pesanan dibatalkan");
@@ -67,9 +73,11 @@ export function CancelOrderModal({
       title={rejecting ? "Tolak pesanan?" : "Batalkan pesanan?"}
       description={[
         order.courier?.status === "pending" && "Kurir ikut dibatalkan.",
-        paid
-          ? "Stok kembali tersedia. Kembalikan dana pembeli lewat rekening Anda."
-          : "Stok yang dipesan kembali tersedia.",
+        autoRefund
+          ? "Stok kembali tersedia. Dana dikembalikan otomatis ke pembeli lewat payment gateway toko Anda. Jangan kembalikan sendiri."
+          : paid
+            ? "Stok kembali tersedia. Kembalikan dana pembeli lewat rekening Anda."
+            : "Stok yang dipesan kembali tersedia.",
         rejecting && "Pembeli diberi tahu lewat email.",
       ]
         .filter(Boolean)
@@ -84,7 +92,7 @@ export function CancelOrderModal({
       <Form {...form}>
         <form onSubmit={submit} className="space-y-4">
           <FloatingTextarea control={form.control} name="reason" label="Alasan" maxChars={500} />
-          {paid && (
+          {paid && !autoRefund && (
             <Controller
               control={form.control}
               name="refunded"

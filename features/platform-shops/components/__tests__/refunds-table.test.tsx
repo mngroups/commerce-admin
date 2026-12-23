@@ -63,10 +63,33 @@ describe("RefundsTable", () => {
     renderShop(<RefundsTable shopId="s1" />);
     await user().click(await screen.findByRole("button", { name: "Lihat detail refund ORD-001" }));
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByText("Saldo tidak cukup")).toBeInTheDocument();
+    expect(dialog.getByText("Saldo payment gateway tidak cukup")).toBeInTheDocument();
     await user().click(dialog.getByRole("button", { name: "Coba refund lagi" }));
     await waitFor(() => expect(actions.retryRefundAction).toHaveBeenCalledWith("r1"));
     await waitForModalClosed();
+  });
+
+  it("offers no retry for a Xendit refund, only settling", async () => {
+    actions.listShopRefundsAction.mockResolvedValue({
+      items: [{ ...REFUNDS[0], provider: "xendit" }],
+      total: 1,
+    });
+    renderShop(<RefundsTable shopId="s1" />);
+    await user().click(await screen.findByRole("button", { name: "Lihat detail refund ORD-001" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.queryByRole("button", { name: "Coba refund lagi" })).not.toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Sudah dikembalikan di luar Omza" })).toBeVisible();
+  });
+
+  it("keeps the settle note required and says it is kept as the record", async () => {
+    renderShop(<RefundsTable shopId="s1" />);
+    await user().click(await screen.findByRole("button", { name: "Lihat detail refund ORD-001" }));
+    await user().click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Sudah dikembalikan di luar Omza",
+      })
+    );
+    expect(await screen.findByText(/disimpan sebagai bukti/)).toBeVisible();
   });
 
   it("keeps the modal open and shows the API's message when the gateway cannot refund", async () => {

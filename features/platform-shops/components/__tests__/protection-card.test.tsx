@@ -107,6 +107,17 @@ describe("ProtectionCard", () => {
     expect(within(region).getAllByText(/Disetujui Sari/)).toHaveLength(2);
   });
 
+  it("says a graduated shop needs no consent, but a trial shop without one is warned", async () => {
+    actions.getProtectionAction.mockResolvedValue({ ...PROTECTION, in_trial: false });
+    const { unmount } = renderShop(<ProtectionCard shopId="s1" />);
+    expect(await within(await card()).findByText("Tidak diperlukan")).toBeVisible();
+    expect(within(await card()).queryByText("Belum berlaku")).not.toBeInTheDocument();
+    unmount();
+    actions.getProtectionAction.mockResolvedValue(PROTECTION);
+    renderShop(<ProtectionCard shopId="s1" />);
+    expect(await within(await card()).findByText("Belum berlaku")).toBeVisible();
+  });
+
   it("says so when no consent was ever given", async () => {
     renderShop(<ProtectionCard shopId="s1" />);
     const region = await card();

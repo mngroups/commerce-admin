@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { formatDateTime } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
+import { refundFailureLabel } from "@/lib/refund-failure";
 import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 
 import { useRetryRefund, useSettleRefund } from "../hooks/use-protection";
@@ -52,14 +53,17 @@ export function RefundDetailModal({
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
             {actionable && (
               <>
-                <Button
-                  type="button"
-                  className="min-h-10"
-                  disabled={retry.isPending}
-                  onClick={() => refund && retry.mutate(refund.id, { onSuccess: close })}
-                >
-                  Coba refund lagi
-                </Button>
+                {/* Xendit has no refund API yet: a retry always refuses, so only settling is left. */}
+                {refund?.provider !== "xendit" && (
+                  <Button
+                    type="button"
+                    className="min-h-10"
+                    disabled={retry.isPending}
+                    onClick={() => refund && retry.mutate(refund.id, { onSuccess: close })}
+                  >
+                    Coba refund lagi
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -84,7 +88,7 @@ export function RefundDetailModal({
             {refund.settled_at && (
               <Line label="Selesai">{formatDateTime(refund.settled_at, PLATFORM_TIMEZONE)}</Line>
             )}
-            {refund.failure && <Line label="Kegagalan">{refund.failure}</Line>}
+            {refund.failure && <Line label="Kegagalan">{refundFailureLabel(refund.failure)}</Line>}
           </dl>
         )}
       </DynamicModal>
@@ -92,7 +96,7 @@ export function RefundDetailModal({
         open={open && settling}
         onClose={() => setSettling(false)}
         title="Sudah dikembalikan di luar Omza?"
-        description="Catat bahwa seller sudah mengembalikan dana ke pembeli. Omza tidak mengirim refund lagi."
+        description="Catat bahwa seller sudah mengembalikan dana ke pembeli. Omza tidak mengirim refund lagi. Catatan wajib diisi dan disimpan sebagai bukti."
         saving={settle.isPending}
         onSave={(note) =>
           refund && settle.mutate({ refundId: refund.id, note }, { onSuccess: close })

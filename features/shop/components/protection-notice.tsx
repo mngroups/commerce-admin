@@ -9,7 +9,7 @@ const FREEZE_COPY: Record<FreezeReason, string> = {
   missed_deadlines:
     "Terlalu banyak pesanan yang telat dikirim, jadi toko dihentikan sementara. Pesanan yang telat dibatalkan dan dananya dikembalikan ke pembeli.",
   refund_failed:
-    "Dana pembeli gagal dikembalikan, jadi toko dihentikan sementara sampai dananya beres.",
+    "Dana pembeli gagal dikembalikan, jadi toko dihentikan sementara. Kembalikan dana pembeli sendiri, lalu hubungi tim Omza.",
   operator: "Tim Omza menghentikan penerimaan pesanan toko ini.",
 };
 
@@ -17,6 +17,7 @@ const TRIAL_RULES = [
   "Pengiriman wajib lewat kurir Biteship.",
   "Transfer manual tidak ditawarkan ke pembeli.",
   "Kirim dalam 3 hari atau pesanan dibatalkan dan dana dikembalikan otomatis.",
+  "Tanpa payment gateway yang terhubung dan persetujuan pengembalian dana, pembeli hanya bisa bayar di tempat (COD). Kalau COD juga mati, toko belum bisa menerima pesanan.",
   "Toko lulus setelah 20 pesanan sampai ke pembeli.",
 ];
 

@@ -9,6 +9,7 @@ import { PoweredBy } from "@/features/brand/components/brand";
 import { useShopSettings } from "../hooks/use-shop-settings";
 import { useSingleShop } from "../shop-context";
 import { BankSection } from "./bank-section";
+import { CodOnlyWarning } from "./cod-only-warning";
 import { InfoSection } from "./info-section";
 import { LocationSection } from "./location-section";
 import { MarketingSection } from "./marketing-section";
@@ -49,6 +50,7 @@ export function SettingsPage() {
           />
         )}
         {!settings.orders_frozen && <ProtectionNotice settings={settings} />}
+        {!settings.orders_frozen && <CodOnlyWarning />}
         <ProfileSection settings={settings} />
         <BankSection settings={settings} />
         <PaymentSection />

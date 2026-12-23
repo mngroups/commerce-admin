@@ -51,8 +51,19 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+/** A graduated shop is not asked for the consent, so a missing one is no warning there. */
+function consentState(view: Protection): {
+  tone: "success" | "warning" | "default";
+  label: string;
+} {
+  if (view.consent.current) return { tone: "success", label: "Berlaku" };
+  if (!view.in_trial) return { tone: "default", label: "Tidak diperlukan" };
+  return { tone: "warning", label: "Belum berlaku" };
+}
+
 function Lines({ view }: { view: Protection }) {
   const { refunds, frozen, quota_problem: quota } = view;
+  const { tone: consentTone, label: consentLabel } = consentState(view);
   return (
     <dl className="divide-y">
       <Row label="Masa">
@@ -88,9 +99,7 @@ function Lines({ view }: { view: Protection }) {
       </Row>
       <Row label="Persetujuan refund">
         <span className="space-y-1">
-          <StatusLabel tone={view.consent.current ? "success" : "warning"}>
-            {view.consent.current ? "Berlaku" : "Belum berlaku"}
-          </StatusLabel>
+          <StatusLabel tone={consentTone}>{consentLabel}</StatusLabel>
           <span className="block text-muted-foreground">
             Versi terbaru {view.consent.latest_version}
           </span>
