@@ -15,7 +15,8 @@ const session = createSession({
   cookies: {
     accessToken: COOKIES.accessToken,
     refreshToken: COOKIES.refreshToken,
-    extra: [COOKIES.username],
+    // Cleared with the tokens on logout: the next account must not inherit the shop choice.
+    extra: [COOKIES.username, COOKIES.activeShop],
   },
   debug: process.env.API_CLIENT_DEBUG === "true",
 });

@@ -25,8 +25,13 @@ export const COOKIES = {
   sidebarState: "sidebar_state",
 } as const;
 
-/** Every session cookie, cleared together on logout or a rejected refresh. */
-export const SESSION_COOKIES = [COOKIES.accessToken, COOKIES.refreshToken, COOKIES.username];
+/** Every session cookie, cleared together on logout or a rejected refresh (the shop choice too). */
+export const SESSION_COOKIES = [
+  COOKIES.accessToken,
+  COOKIES.refreshToken,
+  COOKIES.username,
+  COOKIES.activeShop,
+];
 
 export type AuthMode = "credentials" | "sso";
 

@@ -37,3 +37,11 @@ export async function switchShop(shopId: string): Promise<ServerActionResult<nul
     return null;
   });
 }
+
+/**
+ * The shop id the active-shop cookie names now (null when none is saved): what the next seller
+ * call will carry as `X-Omza-Shop`. Another tab may have changed it since this one rendered.
+ */
+export async function getActiveShopCookie(): Promise<string | null> {
+  return (await cookies()).get(COOKIES.activeShop)?.value ?? null;
+}

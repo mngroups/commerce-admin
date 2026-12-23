@@ -32,6 +32,7 @@ describe("/logout/confirm route", () => {
       "mc_access_token",
       "mc_refresh_token",
       "mc_username",
+      "mc_active_shop",
     ]);
   });
 

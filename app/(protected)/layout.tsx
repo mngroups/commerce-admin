@@ -14,6 +14,7 @@ import {
 import ProtectedPage from "@/features/auth/components/protected-page";
 import { ShopProvider } from "@/features/shop/shop-context";
 import { getActiveShop } from "@/features/shop-switch/active-shop";
+import { ActiveShopGuard } from "@/features/shop-switch/components/active-shop-guard";
 import { ActiveShopSync } from "@/features/shop-switch/components/active-shop-sync";
 import { ChooseShopPage } from "@/features/shop-switch/components/choose-shop-page";
 import { NoShopPage } from "@/features/shop-switch/components/no-shop-page";
@@ -114,11 +115,14 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   else if (shops.length === 0) content = <NoShopPage operator={await firstOperatorScreen()} />;
   else if (stale && resolved) content = <ActiveShopSync shopId={resolved.id} />;
   else if (!shop) content = <ChooseShopPage shops={shops} />;
+  // Seller calls carry the cookie's shop: refuse a write from a tab another tab switched away from.
+  const guarded = hasShopList && !operatorRoute && shop !== null;
 
   return (
     <ShopProvider shopId={shopId} singleShop={singleShop}>
       <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
         <ThemeSync dark={dark} tokens={tokens} />
+        {guarded && <ActiveShopGuard />}
         <AppShell
           defaultOpen={defaultOpen}
           userName={userName}

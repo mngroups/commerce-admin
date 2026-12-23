@@ -168,7 +168,9 @@ export function StaffDetailModal({
         {member && (
           <div className="min-w-0 space-y-6">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <p className="min-w-0 text-sm break-all text-muted-foreground">{member.email}</p>
+              {member.email && (
+                <p className="min-w-0 text-sm break-all text-muted-foreground">{member.email}</p>
+              )}
               <StaffStatus member={member} />
             </div>
             {secret?.userId === member.user_id && (

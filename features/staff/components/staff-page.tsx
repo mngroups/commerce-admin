@@ -56,7 +56,8 @@ const columns = (onOpen: Open): TableColumn<StaffMember>[] => [
     cell: (m) => (
       <div className="min-w-0">
         <p className="font-medium break-words text-foreground">{m.name}</p>
-        <p className="text-xs break-all text-muted-foreground">{m.email}</p>
+        {/* Empty for an org-wide member shown to a restricted manager: name only. */}
+        {m.email && <p className="text-xs break-all text-muted-foreground">{m.email}</p>}
       </div>
     ),
   },
@@ -79,7 +80,7 @@ function StaffCard({ member, onOpen }: { member: StaffMember; onOpen: Open }) {
           <p className="min-w-0 font-semibold break-words">{member.name}</p>
           <StaffStatus member={member} />
         </div>
-        <p className="text-sm break-all text-muted-foreground">{member.email}</p>
+        {member.email && <p className="text-sm break-all text-muted-foreground">{member.email}</p>}
         <p className="text-sm break-words">{rolesText(member)}</p>
         <p className="text-xs text-muted-foreground">{`Akses: ${accessText(member)}`}</p>
       </div>
@@ -109,7 +110,7 @@ function Unassigned({ members }: { members: StaffMember[] }) {
           <li key={m.user_id} className="flex min-w-0 items-center justify-between gap-3 p-4">
             <div className="min-w-0">
               <p className="font-medium break-words">{m.name}</p>
-              <p className="text-xs break-all text-muted-foreground">{m.email}</p>
+              {m.email && <p className="text-xs break-all text-muted-foreground">{m.email}</p>}
             </div>
             <Button
               variant="outline"

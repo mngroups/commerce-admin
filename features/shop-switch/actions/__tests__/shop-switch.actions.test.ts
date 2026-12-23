@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const listMyShops = vi.fn();
 vi.mock("../../active-shop", () => ({ listMyShops }));
 
-const { switchShop } = await import("../shop-switch.actions");
+const { getActiveShopCookie, switchShop } = await import("../shop-switch.actions");
 
 const set = vi.fn();
 const A = { id: "s-a", name: "Toko A", slug: "toko-a", logo_url: null };
@@ -38,5 +38,14 @@ describe("switchShop", () => {
     expect(await switchShop("")).toMatchObject({ ok: false });
     expect(await switchShop(7 as unknown as string)).toMatchObject({ ok: false });
     expect(listMyShops).not.toHaveBeenCalled();
+  });
+});
+
+describe("getActiveShopCookie", () => {
+  it("is the saved shop id, or null when none is saved", async () => {
+    vi.mocked(cookies).mockReturnValue({ get: () => ({ value: "s-a" }) } as never);
+    expect(await getActiveShopCookie()).toBe("s-a");
+    vi.mocked(cookies).mockReturnValue({ get: () => undefined } as never);
+    expect(await getActiveShopCookie()).toBeNull();
   });
 });

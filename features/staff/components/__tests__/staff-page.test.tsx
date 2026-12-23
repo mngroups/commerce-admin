@@ -325,6 +325,21 @@ describe("StaffPage", () => {
       }
     });
 
+    it("shows no email line for an org-wide member whose email the API hides", async () => {
+      orgWide = false;
+      const hidden = { ...DEWI, email: "" };
+      const emptyLines = () => document.querySelectorAll("p.break-all:empty");
+      list([ME, hidden]);
+      const { unmount } = renderShop(page());
+      await screen.findByText("Dewi");
+      expect(emptyLines()).toHaveLength(0);
+      unmount();
+      mobile = true;
+      const detail = within(await openDetail("Dewi"));
+      await detail.findByText(/Hanya pengelola semua toko/);
+      expect(emptyLines()).toHaveLength(0);
+    });
+
     it("offers a restricted manager the revoke but not the org-wide switch or removal", async () => {
       orgWide = false;
       const detail = within(await openDetail("Budi"));

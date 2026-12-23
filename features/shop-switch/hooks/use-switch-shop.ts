@@ -7,6 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 
 import { MENU_ITEMS } from "@/features/app-shell/constants/menu-items";
+import { SKIP_MUTATION_GUARD } from "@/lib/query/mutation-guard";
 import { toast } from "@/lib/toast";
 
 import { switchShop } from "../actions/shop-switch.actions";
@@ -34,6 +35,8 @@ export function useSwitchShop() {
   return useMutation({
     // Pass only the id: React Query would add a non-serializable context argument.
     mutationFn: async (shopId: string) => unwrapServerAction(await switchShop(shopId)),
+    // Picking a shop is how a tab catches up with another tab's choice: never refused for it.
+    meta: { [SKIP_MUTATION_GUARD]: true },
     onSuccess: () => {
       const screen = menuScreenOf(pathname);
       if (screen !== pathname) router.push(screen);

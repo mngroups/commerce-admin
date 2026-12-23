@@ -41,6 +41,9 @@ vi.mock("@/features/shop-switch/components/shop-list-error", () => ({
 vi.mock("@/features/shop-switch/components/active-shop-sync", () => ({
   ActiveShopSync: ({ shopId }: { shopId: string }) => <p>Menyimpan toko {shopId}</p>,
 }));
+vi.mock("@/features/shop-switch/components/active-shop-guard", () => ({
+  ActiveShopGuard: () => <span data-testid="active-shop-guard" />,
+}));
 vi.mock("@/features/shop/shop-context", () => ({
   ShopProvider: ({
     children,
@@ -192,6 +195,31 @@ describe("protected layout", () => {
     render(await ProtectedLayout({ children: <p>page</p> }));
     expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "s-a");
     expect(screen.getByText("page")).toBeInTheDocument();
+  });
+
+  it("guards against another tab's shop switch only while a shop of the list is managed", async () => {
+    const guarded = () => screen.queryByTestId("active-shop-guard") !== null;
+    headersGet.mockReturnValue(null);
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(guarded()).toBe(true);
+    cleanup();
+    // Several shops and none chosen: nothing to guard yet.
+    getActiveShop.mockResolvedValue({ shop: null, shops: [SHOP_A, SHOP_B], orgWide: true });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(guarded()).toBe(false);
+    cleanup();
+    // Operator screens act on the org, not the cookie's shop.
+    headersGet.mockReturnValue("/platform/toko");
+    server.canAccessRoute.mockResolvedValue(true);
+    getActiveShop.mockResolvedValue({ shop: SHOP_A, shops: [SHOP_A], orgWide: false });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(guarded()).toBe(false);
+    cleanup();
+    // Jual putus has no shop list.
+    headersGet.mockReturnValue(null);
+    env.isSingleShop.mockReturnValue(true);
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(guarded()).toBe(false);
   });
 
   it("says so in place of the page when the member has no shop", async () => {
