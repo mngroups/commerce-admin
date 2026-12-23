@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import { EMPTY_LOCATION } from "@/test-utils/fixtures/location";
 import { PLANS, SUBSCRIPTION } from "@/test-utils/fixtures/plan";
+import { PROTECTION } from "@/test-utils/fixtures/protection";
 import { SETTINGS } from "@/test-utils/fixtures/shop";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
@@ -20,6 +20,11 @@ const actions = {
   getPlatformLocationAction: vi.fn(),
   setPlatformLocationAction: vi.fn(),
   setPlatformSandboxAction: vi.fn(),
+  getProtectionAction: vi.fn(),
+  setProtectionAction: vi.fn(),
+  listShopRefundsAction: vi.fn(),
+  retryRefundAction: vi.fn(),
+  settleRefundAction: vi.fn(),
 };
 vi.mock("../../actions/platform-shops.actions", () => actions);
 
@@ -37,6 +42,8 @@ describe("ShopDetailPage — subscription", () => {
     actions.getSubscriptionAction.mockResolvedValue(SUBSCRIPTION);
     actions.listPlansAction.mockResolvedValue(PLANS);
     actions.getPlatformLocationAction.mockResolvedValue(EMPTY_LOCATION);
+    actions.getProtectionAction.mockResolvedValue(PROTECTION);
+    actions.listShopRefundsAction.mockResolvedValue({ items: [], total: 0 });
   });
 
   it("shows the shop and its subscription", async () => {
