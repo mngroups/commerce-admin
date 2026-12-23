@@ -229,6 +229,24 @@ describe("AppShell", () => {
     expect(group("Pengaturan").queryByText("Toko")).not.toBeInTheDocument();
   });
 
+  it("shows Add-ons to who may buy them, between Pemasaran and Pengaturan, SaaS only", () => {
+    renderShell(["shop.addon:manage", "shop.voucher:manage", "shop.settings:manage"]);
+    const entries = within(screen.getByRole("navigation", { name: "Menu" }))
+      .getAllByText(/./)
+      .map((el) => el.textContent);
+    // Group labels are not entries: Voucher is under Pemasaran, Toko under Pengaturan.
+    const at = entries.indexOf("Add-ons");
+    expect(at).toBe(entries.indexOf("Voucher") + 1);
+    expect(entries[at + 1]).toBe("Toko");
+  });
+
+  it("hides Add-ons without shop.addon:manage and in a single-shop deployment", () => {
+    renderShell(ALL);
+    expect(screen.queryByText("Add-ons")).not.toBeInTheDocument();
+    renderShell(["shop.addon:manage"], true);
+    expect(screen.queryByText("Add-ons")).not.toBeInTheDocument();
+  });
+
   it("logs out", () => {
     renderShell(null);
     fireEvent.click(screen.getByRole("button", { name: "Keluar" }));

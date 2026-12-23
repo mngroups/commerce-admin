@@ -305,6 +305,26 @@ export const GUIDE_TOPICS: GuideTopic[] = [
 
   // ── Kelola platform ─────────────────────────────────────────────────────────
   {
+    id: "add-ons",
+    section: "daily",
+    title: "Add-ons: jasa dari tim Omza",
+    summary: "Membeli jasa sekali kerja dari tim kami, misalnya setup iklan.",
+    href: "/add-ons",
+    linkLabel: "Add-ons",
+    steps: [
+      { text: "Buka “Add-ons”." },
+      { text: "Pilih jasa, lalu tekan “Lihat detail”." },
+      { text: "Isi data yang diminta, lalu tekan “Beli & bayar”." },
+      { text: "Selesaikan pembayaran di halaman yang terbuka." },
+      { text: "Pantau statusnya di “Riwayat pembelian”." },
+    ],
+    notes: [
+      "Tim kami mulai bekerja setelah pembayaran diterima, lalu menghubungi Anda lewat WhatsApp.",
+      "Belum sempat bayar? Buka pembeliannya dan tekan “Bayar”. Pembelian yang tidak dibayar dalam 14 hari dibatalkan otomatis.",
+      "Budget iklan dibayar langsung ke platform iklan, tidak termasuk harga jasa.",
+    ],
+  },
+  {
     id: "platform-toko",
     section: "platform",
     title: "Daftar toko dan paketnya",

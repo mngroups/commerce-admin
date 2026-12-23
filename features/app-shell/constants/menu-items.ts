@@ -8,6 +8,7 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  Sparkles,
   Users,
 } from "lucide-react";
 
@@ -26,6 +27,12 @@ export const PLATFORM_BILLING_HREF = "/platform/tagihan";
 /** Custom storefront themes, run by MN operators: hidden in a single-shop deployment. */
 export const PLATFORM_THEMES_HREF = "/platform/tema";
 
+/** Paid one-off services from MN (first: ads setup): hidden in a single-shop deployment. */
+export const ADDONS_HREF = "/add-ons";
+
+/** MN operators' add-on queue and catalog: hidden in a single-shop deployment. */
+export const PLATFORM_ADDONS_HREF = "/platform/add-ons";
+
 /** Visits and sales over 7/30/90 days (growth stage 2). */
 export const ANALYTICS_HREF = "/analisis";
 
@@ -42,6 +49,8 @@ export const SAAS_ONLY_HREFS: readonly string[] = [
   PLATFORM_THEMES_HREF,
   STOREFRONT_HREF,
   PLAN_HREF,
+  ADDONS_HREF,
+  PLATFORM_ADDONS_HREF,
 ];
 
 /**
@@ -87,6 +96,7 @@ export const MENU_ITEMS: AppShellEntry[] = [
     icon: Megaphone,
     children: [{ label: "Voucher", href: "/voucher" }],
   },
+  { label: "Add-ons", href: ADDONS_HREF, icon: Sparkles },
   {
     kind: "group",
     id: "pengaturan",
