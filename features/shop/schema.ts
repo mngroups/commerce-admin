@@ -168,6 +168,33 @@ export const codFormSchema = z.object({
 });
 export type CodSettings = z.output<typeof codFormSchema>;
 
+/** Biteship's plans, the monthly order quota each allows (Enterprise is by contract). */
+export const BITESHIP_PLANS = ["starter", "grow", "scale", "enterprise"] as const;
+export type BiteshipPlan = (typeof BITESHIP_PLANS)[number];
+export const BITESHIP_PLAN_OPTIONS: { value: BiteshipPlan; label: string }[] = [
+  { value: "starter", label: "Starter · 100 pesanan per bulan" },
+  { value: "grow", label: "Grow · 2.000 pesanan per bulan" },
+  { value: "scale", label: "Scale · 10.000 pesanan per bulan" },
+  { value: "enterprise", label: "Enterprise · pesanan per bulan sesuai kontrak" },
+];
+/** Which plan fits which monthly volume, so a new shop picks one before it opens. */
+export const BITESHIP_PLAN_ADVICE =
+  "Starter cukup untuk sampai 100 pesanan sebulan, Grow sampai 2.000, Scale sampai 10.000. Di atas itu, pakai Enterprise. Pilih paket yang muat untuk pesanan toko sebelum toko dibuka.";
+
+export const biteshipQuotaSchema = z.object({
+  plan: z.enum(BITESHIP_PLANS),
+  /** Null on Enterprise. */
+  limit: z.number().nullable(),
+  used: z.number(),
+  /** True from 80% of the limit. */
+  warn: z.boolean(),
+  /** Set after Biteship refused a booking for the monthly order quota. */
+  problem: z.object({ message: z.string(), since: z.string() }).nullable(),
+});
+export type BiteshipQuota = z.infer<typeof biteshipQuotaSchema>;
+export const biteshipPlanFormSchema = z.object({ biteship_plan: z.enum(BITESHIP_PLANS) });
+export type BiteshipPlanForm = z.infer<typeof biteshipPlanFormSchema>;
+
 export const shippingAccountSchema = z.object({
   mode: z.enum(["sandbox", "live"]),
   couriers: z.array(z.string()),
@@ -180,6 +207,8 @@ export const shippingAccountSchema = z.object({
   cod: z
     .object({ enabled: z.boolean(), limit: z.number() })
     .default({ enabled: false, limit: COD_LIMIT_DEFAULT }),
+  /** Biteship accounts only: the plan, this month's bookings and the quota warning. */
+  quota: biteshipQuotaSchema.nullable().default(null),
   webhook: z.object({ url: z.string(), header: z.string(), secret: z.string() }),
 });
 /** `GET /v1/shop/shipping-account`; connect, edit and disconnect answer the same. */

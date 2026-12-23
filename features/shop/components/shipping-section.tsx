@@ -29,9 +29,10 @@ import {
   useUpdateCod,
   useUpdateShipping,
 } from "../hooks/use-shipping-account";
-import { useShopSandbox } from "../hooks/use-shop-settings";
+import { useShopInTrial, useShopSandbox } from "../hooks/use-shop-settings";
 import {
   BITESHIP_DASHBOARD,
+  BITESHIP_PLAN_ADVICE,
   type ConnectShippingForm,
   codFormSchema,
   connectShippingFormSchema,
@@ -40,6 +41,7 @@ import {
   type ShippingSettings,
   shippingDetailsFormSchema,
 } from "../schema";
+import { BiteshipQuotaPanel } from "./biteship-quota";
 import { SettingsCard } from "./settings-card";
 import { ShippingFields } from "./shipping-fields";
 import { TryCourierModal } from "./try-courier-modal";
@@ -110,6 +112,7 @@ function ConnectForm({
           </p>
         </div>
         <ShippingFields control={form.control} couriers={available_couriers} />
+        <InfoNote type="info" title="Pilih paket Biteship" description={BITESHIP_PLAN_ADVICE} />
       </Form>
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && (
@@ -381,6 +384,7 @@ function Connected({
         </div>
       )}
       {account.problem && <PriceProblem problem={account.problem} />}
+      {account.quota && <BiteshipQuotaPanel quota={account.quota} />}
       <Webhook account={account} />
       <DetailsForm account={account} couriers={couriers} />
       <CodForm account={account} />
@@ -420,6 +424,7 @@ function Connected({
 function ShippingCard() {
   const { data, isLoading, isError, refetch } = useShippingAccount();
   const [replacing, setReplacing] = useState(false);
+  const inTrial = useShopInTrial();
   if (data?.available === false) return null;
 
   let body: React.ReactNode;
@@ -443,12 +448,22 @@ function ShippingCard() {
       />
     );
 
+  const required = inTrial && data?.available === true && !data.settings.account;
   return (
     <SettingsCard
       id="settings-shipping"
       title="Pengiriman"
       description="Ongkir asli dari kurir di halaman checkout, dan kurir dipesan langsung dari pesanan. Biaya dipotong dari saldo Biteship toko Anda."
     >
+      {required && (
+        <div className="mb-4">
+          <InfoNote
+            type="warning"
+            title="Wajib untuk toko di masa awal"
+            description="Toko di masa awal belum bisa menerima pesanan sebelum Biteship terhubung."
+          />
+        </div>
+      )}
       {body}
     </SettingsCard>
   );

@@ -67,6 +67,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     notes: [
       "Uang dari pembayaran online masuk langsung ke akun Xendit atau Midtrans toko Anda.",
       "COD hanya bisa dinyalakan dengan kunci Biteship asli, bukan kunci uji coba.",
+      "Biteship membatasi pesanan per bulan menurut paketnya (Starter 100, Grow 2.000, Scale 10.000). Isi “Paket” di “Pengiriman” supaya Omza memberi tahu saat kuota tinggal 20%. Kalau kuota habis, naikkan paket di dasbor Biteship lalu tekan “Periksa lagi”.",
       { text: "“Lokasi toko” diatur oleh tim Omza.", saasOnly: true },
     ],
   },

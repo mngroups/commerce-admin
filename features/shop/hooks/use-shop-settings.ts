@@ -27,6 +27,11 @@ export function useShopSandbox(): boolean {
   return Boolean(useShopSettings().data?.is_sandbox);
 }
 
+/** Masa awal: the shop has not graduated yet. False until the settings load. */
+export function useShopInTrial(): boolean {
+  return Boolean(useShopSettings().data?.in_trial);
+}
+
 /** The open shop's zone: every time on its pages follows it. WITA until the settings load. */
 export function useShopTimezone(): ShopTimezone {
   return useShopSettings().data?.timezone ?? DEFAULT_TIMEZONE;
