@@ -10,7 +10,7 @@ import { appVersion } from "@/features/brand/app-version";
 import { AppLogo } from "@/features/brand/components/app-logo";
 import { MonexaEgg } from "@/features/brand/components/brand";
 import { FrozenBanner } from "@/features/shop/components/frozen-banner";
-import { useActiveShopId } from "@/features/shop/shop-context";
+import { useActiveShopId, useSingleShop } from "@/features/shop/shop-context";
 import { ShopSwitcher } from "@/features/shop-switch/components/shop-switcher";
 import type { MyShop } from "@/features/shop-switch/schema";
 import { SupportButton } from "@/features/support/components/support-button";
@@ -54,6 +54,7 @@ export function AppShell({
   const menu = filterAppShellMenu(MENU_ITEMS, canOpen);
   const bottomNav = BOTTOM_NAV_ITEMS.filter((item) => canOpen(item.href));
   const activeShopId = useActiveShopId();
+  const singleShop = useSingleShop();
   const switcher =
     shop && shops.length > 1 ? <ShopSwitcher shops={shops} activeId={shop.id} /> : null;
 
@@ -100,8 +101,9 @@ export function AppShell({
         }}
       >
         <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-[calc(1rem+var(--safe-bottom))] md:px-8 md:py-8 xl:px-12">
-          {/* Shop data needs a shop: none while "Pilih toko" is up. */}
-          {activeShopId && <FrozenBanner />}
+          {/* Shop data is keyed by the active shop: not while "Pilih toko" is up, nor on the
+              operator screens, which are keyed by the org. */}
+          {activeShopId && (singleShop || shop?.id === activeShopId) && <FrozenBanner />}
           {children}
         </div>
         <MonexaEgg />

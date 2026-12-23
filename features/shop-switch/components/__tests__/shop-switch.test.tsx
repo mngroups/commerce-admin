@@ -14,6 +14,7 @@ const { ShopSwitcher } = await import("../shop-switcher");
 const { ChooseShopPage } = await import("../choose-shop-page");
 const { NoShopPage } = await import("../no-shop-page");
 const { ActiveShopSync } = await import("../active-shop-sync");
+const { ShopListError } = await import("../shop-list-error");
 
 const A = { id: "s-a", name: "Toko A", slug: "toko-a", logo_url: null };
 const B = { id: "s-b", name: "Toko B", slug: "toko-b", logo_url: null };
@@ -76,5 +77,35 @@ describe("shop switch", () => {
     await waitFor(() => expect(switchShop).toHaveBeenCalledTimes(1));
     expect(switchShop).toHaveBeenCalledWith("s-a");
     expect(useRouter().push).not.toHaveBeenCalled();
+  });
+
+  it("offers a retry when saving the only shop fails, and tries again", async () => {
+    switchShop.mockResolvedValueOnce({
+      ok: false,
+      error: { message: "Gagal menyimpan toko", status: 500 },
+    });
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderWithProviders(<ActiveShopSync shopId="s-a" />);
+    const retry = await screen.findByRole("button", { name: "Coba lagi" });
+    expect(screen.getAllByText("Gagal menyimpan toko").length).toBeGreaterThan(0);
+    await user.click(retry);
+    await waitFor(() => expect(switchShop).toHaveBeenCalledTimes(2));
+    expect(switchShop).toHaveBeenLastCalledWith("s-a");
+  });
+
+  it("asks for the shop list again on retry", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderWithProviders(<ShopListError />);
+    expect(screen.getByText(/Daftar toko tidak dapat dimuat/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+    expect(useRouter().refresh).toHaveBeenCalled();
+  });
+
+  it("links an operator without a shop to the operator screens", () => {
+    renderWithProviders(<NoShopPage operator={{ href: "/platform/toko", label: "Daftar toko" }} />);
+    expect(screen.getByRole("link", { name: "Buka Daftar toko" })).toHaveAttribute(
+      "href",
+      "/platform/toko"
+    );
   });
 });

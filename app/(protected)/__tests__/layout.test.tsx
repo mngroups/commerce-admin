@@ -31,7 +31,12 @@ vi.mock("@/features/shop-switch/components/choose-shop-page", () => ({
   ),
 }));
 vi.mock("@/features/shop-switch/components/no-shop-page", () => ({
-  NoShopPage: () => <p>Belum ada toko untuk akun ini</p>,
+  NoShopPage: ({ operator }: { operator: { href: string; label: string } | null }) => (
+    <p data-operator={operator?.href ?? ""}>Belum ada toko untuk akun ini</p>
+  ),
+}));
+vi.mock("@/features/shop-switch/components/shop-list-error", () => ({
+  ShopListError: () => <p>Daftar toko tidak dapat dimuat</p>,
 }));
 vi.mock("@/features/shop-switch/components/active-shop-sync", () => ({
   ActiveShopSync: ({ shopId }: { shopId: string }) => <p>Menyimpan toko {shopId}</p>,
@@ -208,6 +213,79 @@ describe("protected layout", () => {
     expect(screen.queryByText("page")).not.toBeInTheDocument();
     expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "");
     expect(screen.getByTestId("app-shell")).toHaveAttribute("data-shop", "");
+  });
+
+  it("lets an operator without a shop open the operator screens", async () => {
+    headersGet.mockReturnValue("/platform/toko");
+    server.canAccessRoute.mockResolvedValue(true);
+    getActiveShop.mockResolvedValue({ shop: null, shops: [], orgWide: false });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("page")).toBeInTheDocument();
+    expect(screen.queryByText("Belum ada toko untuk akun ini")).not.toBeInTheDocument();
+    // Operator data is keyed by the org.
+    expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "o1");
+  });
+
+  it("skips the pick and the stale-shop fix on operator screens", async () => {
+    headersGet.mockReturnValue("/platform/tagihan");
+    server.canAccessRoute.mockResolvedValue(true);
+    getActiveShop.mockResolvedValue({ shop: null, shops: [SHOP_A, SHOP_B], orgWide: true });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("page")).toBeInTheDocument();
+    cleanup();
+    cookieValues({ mc_active_shop: "s-gone" });
+    getActiveShop.mockResolvedValue({ shop: SHOP_A, shops: [SHOP_A], orgWide: false });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("page")).toBeInTheDocument();
+    expect(screen.getByTestId("app-shell")).toHaveAttribute("data-shop", "");
+  });
+
+  it("points an operator without a shop to the operator screens from a seller page", async () => {
+    headersGet.mockReturnValue("/dashboard");
+    server.canAccessRoute.mockImplementation(async (path: string) => path !== "/platform/toko");
+    getActiveShop.mockResolvedValue({ shop: null, shops: [], orgWide: false });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("Belum ada toko untuk akun ini")).toHaveAttribute(
+      "data-operator",
+      "/platform/tagihan"
+    );
+    cleanup();
+    server.canAccessRoute.mockImplementation(async (path: string) => !path.startsWith("/platform"));
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("Belum ada toko untuk akun ini")).toHaveAttribute("data-operator", "");
+  });
+
+  it("offers a retry in place of a seller page when the shop list fails, and asks again", async () => {
+    headersGet.mockReturnValue("/pesanan");
+    server.canAccessRoute.mockResolvedValue(true);
+    getActiveShop.mockRejectedValueOnce(new Error("timeout"));
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("Daftar toko tidak dapat dimuat")).toBeInTheDocument();
+    expect(screen.queryByText("page")).not.toBeInTheDocument();
+    expect(screen.getByTestId("app-shell")).toBeInTheDocument();
+    expect(screen.getByTestId("shop")).toHaveAttribute("data-shop-id", "");
+    cleanup();
+    // "Coba lagi" re-renders the layout: the list is asked for again.
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(getActiveShop).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("page")).toBeInTheDocument();
+  });
+
+  it("keeps operator screens up when the shop list fails", async () => {
+    headersGet.mockReturnValue("/platform/toko");
+    server.canAccessRoute.mockResolvedValue(true);
+    getActiveShop.mockRejectedValueOnce(new Error("timeout"));
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("page")).toBeInTheDocument();
+  });
+
+  it("lets a session-expiry redirect from the shop list through", async () => {
+    headersGet.mockReturnValue("/pesanan");
+    const redirect = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;replace;/logout;307;",
+    });
+    getActiveShop.mockRejectedValueOnce(redirect);
+    await expect(ProtectedLayout({ children: <p>page</p> })).rejects.toBe(redirect);
   });
 
   it("replaces a saved shop that is no longer the member's before showing the page", async () => {
