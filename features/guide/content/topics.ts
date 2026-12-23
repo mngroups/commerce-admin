@@ -65,7 +65,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         href: "/pengaturan/pembayaran",
       },
       {
-        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: di “Pembayaran” → “Pembayaran online”, pilih Xendit atau Midtrans, isi kunci dari akun gateway Anda, lalu tekan tombol Hubungkan.",
+        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: di “Pembayaran” → “Pembayaran online”, pilih Xendit atau Midtrans, isi kunci dari akun gateway Anda, lalu tekan tombol Hubungkan. Toko di masa awal juga harus menyetujui pengembalian dana otomatis: di “Persetujuan pengembalian dana” pada halaman yang sama, centang “Saya sudah membaca dan menyetujui persetujuan ini”, lalu tekan “Setujui”.",
         href: "/pengaturan/pembayaran",
       },
       {
@@ -84,6 +84,8 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     notes: [
       "Uang dari pembayaran online masuk langsung ke akun Xendit atau Midtrans toko Anda.",
       "COD hanya bisa dinyalakan dengan kunci Biteship asli, bukan kunci uji coba.",
+      "Tombol “Tarik persetujuan” menghentikan pembayaran online: toko hanya menerima bayar di tempat (COD).",
+      "Biteship membatasi pesanan per bulan menurut paketnya (Starter 100, Grow 2.000, Scale 10.000). Isi “Paket” di “Pengiriman & pesanan” supaya Omza memberi tahu saat kuota tinggal 20%. Kalau kuota habis, naikkan paket di dasbor Biteship lalu tekan “Periksa lagi”.",
       { text: "“Lokasi toko” di “Profil toko” diatur oleh tim Omza.", saasOnly: true },
     ],
   },
@@ -216,6 +218,8 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       "Pesanan COD yang tidak dijawab dalam 24 jam dibatalkan otomatis. Pesanan COD wajib dikirim lewat “Pesan kurir”.",
       "Paket COD yang ditolak pembeli kembali ke toko. Tekan “Barang sudah diterima” saat barang sampai.",
       "Pesanan transfer yang telat dibayar masih bisa dikonfirmasi dari tab “Kedaluwarsa”, paling lama 7 hari.",
+      "Toko di masa awal wajib mengirim lewat “Pesan kurir”. Pesanan yang dilindungi menampilkan batas kirim di “Perlindungan pembeli”; lewat dari itu pesanan dibatalkan dan dana dikembalikan otomatis.",
+      "Kalau ada pemberitahuan bahwa toko sedang tidak menerima pesanan, hubungi tim Omza untuk membuka toko lagi.",
     ],
   },
   {

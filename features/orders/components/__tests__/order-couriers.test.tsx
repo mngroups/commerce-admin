@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BOOKABLE, COURIER, ORDER_RATES } from "@/test-utils/fixtures/order";
+import { SHIPPING_ACCOUNT, SHIPPING_SETTINGS } from "@/test-utils/fixtures/shop";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
@@ -25,6 +26,8 @@ const actions = {
   refundOrderAction: vi.fn(),
 };
 vi.mock("../../actions/orders.actions", () => actions);
+const shipping = { getShippingAccountAction: vi.fn(), checkQuotaAction: vi.fn() };
+vi.mock("@/features/shop/actions/shipping-account.actions", () => shipping);
 const { OrderDetailPage } = await import("../order-detail-page");
 
 const user = userEvent.setup();
@@ -47,6 +50,7 @@ const panel = () => within(screen.getByRole("region", { name: "Kurir" }));
 describe("booking a courier from the order", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    shipping.getShippingAccountAction.mockResolvedValue({ available: false });
     actions.getCourierRatesAction.mockResolvedValue(ORDER_RATES);
   });
 
@@ -254,5 +258,50 @@ describe("following a booked courier", () => {
     expect(modal.getByText(/Rp\s?235\.500/)).toBeInTheDocument();
     await user.click(modal.getByRole("button", { name: "Catat" }));
     await waitFor(() => expect(actions.refundOrderAction).toHaveBeenCalledWith("o1"));
+  });
+});
+
+describe("the shop's Biteship quota on the order", () => {
+  const settings = (problem: object | null) => ({
+    ...SHIPPING_SETTINGS,
+    account: { ...SHIPPING_ACCOUNT, quota: { ...SHIPPING_ACCOUNT.quota, problem } },
+  });
+  const PROBLEM = { message: "Kuota habis.", since: "2026-12-22T03:00:00.000Z" };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("shows the problem with Periksa lagi, and clears it", async () => {
+    shipping.getShippingAccountAction.mockResolvedValue({
+      available: true,
+      settings: settings(PROBLEM),
+    });
+    shipping.checkQuotaAction.mockResolvedValue(ok(settings(null)));
+    await open(order("paid", { status: "failed", failure: "limit" }));
+    expect(await panel().findByText("Kuota pesanan Biteship habis")).toBeVisible();
+    await user.click(panel().getByRole("button", { name: "Periksa lagi" }));
+    await waitFor(() => expect(shipping.checkQuotaAction).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(panel().queryByText("Kuota pesanan Biteship habis")).not.toBeInTheDocument()
+    );
+  });
+
+  it("keeps the shop's quota notice off a courier that did not fail", async () => {
+    shipping.getShippingAccountAction.mockResolvedValue({
+      available: true,
+      settings: settings(PROBLEM),
+    });
+    await open(order("paid", { status: "pending" }));
+    await waitFor(() => expect(panel().getByText("Menunggu dijemput")).toBeVisible());
+    expect(panel().queryByText("Kuota pesanan Biteship habis")).not.toBeInTheDocument();
+  });
+
+  it("shows nothing while the quota is fine", async () => {
+    shipping.getShippingAccountAction.mockResolvedValue({
+      available: true,
+      settings: settings(null),
+    });
+    await open(order("paid", { status: "failed", failure: "limit" }));
+    await waitFor(() => expect(shipping.getShippingAccountAction).toHaveBeenCalled());
+    expect(panel().queryByRole("button", { name: "Periksa lagi" })).not.toBeInTheDocument();
   });
 });

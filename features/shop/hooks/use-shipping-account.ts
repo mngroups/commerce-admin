@@ -7,15 +7,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 
 import {
+  checkQuotaAction,
   checkShippingAction,
   connectShippingAction,
   disconnectShippingAction,
   getShippingAccountAction,
   tryCourierAction,
+  updateBiteshipPlanAction,
   updateCodAction,
   updateShippingAction,
 } from "../actions/shipping-account.actions";
 import type {
+  BiteshipPlanForm,
   CodSettings,
   ConnectShippingForm,
   ShippingDetailsForm,
@@ -88,4 +91,14 @@ export function useTryCourier() {
     mutationFn: async (form: TryCourierForm) => unwrapServerAction(await tryCourierAction(form)),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
+}
+
+export function useUpdateBiteshipPlan() {
+  return useSettingsMutation(async (form: BiteshipPlanForm) =>
+    unwrapServerAction(await updateBiteshipPlanAction(form))
+  );
+}
+
+export function useCheckQuota() {
+  return useSettingsMutation(async (_: undefined) => unwrapServerAction(await checkQuotaAction()));
 }

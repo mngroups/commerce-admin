@@ -98,6 +98,15 @@ describe("ShippingSection", () => {
     expect(region.queryByDisplayValue("biteship_live.1")).not.toBeInTheDocument();
   });
 
+  it("advises which Biteship plan fits which volume, set after connecting", async () => {
+    renderShop(<ShippingSection />);
+    const region = await card();
+    expect(region.getByText("Paket Biteship yang cocok")).toBeInTheDocument();
+    expect(region.getByText(/Starter cukup untuk sampai 100 pesanan sebulan/)).toBeInTheDocument();
+    expect(region.getByText(/diatur setelah akun dihubungkan/)).toBeInTheDocument();
+    expect(region.queryByText(/Pilih paket/)).not.toBeInTheDocument();
+  });
+
   it("warns about the Starter plan above three couriers", async () => {
     renderShop(<ShippingSection />);
     const region = await card();

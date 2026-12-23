@@ -3,6 +3,7 @@
 import { useSingleShop } from "../shop-context";
 import { AdvancedDisclosure } from "./advanced-disclosure";
 import { BankSection } from "./bank-section";
+import { CodOnlyWarning } from "./cod-only-warning";
 import { InfoSection } from "./info-section";
 import { LocationSection } from "./location-section";
 import { MarketingSection } from "./marketing-section";
@@ -44,6 +45,7 @@ export function PaymentSettingsPage() {
     >
       {(settings) => (
         <>
+          {!settings.orders_frozen && <CodOnlyWarning />}
           <BankSection settings={settings} />
           <PaymentSection />
         </>

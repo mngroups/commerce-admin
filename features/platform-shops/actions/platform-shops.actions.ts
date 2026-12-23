@@ -1,10 +1,18 @@
 "use server";
 
 import { ApiError, wrapServerAction } from "@mono/auth";
+import { z } from "zod";
 
 import { type ShopLocation, shopLocationSchema } from "@/features/shop/location-schema";
 import { apiData } from "@/lib/api";
-
+import {
+  type Protection,
+  type ProtectionBody,
+  protectionSchema,
+  type ShopRefundList,
+  type ShopRefundParams,
+  shopRefundListSchema,
+} from "../protection-schema";
 import {
   type CreateShopBody,
   type PlatformShop,
@@ -102,6 +110,47 @@ export async function setPlatformLocationAction(id: string, body: ShopLocation) 
       `${shopPath(id)}/location`,
       { method: "PUT", body: JSON.stringify(body) },
       shopLocationSchema
+    )
+  );
+}
+
+/** The shop's buyer protection: masa awal, deliveries, refunds, freeze and its history. */
+export async function getProtectionAction(id: string): Promise<Protection> {
+  return apiData(`${shopPath(id)}/protection`, { method: "GET" }, protectionSchema);
+}
+
+/** Graduate, return to masa awal, freeze or unfreeze; the note is required. */
+export async function setProtectionAction(id: string, body: ProtectionBody) {
+  return wrapServerAction(() =>
+    apiData(
+      `${shopPath(id)}/protection`,
+      { method: "POST", body: JSON.stringify(body) },
+      protectionSchema
+    )
+  );
+}
+
+export async function listShopRefundsAction(
+  id: string,
+  params: ShopRefundParams
+): Promise<ShopRefundList> {
+  return apiData(`${shopPath(id)}/refunds`, { method: "GET", params }, shopRefundListSchema);
+}
+
+const refundPath = (id: string) => `/v1/platform/refunds/${encodeURIComponent(id)}`;
+
+/** Sends a failed or manual refund again; 409 when its gateway has no refund method. */
+export async function retryRefundAction(id: string) {
+  return wrapServerAction(() => apiData(`${refundPath(id)}/retry`, { method: "POST" }, z.null()));
+}
+
+/** The seller refunded the buyer outside Omza. */
+export async function settleRefundAction(id: string, note: string) {
+  return wrapServerAction(() =>
+    apiData(
+      `${refundPath(id)}/settle`,
+      { method: "POST", body: JSON.stringify({ note }) },
+      z.null()
     )
   );
 }

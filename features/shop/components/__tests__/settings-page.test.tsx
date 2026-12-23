@@ -88,6 +88,23 @@ describe("SettingsPage (overview)", () => {
     expect(screen.queryByTestId("settings-notices")).not.toBeInTheDocument();
   });
 
+  it("lists the masa awal rules above the rows for a trial shop, not for a frozen or graduated one", async () => {
+    getShopSettingsAction.mockResolvedValue({ ...SETTINGS, in_trial: true });
+    const { unmount } = renderShop(<SettingsPage />);
+    expect(await screen.findByText("Toko di masa awal")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-notices")).toBeInTheDocument();
+    unmount();
+    getShopSettingsAction.mockResolvedValue({
+      ...SETTINGS,
+      in_trial: true,
+      orders_frozen: { at: "2026-12-20T00:00:00Z", reason: "operator" },
+    });
+    renderShop(<SettingsPage />);
+    await screen.findByText(SETTINGS.name);
+    expect(screen.queryByText("Toko di masa awal")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("settings-notices")).not.toBeInTheDocument();
+  });
+
   it("ends with the powered-by-Monexa credit, below every row", () => {
     renderShop(<SettingsPage />, { permissions: ALL });
     const credit = screen.getByText("powered by").parentElement as HTMLElement;

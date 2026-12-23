@@ -5,6 +5,7 @@ import { ApiError, wrapServerAction } from "@mono/auth";
 import { apiData } from "@/lib/api";
 
 import {
+  type BiteshipPlanForm,
   type CodSettings,
   type ConnectShippingForm,
   type ShippingDetailsForm,
@@ -65,5 +66,17 @@ export async function checkShippingAction() {
 export async function tryCourierAction(form: TryCourierForm) {
   return wrapServerAction(() =>
     apiData(`${PATH}/try`, { method: "POST", body: JSON.stringify(form) }, tryCourierResultSchema)
+  );
+}
+
+/** Tells Omza which Biteship plan the shop is on, so it can warn before the quota runs out. */
+export async function updateBiteshipPlanAction(form: BiteshipPlanForm) {
+  return write("PATCH", form);
+}
+
+/** "Periksa lagi" for the order quota: clears the mark, so the next refused booking sets it anew. */
+export async function checkQuotaAction() {
+  return wrapServerAction(() =>
+    apiData(`${PATH}/quota-check`, { method: "POST" }, shippingSettingsSchema)
   );
 }

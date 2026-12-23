@@ -53,6 +53,28 @@ describe("PlatformShopsPage", () => {
     expect(within(row).getByText("Mode uji")).toBeInTheDocument();
   });
 
+  it("badges frozen and masa awal shops", async () => {
+    actions.listPlatformShopsAction.mockResolvedValue({
+      items: [
+        { ...SETTINGS, in_trial: true },
+        {
+          ...SETTINGS,
+          id: "s2",
+          name: "Toko Beku",
+          orders_frozen: { at: "2026-12-21T03:00:00.000Z", reason: "operator" },
+        },
+      ],
+      total: 2,
+    });
+    renderShop(<PlatformShopsPage />);
+    const first = (await screen.findByText("Toko Contoh")).closest("tr") as HTMLElement;
+    expect(within(first).getByText("Masa awal")).toBeInTheDocument();
+    expect(within(first).queryByText("Dibekukan")).not.toBeInTheDocument();
+    const second = screen.getByText("Toko Beku").closest("tr") as HTMLElement;
+    expect(within(second).getByText("Dibekukan")).toBeInTheDocument();
+    expect(within(second).queryByText("Masa awal")).not.toBeInTheDocument();
+  });
+
   it("creates a shop after validating the org id and slug", async () => {
     actions.createPlatformShopAction.mockResolvedValue(ok(SETTINGS));
     renderShop(<PlatformShopsPage />);

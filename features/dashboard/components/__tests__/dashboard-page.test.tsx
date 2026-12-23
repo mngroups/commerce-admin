@@ -11,6 +11,10 @@ vi.mock("../../hooks/use-dashboard", () => ({ useDashboard }));
 let timezone = "Asia/Makassar";
 vi.mock("@/features/shop/hooks/use-shop-settings", () => ({ useShopTimezone: () => timezone }));
 
+vi.mock("@/features/shop/components/refund-consent-notice", () => ({
+  RefundConsentNotice: () => <p>refund consent notice</p>,
+}));
+
 const { DashboardPage } = await import("../dashboard-page");
 
 const DAY_MS = 24 * 60 * 60 * 1000;

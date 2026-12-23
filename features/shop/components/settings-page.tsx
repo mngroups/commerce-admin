@@ -12,6 +12,7 @@ import { useShopSettings } from "../hooks/use-shop-settings";
 import type { ShopSettings } from "../schema";
 import { SETTINGS_PAGES } from "../settings-links";
 import { useSingleShop } from "../shop-context";
+import { ProtectionNotice } from "./protection-notice";
 import { SandboxNote } from "./sandbox-note";
 
 type Row = {
@@ -112,14 +113,17 @@ function SettingsRow({
 }
 
 /**
- * Notices that concern every setting, above the rows: Mode uji today. Add a settings-wide
- * notice (such as buyer protection) here, not on a sub-page.
+ * Notices that concern every setting, above the rows: Mode uji and the masa-awal rules of buyer
+ * protection. Add a settings-wide notice here, not on a sub-page. A frozen shop gets its notice
+ * from the banner on every screen, so it is not repeated here.
  */
 function SettingsNotices({ settings }: { settings?: ShopSettings }) {
-  if (!settings?.is_sandbox) return null;
+  const protection = !!settings && !settings.orders_frozen && settings.in_trial;
+  if (!settings?.is_sandbox && !protection) return null;
   return (
     <div data-testid="settings-notices" className="min-w-0 space-y-3">
-      <SandboxNote />
+      {settings?.is_sandbox && <SandboxNote />}
+      {protection && <ProtectionNotice settings={settings} />}
     </div>
   );
 }

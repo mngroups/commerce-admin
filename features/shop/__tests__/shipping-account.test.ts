@@ -47,6 +47,8 @@ describe("shipping account data", () => {
     await actions.updateShippingAction(DETAILS);
     await actions.disconnectShippingAction();
     await actions.checkShippingAction();
+    await actions.updateBiteshipPlanAction({ biteship_plan: "grow" });
+    await actions.checkQuotaAction();
     apiData.mockResolvedValue({ rates: [COURIER_RATE], booking: null });
     expect(await actions.tryCourierAction({ postal_code: "12810" })).toEqual({
       ok: true,
@@ -57,6 +59,8 @@ describe("shipping account data", () => {
       [PATH, "PATCH", JSON.stringify(DETAILS)],
       [PATH, "DELETE", undefined],
       [`${PATH}/check`, "POST", undefined],
+      [PATH, "PATCH", '{"biteship_plan":"grow"}'],
+      [`${PATH}/quota-check`, "POST", undefined],
       [`${PATH}/try`, "POST", '{"postal_code":"12810"}'],
     ]);
   });

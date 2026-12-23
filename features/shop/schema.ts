@@ -1,4 +1,4 @@
-import { CHANNEL_TYPES } from "@mono/commerce";
+import { CHANNEL_TYPES, FREEZE_REASONS } from "@mono/commerce";
 import { z } from "zod";
 import { intField } from "@/lib/form-fields";
 import { rupiahField } from "@/lib/money";
@@ -37,6 +37,13 @@ export const shopSettingsSchema = z.object({
   billing_email: z.string().nullable(),
   /** Mode uji: payments and shipping are simulations. Only Omza operators switch it. */
   is_sandbox: z.boolean().default(false),
+  /** Masa awal: the shop has not yet graduated from buyer protection's first-orders rules. */
+  in_trial: z.boolean().default(false),
+  /** Null while the shop takes orders; else when and why Omza stopped them. */
+  orders_frozen: z
+    .object({ at: z.string(), reason: z.enum(FREEZE_REASONS) })
+    .nullable()
+    .default(null),
   created_at: z.string(),
 });
 export type ShopSettings = z.infer<typeof shopSettingsSchema>;
@@ -161,6 +168,33 @@ export const codFormSchema = z.object({
 });
 export type CodSettings = z.output<typeof codFormSchema>;
 
+/** Biteship's plans, the monthly order quota each allows (Enterprise is by contract). */
+export const BITESHIP_PLANS = ["starter", "grow", "scale", "enterprise"] as const;
+export type BiteshipPlan = (typeof BITESHIP_PLANS)[number];
+export const BITESHIP_PLAN_OPTIONS: { value: BiteshipPlan; label: string }[] = [
+  { value: "starter", label: "Starter · 100 pesanan per bulan" },
+  { value: "grow", label: "Grow · 2.000 pesanan per bulan" },
+  { value: "scale", label: "Scale · 10.000 pesanan per bulan" },
+  { value: "enterprise", label: "Enterprise · pesanan per bulan sesuai kontrak" },
+];
+/** Which plan fits which monthly volume; the plan itself is set after connecting. */
+export const BITESHIP_PLAN_ADVICE =
+  "Starter cukup untuk sampai 100 pesanan sebulan, Grow sampai 2.000, Scale sampai 10.000. Di atas itu, pakai Enterprise. Paket Biteship toko diatur setelah akun dihubungkan, jadi pilih yang muat untuk pesanan toko sebelum toko dibuka.";
+
+export const biteshipQuotaSchema = z.object({
+  plan: z.enum(BITESHIP_PLANS),
+  /** Null on Enterprise. */
+  limit: z.number().nullable(),
+  used: z.number(),
+  /** True from 80% of the limit. */
+  warn: z.boolean(),
+  /** Set after Biteship refused a booking for the monthly order quota. */
+  problem: z.object({ message: z.string(), since: z.string() }).nullable(),
+});
+export type BiteshipQuota = z.infer<typeof biteshipQuotaSchema>;
+export const biteshipPlanFormSchema = z.object({ biteship_plan: z.enum(BITESHIP_PLANS) });
+export type BiteshipPlanForm = z.infer<typeof biteshipPlanFormSchema>;
+
 export const shippingAccountSchema = z.object({
   mode: z.enum(["sandbox", "live"]),
   couriers: z.array(z.string()),
@@ -173,6 +207,8 @@ export const shippingAccountSchema = z.object({
   cod: z
     .object({ enabled: z.boolean(), limit: z.number() })
     .default({ enabled: false, limit: COD_LIMIT_DEFAULT }),
+  /** Biteship accounts only: the plan, this month's bookings and the quota warning. */
+  quota: biteshipQuotaSchema.nullable().default(null),
   webhook: z.object({ url: z.string(), header: z.string(), secret: z.string() }),
 });
 /** `GET /v1/shop/shipping-account`; connect, edit and disconnect answer the same. */
@@ -358,3 +394,18 @@ export function serverEventsPatch(
     patch.meta_test_event_code = values.meta_test_event_code;
   return patch;
 }
+
+/** GET, POST /v1/shop/refund-consent: the seller's consent to automatic refunds. */
+export const refundConsentViewSchema = z.object({
+  /** Only a shop in its masa awal must consent before it takes online payments. */
+  required: z.boolean(),
+  /** The newest text version. */
+  version: z.string(),
+  /** The consent that stands, of any version; null when none or withdrawn. */
+  consent: z
+    .object({ version: z.string(), accepted_at: z.string(), accepted_by_name: z.string() })
+    .nullable(),
+  /** The standing consent covers the newest version. */
+  current: z.boolean(),
+});
+export type RefundConsentView = z.infer<typeof refundConsentViewSchema>;

@@ -1,5 +1,8 @@
+import { Can } from "@mono/auth/react";
 import { Badge, InfoNote } from "@mono/ui";
 
+import { QuotaProblem } from "@/features/shop/components/biteship-quota";
+import { useShippingAccount } from "@/features/shop/hooks/use-shipping-account";
 import { BITESHIP_DASHBOARD } from "@/features/shop/schema";
 import { formatRupiah } from "@/lib/money";
 
@@ -48,6 +51,13 @@ export function DashboardLink({ failure }: { failure: string | null | undefined 
   );
 }
 
+/** The shop's Biteship order quota ran out: the same notice and "Periksa lagi" as in Pengaturan. */
+function ShopQuotaProblem() {
+  const { data } = useShippingAccount();
+  const problem = data?.available === true ? (data.settings.account?.quota?.problem ?? null) : null;
+  return problem && <QuotaProblem problem={problem} />;
+}
+
 /** Where the order's courier stands, what it costs and where to follow it. */
 export function CourierPanel({ courier }: { courier: OrderCourier }) {
   const { status, cost, failure, tracking_url } = courier;
@@ -93,6 +103,11 @@ export function CourierPanel({ courier }: { courier: OrderCourier }) {
             </>
           }
         />
+      )}
+      {(failure === "limit" || status === "failed") && (
+        <Can perm="shop.settings:manage">
+          <ShopQuotaProblem />
+        </Can>
       )}
       {tracking_url?.startsWith("https://") && status !== "failed" && (
         <a

@@ -34,6 +34,8 @@ function ShopStatus({ shop }: { shop: PlatformShop }) {
       ) : (
         <StatusLabel tone="danger">Ditangguhkan</StatusLabel>
       )}
+      {shop.orders_frozen && <StatusLabel tone="danger">Dibekukan</StatusLabel>}
+      {shop.in_trial && <StatusLabel tone="warning">Masa awal</StatusLabel>}
       {shop.is_sandbox && <StatusLabel tone="warning">Mode uji</StatusLabel>}
     </span>
   );

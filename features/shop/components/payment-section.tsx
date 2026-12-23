@@ -32,6 +32,7 @@ import {
   PROVIDER_NAMES,
   paymentAccountFormSchema,
 } from "../schema";
+import { REFUND_CONSENT_ANCHOR, RefundConsentCard } from "./refund-consent-card";
 import { SettingsCard } from "./settings-card";
 
 const EMPTY: Record<PaymentProvider, PaymentAccountForm> = {
@@ -260,7 +261,7 @@ function Connected({ account, onReplace }: { account: PaymentAccount; onReplace:
   );
 }
 
-function PaymentCard() {
+function PaymentCard({ onConnected }: { onConnected: () => void }) {
   const { data, isLoading, isError, refetch } = usePaymentAccount();
   const [replacing, setReplacing] = useState(false);
 
@@ -275,7 +276,10 @@ function PaymentCard() {
       <ConnectForm
         initial={data.account?.provider}
         onCancel={replacing ? () => setReplacing(false) : undefined}
-        onDone={() => setReplacing(false)}
+        onDone={() => {
+          setReplacing(false);
+          onConnected();
+        }}
       />
     );
   else body = <Connected account={data.account} onReplace={() => setReplacing(true)} />;
@@ -293,9 +297,18 @@ function PaymentCard() {
 
 /** Settings card for online payment; owners and staff with shop.settings:manage only. */
 export function PaymentSection() {
+  // A trial shop that has just connected a gateway still owes its refund consent: take it there.
+  const toConsent = () =>
+    // After the connect has rendered, so a card that was waiting for the gateway is in place.
+    setTimeout(
+      () =>
+        document.getElementById(REFUND_CONSENT_ANCHOR)?.scrollIntoView?.({ behavior: "smooth" }),
+      0
+    );
   return (
     <Can perm="shop.settings:manage">
-      <PaymentCard />
+      <PaymentCard onConnected={toConsent} />
+      <RefundConsentCard />
     </Can>
   );
 }

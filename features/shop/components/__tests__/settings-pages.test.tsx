@@ -35,6 +35,9 @@ vi.mock("../../actions/shipping-account.actions", () => ({
   tryCourierAction: vi.fn(),
 }));
 
+const consentActions = { getRefundConsentAction: vi.fn() };
+vi.mock("../../actions/refund-consent.actions", () => consentActions);
+
 const getShopPlanAction = vi.fn();
 vi.mock("@/features/plan/actions/plan.actions", () => ({ getShopPlanAction }));
 vi.mock("../../actions/location.actions", () => ({
@@ -67,11 +70,32 @@ describe("settings sub-pages", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     actions.getShopSettingsAction.mockResolvedValue(SETTINGS);
+    consentActions.getRefundConsentAction.mockResolvedValue({
+      required: false,
+      version: "2026-12-22",
+      consent: null,
+      current: false,
+    });
     getShopPlanAction.mockResolvedValue(DOMAIN_PLAN);
     actions.getShopMarketingAction.mockResolvedValue(MARKETING);
     actions.updateShopSettingsAction.mockImplementation(async (patch) =>
       ok({ ...SETTINGS, ...patch })
     );
+  });
+
+  it("warns on Pembayaran when a trial shop can take neither online payment nor COD", async () => {
+    consentActions.getRefundConsentAction.mockResolvedValue({
+      required: true,
+      version: "2026-12-22",
+      consent: null,
+      current: false,
+    });
+    actions.getShopSettingsAction.mockResolvedValue({ ...SETTINGS, in_trial: true });
+    renderShop(<PaymentSettingsPage />);
+    expect(await screen.findByText("Toko belum bisa menerima pesanan")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("region", { name: "Persetujuan pengembalian dana" })
+    ).toBeInTheDocument();
   });
 
   it("saves only the changed profile field", async () => {

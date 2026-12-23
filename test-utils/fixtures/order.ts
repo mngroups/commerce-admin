@@ -30,6 +30,10 @@ export const ORDER: Order = {
   shipment: { courier: "Flat", service: "Reguler", tracking_number: null },
   courier: null,
   can_book: false,
+  can_ship_manually: true,
+  ship_deadline_at: null,
+  buyer_protected: false,
+  refund: null,
   lines: [
     {
       variant_id: "v1",
