@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import { intField } from "@/lib/form-fields";
-
 /** GET /v1/catalog/categories, one item. */
 export const categorySchema = z.object({
   id: z.string(),
@@ -12,10 +10,15 @@ export const categorySchema = z.object({
 export const categoryListSchema = z.object({ items: z.array(categorySchema) });
 
 export type Category = z.infer<typeof categorySchema>;
-export type CategoryBody = { name: string; position: number };
+/** `position` is left out on a rename so it never undoes a drag made meanwhile. */
+export type CategoryBody = { name: string; position?: number };
 
 export const categoryFormSchema = z.object({
   name: z.string().trim().min(1, "Nama kategori wajib diisi").max(80, "Maksimal 80 karakter"),
-  position: intField({ min: 0, max: 9999, message: "Urutan 0–9999" }),
 });
 export type CategoryFormInput = z.input<typeof categoryFormSchema>;
+
+/** Position first, then name: the order the API and the storefront list them in. */
+export function byPosition(a: Category, b: Category): number {
+  return a.position - b.position || a.name.localeCompare(b.name, "id");
+}

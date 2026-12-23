@@ -31,6 +31,9 @@
     "*.{js,cjs,mjs,ts,tsx,json,jsonc,css,md}": "biome check --write --no-errors-on-unmatched"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.9.2",
     "@mono/auth": "^0.5.0",
     "@mono/commerce": "^0.18.0",
