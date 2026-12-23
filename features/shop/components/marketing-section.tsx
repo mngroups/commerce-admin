@@ -42,6 +42,11 @@ const FIELDS = [
     "Verifikasi Google Search Console",
     "Tempel kode atau tag meta dari Search Console (metode tag HTML)",
   ],
+  [
+    "bing_site_verification",
+    "Kode verifikasi Bing",
+    "Bing Webmaster Tools → Settings → Verify ownership → HTML meta tag; salin isi `content`",
+  ],
 ] as const;
 
 const toForm = (m: ShopMarketing): Input => ({
@@ -49,6 +54,7 @@ const toForm = (m: ShopMarketing): Input => ({
   meta_pixel_id: m.meta_pixel_id ?? "",
   tiktok_pixel_id: m.tiktok_pixel_id ?? "",
   google_site_verification: m.google_site_verification ?? "",
+  bing_site_verification: m.bing_site_verification ?? "",
 });
 
 function MarketingForm({ marketing }: { marketing: ShopMarketing }) {
@@ -77,7 +83,7 @@ function MarketingForm({ marketing }: { marketing: ShopMarketing }) {
     <SettingsCard
       id="settings-marketing"
       title="Pemasaran"
-      description="Pasang pixel dan verifikasi Search Console untuk toko Anda."
+      description="Pasang pixel dan verifikasi Search Console dan Bing Webmaster untuk toko Anda."
       onSubmit={submit}
       canSave={isValid && isDirty}
       saving={save.isPending}

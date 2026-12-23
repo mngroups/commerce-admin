@@ -7,6 +7,8 @@ import {
   formatShare,
   funnelSteps,
   isEmpty,
+  operatorLabel,
+  pageKindLabel,
   partialTrackingSince,
   rateDelta,
   share,
@@ -132,6 +134,7 @@ describe("labels", () => {
   it("names known sources and devices and keeps unknown ones", () => {
     expect(sourceLabel("direct")).toBe("Langsung");
     expect(sourceLabel("whatsapp")).toBe("WhatsApp");
+    expect(sourceLabel("ai")).toBe("AI (ChatGPT, Perplexity, dll.)");
     expect(sourceLabel("line")).toBe("line");
     expect(deviceLabel("mobile")).toBe("Ponsel");
     expect(deviceLabel("watch")).toBe("watch");
@@ -147,5 +150,17 @@ describe("partialTrackingSince", () => {
     expect(
       partialTrackingSince({ ...ANALYTICS, daily: [], tracking_since: "2026-12-18" })
     ).toBeNull();
+  });
+});
+
+describe("AI crawl labels", () => {
+  it("names operators and page kinds, and falls back", () => {
+    expect(operatorLabel("openai")).toBe("OpenAI (ChatGPT)");
+    expect(operatorLabel("newbot")).toBe("newbot");
+    expect(pageKindLabel("home")).toBe("Beranda");
+    expect(pageKindLabel("product")).toBe("Produk");
+    expect(pageKindLabel("category")).toBe("Kategori");
+    expect(pageKindLabel("info")).toBe("Info toko");
+    expect(pageKindLabel("weird")).toBe("Lainnya");
   });
 });

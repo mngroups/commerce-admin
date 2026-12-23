@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { OPEN_PLAN, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 
 import {
+  aiLock,
   domainLock,
   exportLock,
   productLock,
@@ -126,5 +127,21 @@ describe("seoLock", () => {
     expect(seoLock(OPEN_PLAN)).toBeNull();
     expect(seoLock(undefined)).toBeNull();
     expect(seoLock({ ...SHOP_PLAN, single_shop: true })).toBeNull();
+  });
+});
+
+describe("aiLock", () => {
+  it("locks Mulai and opens Tumbuh, while loading or single shop", () => {
+    expect(aiLock(SHOP_PLAN)).toBe(
+      "Info toko, FAQ produk, dan laporan Dibaca AI tersedia mulai paket Tumbuh."
+    );
+    expect(aiLock(OPEN_PLAN)).toBeNull();
+    expect(aiLock(undefined)).toBeNull();
+    expect(aiLock({ ...SHOP_PLAN, single_shop: true })).toBeNull();
+  });
+
+  it("reads a missing key as locked", () => {
+    const { ai_visibility: _, ...limits } = OPEN_PLAN.limits!;
+    expect(aiLock({ ...OPEN_PLAN, limits: limits as never })).not.toBeNull();
   });
 });

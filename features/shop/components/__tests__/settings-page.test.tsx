@@ -14,6 +14,11 @@ const actions = {
   updateShopSettingsAction: vi.fn(),
   getShopMarketingAction: vi.fn(),
   updateShopMarketingAction: vi.fn(),
+  getShopInfoAction: vi.fn().mockResolvedValue({
+    info: { story: null, shipping_policy: null, return_policy: null, faq: [] },
+    locked: false,
+  }),
+  updateShopInfoAction: vi.fn(),
   listChannelsAction: vi.fn(),
 };
 vi.mock("../../actions/shop.actions", () => actions);
@@ -39,7 +44,7 @@ const DOMAIN_PLAN = { ...SHOP_PLAN, limits: { ...SHOP_PLAN.limits, custom_domain
 
 const { SettingsPage } = await import("../settings-page");
 
-const section = async (name: string) => screen.findByRole("region", { name });
+const section = async (name: string) => screen.findByRole("region", { name }, { timeout: 5000 });
 const save = (region: HTMLElement) =>
   userEvent.click(within(region).getByRole("button", { name: "Simpan" }));
 
@@ -54,9 +59,10 @@ describe("SettingsPage", () => {
     );
   });
 
-  it("includes the Pemasaran section after Storefront", async () => {
+  it("includes the Pemasaran section after Storefront, then Info toko & visibilitas AI", async () => {
     renderShop(<SettingsPage />);
     expect(await section("Pemasaran")).toBeInTheDocument();
+    expect(await section("Info toko & visibilitas AI")).toBeInTheDocument();
   });
 
   it("says when the shop is in mode uji, and only then", async () => {

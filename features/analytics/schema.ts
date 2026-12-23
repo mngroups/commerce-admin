@@ -58,6 +58,14 @@ export const analyticsSchema = z.object({
       })
     )
     .nullable(),
+  /** AI crawler reads of the shop (by user agent); `locked` without ai_visibility, then all 0. */
+  ai_crawls: z.object({
+    locked: z.boolean(),
+    total: z.number(),
+    by_operator: z.array(z.object({ operator: z.string(), hits: z.number() })),
+    by_day: z.array(z.object({ day: z.string(), hits: z.number() })),
+    by_page_kind: z.array(z.object({ page_kind: z.string(), hits: z.number() })),
+  }),
 });
 
 export type Analytics = z.infer<typeof analyticsSchema>;

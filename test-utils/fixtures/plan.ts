@@ -16,6 +16,7 @@ export const SHOP_PLAN: ShopPlan = {
     themes: 1,
     marketplace_channels: 0,
     seo_overrides: false,
+    ai_visibility: false,
   },
   limits_plan_name: "Omza Mulai",
   usage: { products: 42 },
@@ -44,6 +45,7 @@ export const OPEN_PLAN: ShopPlan = {
     themes: null,
     marketplace_channels: 0,
     seo_overrides: true,
+    ai_visibility: true,
   },
   limits_plan_name: "Omza Tumbuh",
   unlocks: {
@@ -75,6 +77,7 @@ const LIMITS = {
   max_staff: 1,
   custom_logo: false,
   seo_overrides: false,
+  ai_visibility: false,
 };
 export const PLANS: Plan[] = [
   {
@@ -100,6 +103,7 @@ export const PLANS: Plan[] = [
     mall_fee_bps: 200,
     limits: {
       ...LIMITS,
+      ai_visibility: true,
       max_products: 1000,
       custom_domain: true,
       vouchers: true,

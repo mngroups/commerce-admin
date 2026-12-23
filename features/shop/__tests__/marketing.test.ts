@@ -46,6 +46,7 @@ describe("marketing data", () => {
     };
     expect(shopMarketingSchema.parse(old)).toEqual({
       ...old,
+      bing_site_verification: null,
       meta_test_event_code: null,
       meta_capi_token_set: false,
       tiktok_events_token_set: false,
@@ -109,6 +110,7 @@ describe("marketing data", () => {
         meta_pixel_id: "",
         tiktok_pixel_id: "",
         google_site_verification: "",
+        bing_site_verification: "",
         ...v,
       });
     expect(parse({}).data).toEqual({
@@ -116,6 +118,7 @@ describe("marketing data", () => {
       meta_pixel_id: null,
       tiktok_pixel_id: null,
       google_site_verification: null,
+      bing_site_verification: null,
     });
     expect(parse({ ga4_id: " g-abc123 " }).data?.ga4_id).toBe("G-ABC123");
     expect(parse({ ga4_id: "UA-1" }).success).toBe(false);
@@ -127,6 +130,14 @@ describe("marketing data", () => {
     expect(parse({ tiktok_pixel_id: "short" }).success).toBe(false);
     expect(parse({ google_site_verification: "abc" }).success).toBe(false);
     expect(parse({ google_site_verification: "abcdefghij_-" }).success).toBe(true);
+    const bing = "0123456789abcdef0123456789ABCDEF";
+    expect(parse({ bing_site_verification: bing }).data?.bing_site_verification).toBe(bing);
+    expect(
+      parse({ bing_site_verification: `<meta name="msvalidate.01" content="${bing}" />` }).data
+        ?.bing_site_verification
+    ).toBe(bing);
+    expect(parse({ bing_site_verification: "abc" }).success).toBe(false);
+    expect(parse({ bing_site_verification: "g".repeat(32) }).success).toBe(false);
   });
 
   it("extracts the content of a pasted meta tag", () => {

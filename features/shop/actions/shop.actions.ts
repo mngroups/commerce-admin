@@ -1,7 +1,11 @@
 "use server";
 
 import { wrapServerAction } from "@mono/auth";
-
+import {
+  type ShopInfo,
+  type ShopInfoResponse,
+  shopInfoResponseSchema,
+} from "@/features/geo/schema";
 import { apiData } from "@/lib/api";
 
 import {
@@ -40,5 +44,17 @@ export async function getShopMarketingAction(): Promise<ShopMarketing> {
 export async function updateShopMarketingAction(patch: ShopMarketingPatch) {
   return wrapServerAction(() =>
     apiData(MARKETING, { method: "PATCH", body: JSON.stringify(patch) }, shopMarketingSchema)
+  );
+}
+
+const INFO = "/v1/shop/info";
+
+export async function getShopInfoAction(): Promise<ShopInfoResponse> {
+  return apiData(INFO, { method: "GET" }, shopInfoResponseSchema);
+}
+
+export async function updateShopInfoAction(info: ShopInfo) {
+  return wrapServerAction(() =>
+    apiData(INFO, { method: "PUT", body: JSON.stringify(info) }, shopInfoResponseSchema)
   );
 }

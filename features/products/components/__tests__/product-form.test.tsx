@@ -74,6 +74,7 @@ const PRODUCT: Product = {
   media: [],
   seo_title: null,
   seo_description: null,
+  faq: [],
   created_at: "2026-12-10T00:00:00Z",
   updated_at: "2026-12-10T00:00:00Z",
 };
@@ -116,6 +117,7 @@ describe("ProductForm (create)", () => {
         status: "draft",
         seo_title: null,
         seo_description: null,
+        faq: [],
         variants: [
           {
             sku: "KAOS-1",
@@ -402,11 +404,79 @@ describe("ProductForm SEO", () => {
     expect(
       await screen.findByText("SEO per produk tersedia mulai paket Tumbuh.")
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Lihat paket" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "Lihat paket" })[0]).toHaveAttribute(
       "href",
       "/pengaturan/paket"
     );
     expect(field(screen, "Judul SEO")).toBeDisabled();
     expect(field(screen, "Deskripsi SEO")).toBeDisabled();
+  });
+});
+
+describe("ProductForm FAQ", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getShopPlanAction.mockResolvedValue(OPEN_PLAN);
+  });
+
+  it("adds, fills and saves FAQ items with the create body", async () => {
+    actions.createProductAction.mockResolvedValue(ok({ ...PRODUCT, id: "p9" }));
+    renderShop(<ProductForm mode="create" />);
+    expect(screen.getByRole("heading", { name: "FAQ produk" })).toBeInTheDocument();
+    await fillSimple();
+    await user.click(screen.getByRole("button", { name: "Tambah pertanyaan" }));
+    await user.type(field(screen, "Pertanyaan 1"), "  Bahannya apa?  ");
+    await user.type(field(screen, "Jawaban 1"), "Katun combed 30s");
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() =>
+      expect(actions.createProductAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          faq: [{ question: "Bahannya apa?", answer: "Katun combed 30s" }],
+        })
+      )
+    );
+  });
+
+  it("flags a half-filled item and stops at ten items", async () => {
+    renderShop(<ProductForm mode="create" />);
+    await fillSimple();
+    const add = screen.getByRole("button", { name: "Tambah pertanyaan" });
+    await user.click(add);
+    await user.type(field(screen, "Pertanyaan 1"), "Bahannya apa?");
+    expect(await screen.findByText("Tulis jawabannya")).toBeInTheDocument();
+    await waitFor(() => expect(save()).toBeDisabled());
+    for (let i = 0; i < 9; i++) await user.click(add);
+    expect(screen.getByText("10/10")).toBeInTheDocument();
+    expect(add).toBeDisabled();
+  });
+
+  it("patches only the FAQ when only it changed", async () => {
+    const saved = { ...PRODUCT, faq: [{ question: "Satu?", answer: "A" }] };
+    actions.updateProductAction.mockResolvedValue(ok(saved));
+    renderShop(<ProductForm mode="edit" product={saved} />);
+    expect(field(screen, "Pertanyaan 1")).toHaveValue("Satu?");
+    await user.click(screen.getByRole("button", { name: "Hapus pertanyaan 1" }));
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() =>
+      expect(actions.updateProductAction).toHaveBeenCalledWith("p1", { faq: [] })
+    );
+  });
+
+  it("is locked on Mulai and open on Tumbuh", async () => {
+    getShopPlanAction.mockResolvedValue(SHOP_PLAN);
+    const { unmount } = renderShop(<ProductForm mode="create" />);
+    expect(
+      await screen.findByText(/FAQ produk, dan laporan Dibaca AI tersedia mulai paket Tumbuh/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tambah pertanyaan" })).toBeDisabled();
+    unmount();
+    getShopPlanAction.mockResolvedValue(OPEN_PLAN);
+    renderShop(<ProductForm mode="create" />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Tambah pertanyaan" })).toBeEnabled()
+    );
+    expect(screen.queryByText(/laporan Dibaca AI tersedia/)).not.toBeInTheDocument();
   });
 });

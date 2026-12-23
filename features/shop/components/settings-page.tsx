@@ -9,6 +9,7 @@ import { PoweredBy } from "@/features/brand/components/brand";
 import { useShopSettings } from "../hooks/use-shop-settings";
 import { useSingleShop } from "../shop-context";
 import { BankSection } from "./bank-section";
+import { InfoSection } from "./info-section";
 import { LocationSection } from "./location-section";
 import { MarketingSection } from "./marketing-section";
 import { OrderSection } from "./order-section";
@@ -53,6 +54,7 @@ export function SettingsPage() {
         <OrderSection settings={settings} />
         <StorefrontSection settings={settings} />
         <MarketingSection />
+        <InfoSection />
         {!singleShop && <LocationSection />}
         <StaffSection />
       </div>
