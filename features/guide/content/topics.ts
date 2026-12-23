@@ -138,8 +138,11 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       { text: "Isi nama dan email, lalu pilih perannya." },
       { text: "Tekan “Tambah”. Kalau muncul password sementara, berikan kepada staf itu." },
       { text: "Untuk mengubah peran atau menonaktifkan staf, tekan “Lihat detail” pada barisnya." },
+      { text: "Untuk menarik akses dari toko yang sedang dibuka, tekan “Cabut akses toko ini”." },
     ],
     notes: [
+      "Kolom “Akses” menunjukkan apakah staf bisa membuka “Semua toko” atau hanya “Toko ini”.",
+      "Pengelola semua toko bisa menyalakan “Akses semua toko” saat menambah staf, dan memberi akses toko ini lewat “Belum punya akses toko”.",
       "Password sementara hanya tampil sekali. Staf wajib menggantinya saat pertama masuk.",
       "Staf hanya melihat menu yang boleh ia buka.",
       "Jumlah staf dibatasi paket. Anda sendiri ikut dihitung.",

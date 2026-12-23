@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFormDraft } from "@mono/hooks/form-draft";
-import { Button, DynamicModal, FloatingInput, Form } from "@mono/ui";
+import { Button, DynamicModal, FloatingInput, Form, Label, Switch } from "@mono/ui";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -11,10 +11,19 @@ import { type AddedStaff, type AddStaffValues, addStaffFormSchema } from "../sch
 import { RolePicker } from "./role-picker";
 import { TemporaryPassword } from "./temporary-password";
 
-const EMPTY: AddStaffValues = { email: "", name: "", role_ids: [] };
+const EMPTY: AddStaffValues = { email: "", name: "", role_ids: [], org_wide: false };
 
 /** Adds a person, then shows how they sign in. The password lives only in this state. */
-export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AddStaffModal({
+  open,
+  orgWide,
+  onClose,
+}: {
+  open: boolean;
+  /** The caller reaches every shop: only then may they add someone for every shop. */
+  orgWide: boolean;
+  onClose: () => void;
+}) {
   const [added, setAdded] = useState<AddedStaff | null>(null);
   const add = useAddStaff(setAdded);
   const form = useForm<AddStaffValues>({
@@ -40,7 +49,11 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
     setAdded(null);
     onClose();
   };
-  const submit = form.handleSubmit((values) => add.mutate(values, { onSuccess: clearDraft }));
+  const submit = form.handleSubmit(({ org_wide, ...values }) =>
+    add.mutate(orgWide && org_wide ? { ...values, org_wide: true } : values, {
+      onSuccess: clearDraft,
+    })
+  );
 
   if (added) {
     return (
@@ -91,6 +104,22 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
             name="role_ids"
             render={({ field }) => <RolePicker value={field.value} onChange={field.onChange} />}
           />
+          {orgWide && (
+            <Controller
+              control={form.control}
+              name="org_wide"
+              render={({ field }) => (
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="staff-org-wide">Akses semua toko</Label>
+                  <Switch
+                    id="staff-org-wide"
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                </div>
+              )}
+            />
+          )}
         </form>
       </Form>
     </DynamicModal>

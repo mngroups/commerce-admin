@@ -8,6 +8,9 @@ const actions = {
   listStaffAction: vi.fn(),
   listStaffRolesAction: vi.fn(),
   addStaffAction: vi.fn(),
+  grantStaffAccessAction: vi.fn(),
+  revokeStaffAccessAction: vi.fn(),
+  setStaffOrgWideAction: vi.fn(),
   setStaffRolesAction: vi.fn(),
   setStaffActiveAction: vi.fn(),
   removeStaffAction: vi.fn(),
@@ -42,11 +45,18 @@ const expectRefreshed = async () => {
 describe("staff hooks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    actions.listStaffAction.mockResolvedValue([BUDI]);
+    actions.listStaffAction.mockResolvedValue({ items: [BUDI], unassigned: [] });
     getStaffUsageAction.mockResolvedValue({ max: 5, used: 1 });
     actions.setStaffRolesAction.mockResolvedValue(ok(BUDI));
     actions.setStaffActiveAction.mockResolvedValue(ok(BUDI));
-    actions.removeStaffAction.mockResolvedValue(ok({ user_id: BUDI.user_id }));
+    actions.removeStaffAction.mockResolvedValue(
+      ok({ user_id: BUDI.user_id, removed_from_org: true })
+    );
+    actions.grantStaffAccessAction.mockResolvedValue(ok(BUDI));
+    actions.revokeStaffAccessAction.mockResolvedValue(
+      ok({ user_id: BUDI.user_id, removed_from_org: false })
+    );
+    actions.setStaffOrgWideAction.mockResolvedValue(ok(BUDI));
     actions.resetStaffPasswordAction.mockResolvedValue(ok({ temporary_password: "Rahasia-1" }));
   });
 
@@ -54,6 +64,9 @@ describe("staff hooks", () => {
     ["roles", hooks.useSetStaffRoles, { userId: "u-budi", roleIds: ["r1"] }],
     ["access", hooks.useSetStaffActive, { userId: "u-budi", active: false }],
     ["removal", hooks.useRemoveStaff, "u-budi"],
+    ["a grant", hooks.useGrantStaffAccess, "u-budi"],
+    ["a revoke", hooks.useRevokeStaffAccess, "u-budi"],
+    ["org-wide access", hooks.useSetStaffOrgWide, { userId: "u-budi", orgWide: true }],
   ])("refreshes the list and the usage after a change of %s", async (_name, hook, vars) => {
     const { wrapper } = await setup();
     const { result } = renderHook(() => hook(), { wrapper });

@@ -8,12 +8,12 @@ const actions = await import("../staff.actions");
 describe("staff actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    apiData.mockResolvedValue({ items: [] });
+    apiData.mockResolvedValue({ items: [], unassigned: [] });
   });
   const call = () => apiData.mock.calls[0].slice(0, 2);
 
   it("lists staff and roles", async () => {
-    expect(await actions.listStaffAction()).toEqual([]);
+    expect(await actions.listStaffAction()).toEqual({ items: [], unassigned: [] });
     expect(call()).toEqual(["/v1/shop/staff", { method: "GET" }]);
     apiData.mockClear();
     expect(await actions.listStaffRolesAction()).toEqual([]);
@@ -24,9 +24,23 @@ describe("staff actions", () => {
     const body = { email: "b@t.id", name: "B", role_ids: ["r1"] };
     expect(await actions.addStaffAction(body)).toEqual({
       ok: true,
-      data: { items: [] },
+      data: { items: [], unassigned: [] },
     });
     expect(call()).toEqual(["/v1/shop/staff", { method: "POST", body: JSON.stringify(body) }]);
+  });
+
+  it("grants, revokes and widens access", async () => {
+    await actions.grantStaffAccessAction("u/1");
+    expect(call()).toEqual(["/v1/shop/staff/u%2F1/access", { method: "POST" }]);
+    apiData.mockClear();
+    await actions.revokeStaffAccessAction("u/1");
+    expect(call()).toEqual(["/v1/shop/staff/u%2F1/access", { method: "DELETE" }]);
+    apiData.mockClear();
+    await actions.setStaffOrgWideAction("u/1", true);
+    expect(call()).toEqual([
+      "/v1/shop/staff/u%2F1/org-wide",
+      { method: "PUT", body: '{"org_wide":true}' },
+    ]);
   });
 
   it("saves roles", async () => {

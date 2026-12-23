@@ -5,6 +5,8 @@ import { contractKeys } from "@/test-utils/contract";
 import {
   addedStaffSchema,
   addStaffFormSchema,
+  removedStaffSchema,
+  staffListSchema,
   staffMemberSchema,
   staffPasswordSchema,
   staffRoleSchema,
@@ -15,6 +17,10 @@ const keys = (schema: { shape: object }) => Object.keys(schema.shape).sort();
 describe("staff schemas mirror the API", () => {
   it("members, roles, the added member and passwords", () => {
     expect(keys(staffMemberSchema)).toEqual(contractKeys("/v1/shop/staff", "get", "items"));
+    expect(keys(staffListSchema)).toEqual(["items", "unassigned"]);
+    expect(keys(removedStaffSchema)).toEqual(
+      contractKeys("/v1/shop/staff/{userId}/access", "delete")
+    );
     expect(keys(staffRoleSchema)).toEqual(contractKeys("/v1/shop/staff/roles", "get", "items"));
     expect(keys(addedStaffSchema)).toEqual(contractKeys("/v1/shop/staff", "post"));
     expect(keys(staffPasswordSchema)).toEqual(

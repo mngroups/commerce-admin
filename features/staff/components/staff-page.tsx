@@ -17,8 +17,9 @@ import { ListEmpty, ListError } from "@/components/list-states";
 import { PlanLockNotice } from "@/features/plan/components/plan-lock-notice";
 import { useShopPlan, useStaffUsage } from "@/features/plan/hooks/use-shop-plan";
 import { staffLock, staffText } from "@/features/plan/lock";
+import { toast } from "@/lib/toast";
 
-import { useStaff } from "../hooks/use-staff";
+import { useGrantStaffAccess, useStaff } from "../hooks/use-staff";
 import type { StaffMember } from "../schema";
 import { AddStaffModal } from "./add-staff-modal";
 import { StaffDetailModal } from "./staff-detail-modal";
@@ -27,6 +28,7 @@ import { StaffStatus } from "./staff-status";
 const MODES = ["add", "detail"] as const;
 type Open = (userId: string) => void;
 
+const accessText = (m: StaffMember) => (m.access === "org_wide" ? "Semua toko" : "Toko ini");
 const rolesText = (m: StaffMember) => m.roles.map((r) => r.name).join(", ") || "–";
 
 /** "Lihat detail", or "Kamu" on the user's own row: nobody changes their own access. */
@@ -59,6 +61,7 @@ const columns = (onOpen: Open): TableColumn<StaffMember>[] => [
     ),
   },
   { id: "roles", header: "Peran", minWidth: 140, cell: rolesText },
+  { id: "access", header: "Akses", cell: accessText },
   { id: "status", header: "Status", cell: (m) => <StaffStatus member={m} /> },
   {
     id: "actions",
@@ -78,6 +81,7 @@ function StaffCard({ member, onOpen }: { member: StaffMember; onOpen: Open }) {
         </div>
         <p className="text-sm break-all text-muted-foreground">{member.email}</p>
         <p className="text-sm break-words">{rolesText(member)}</p>
+        <p className="text-xs text-muted-foreground">{`Akses: ${accessText(member)}`}</p>
       </div>
       <div className="flex justify-end border-t bg-muted/30 px-4 py-2.5">
         <RowAction member={member} onOpen={onOpen} />
@@ -86,10 +90,53 @@ function StaffCard({ member, onOpen }: { member: StaffMember; onOpen: Open }) {
   );
 }
 
-export function StaffPage() {
+/** Org members with no shop yet; an org-wide manager gives them this one. */
+function Unassigned({ members }: { members: StaffMember[] }) {
+  const grant = useGrantStaffAccess();
+  if (members.length === 0) return null;
+  return (
+    <section className="space-y-3" aria-labelledby="staff-unassigned">
+      <div>
+        <h2 id="staff-unassigned" className="text-base font-semibold">
+          Belum punya akses toko
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Anggota organisasi yang belum bisa membuka toko mana pun.
+        </p>
+      </div>
+      <ul className="divide-y rounded-2xl border bg-card">
+        {members.map((m) => (
+          <li key={m.user_id} className="flex min-w-0 items-center justify-between gap-3 p-4">
+            <div className="min-w-0">
+              <p className="font-medium break-words">{m.name}</p>
+              <p className="text-xs break-all text-muted-foreground">{m.email}</p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-10 shrink-0"
+              aria-label={`Beri akses toko ini ${m.name}`}
+              disabled={grant.isPending}
+              onClick={() =>
+                grant.mutate(m.user_id, { onSuccess: () => toast.success("Akses toko diberikan") })
+              }
+            >
+              Beri akses toko ini
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** `orgWide`: the caller reaches every shop of the org (from `GET /v1/shop/mine`). */
+export function StaffPage({ orgWide }: { orgWide: boolean }) {
   const isMobile = useIsMobile();
   const { modal, openModal, closeModal } = useModalParam(MODES);
-  const { data: staff = [], isLoading, isError, refetch } = useStaff();
+  const { data, isLoading, isError, refetch } = useStaff();
+  const staff = data?.items ?? [];
+  const unassigned = orgWide ? (data?.unassigned ?? []) : [];
   const plan = useShopPlan().data;
   const usage = useStaffUsage().data;
   const lock = staffLock(plan, usage);
@@ -121,7 +168,7 @@ export function StaffPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl min-w-0 space-y-6 md:space-y-8">
+    <div className="mx-auto max-w-4xl min-w-0 space-y-6 md:space-y-8">
       <PageHeader
         title="Staf"
         subtitle="Siapa yang bisa membuka toko ini, dan perannya"
@@ -141,8 +188,9 @@ export function StaffPage() {
         <p className="text-sm text-muted-foreground">{`Staf ${staffText(usage)}`}</p>
       )}
       {body}
-      <AddStaffModal open={modal?.mode === "add"} onClose={closeModal} />
-      <StaffDetailModal member={target ?? null} onClose={closeModal} />
+      <Unassigned members={unassigned} />
+      <AddStaffModal open={modal?.mode === "add"} orgWide={orgWide} onClose={closeModal} />
+      <StaffDetailModal member={target ?? null} orgWide={orgWide} onClose={closeModal} />
     </div>
   );
 }

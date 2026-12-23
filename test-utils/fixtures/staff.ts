@@ -38,6 +38,24 @@ export const BUDI: StaffMember = {
   access: "shop",
   shop_ids: ["s1"],
 };
+/** A partner member who reaches every shop of the org. */
+export const DEWI: StaffMember = {
+  ...BUDI,
+  user_id: "u-dewi",
+  name: "Dewi",
+  email: "dewi@partner.id",
+  access: "org_wide",
+  shop_ids: [],
+};
+/** An org member with no shop yet. */
+export const EKA: StaffMember = {
+  ...BUDI,
+  user_id: "u-eka",
+  name: "Eka",
+  email: "eka@toko.id",
+  roles: [],
+  shop_ids: [],
+};
 export const CITRA: StaffMember = {
   ...BUDI,
   user_id: "u-citra",

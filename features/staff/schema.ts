@@ -14,7 +14,12 @@ export const staffMemberSchema = z.object({
   access: z.enum(["org_wide", "shop"]),
   shop_ids: z.array(z.string()),
 });
-export const staffListSchema = z.object({ items: z.array(staffMemberSchema) });
+/** `unassigned`: org members with no shop yet; only an org-wide caller gets any. */
+export const staffListSchema = z.object({
+  items: z.array(staffMemberSchema),
+  unassigned: z.array(staffMemberSchema),
+});
+export type StaffList = z.infer<typeof staffListSchema>;
 export type StaffMember = z.infer<typeof staffMemberSchema>;
 
 export const staffRoleSchema = z.object({
@@ -35,12 +40,18 @@ export const addedStaffSchema = z.object({
   temporary_password: z.string().optional(),
 });
 export const staffPasswordSchema = z.object({ temporary_password: z.string() });
-export const removedStaffSchema = z.object({ user_id: z.string() });
+/** `removed_from_org`: the member had no shop left and left the organization too. */
+export const removedStaffSchema = z.object({
+  user_id: z.string(),
+  removed_from_org: z.boolean(),
+});
 
 export const addStaffFormSchema = z.object({
   email: z.string().trim().max(254, "Maksimal 254 karakter").pipe(z.email("Email tidak valid")),
   name: z.string().trim().min(1, "Wajib diisi").max(100, "Maksimal 100 karakter"),
   role_ids: z.array(z.string()).min(1, "Pilih minimal satu peran"),
+  /** Every shop of the org instead of this one; only an org-wide manager may ask. */
+  org_wide: z.boolean().optional(),
 });
 export type AddStaffValues = z.infer<typeof addStaffFormSchema>;
 

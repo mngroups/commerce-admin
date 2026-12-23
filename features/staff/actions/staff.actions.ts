@@ -8,7 +8,7 @@ import {
   type AddStaffValues,
   addedStaffSchema,
   removedStaffSchema,
-  type StaffMember,
+  type StaffList,
   type StaffRole,
   staffListSchema,
   staffMemberSchema,
@@ -19,8 +19,8 @@ import {
 const STAFF = "/v1/shop/staff";
 const member = (userId: string) => `${STAFF}/${encodeURIComponent(userId)}`;
 
-export async function listStaffAction(): Promise<StaffMember[]> {
-  return (await apiData(STAFF, { method: "GET" }, staffListSchema)).items;
+export async function listStaffAction(): Promise<StaffList> {
+  return apiData(STAFF, { method: "GET" }, staffListSchema);
 }
 
 export async function listStaffRolesAction(): Promise<StaffRole[]> {
@@ -59,5 +59,30 @@ export async function removeStaffAction(userId: string) {
 export async function resetStaffPasswordAction(userId: string) {
   return wrapServerAction(() =>
     apiData(`${member(userId)}/reset-password`, { method: "POST" }, staffPasswordSchema)
+  );
+}
+
+/** Gives the member access to the active shop. */
+export async function grantStaffAccessAction(userId: string) {
+  return wrapServerAction(() =>
+    apiData(`${member(userId)}/access`, { method: "POST" }, staffMemberSchema)
+  );
+}
+
+/** Takes the active shop from the member; one with no shop left also leaves the org. */
+export async function revokeStaffAccessAction(userId: string) {
+  return wrapServerAction(() =>
+    apiData(`${member(userId)}/access`, { method: "DELETE" }, removedStaffSchema)
+  );
+}
+
+/** Org-wide callers only: every shop of the org, or only the active one. */
+export async function setStaffOrgWideAction(userId: string, orgWide: boolean) {
+  return wrapServerAction(() =>
+    apiData(
+      `${member(userId)}/org-wide`,
+      { method: "PUT", body: JSON.stringify({ org_wide: orgWide }) },
+      staffMemberSchema
+    )
   );
 }

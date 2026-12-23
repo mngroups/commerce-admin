@@ -10,11 +10,14 @@ import { toast } from "@/lib/toast";
 
 import {
   addStaffAction,
+  grantStaffAccessAction,
   listStaffAction,
   listStaffRolesAction,
   removeStaffAction,
   resetStaffPasswordAction,
+  revokeStaffAccessAction,
   setStaffActiveAction,
+  setStaffOrgWideAction,
   setStaffRolesAction,
 } from "../actions/staff.actions";
 import type { AddedStaff, AddStaffValues } from "../schema";
@@ -89,4 +92,19 @@ export const useSetStaffActive = () =>
 export const useRemoveStaff = () =>
   useStaffMutation(async (userId: string) => {
     unwrapServerAction(await removeStaffAction(userId));
+  });
+
+export const useGrantStaffAccess = () =>
+  useStaffMutation(async (userId: string) => {
+    unwrapServerAction(await grantStaffAccessAction(userId));
+  });
+
+export const useRevokeStaffAccess = () =>
+  useStaffMutation(async (userId: string) => {
+    unwrapServerAction(await revokeStaffAccessAction(userId));
+  });
+
+export const useSetStaffOrgWide = () =>
+  useStaffMutation(async ({ userId, orgWide }: { userId: string; orgWide: boolean }) => {
+    unwrapServerAction(await setStaffOrgWideAction(userId, orgWide));
   });
