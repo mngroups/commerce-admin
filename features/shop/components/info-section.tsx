@@ -28,7 +28,7 @@ import {
 } from "@/features/geo/schema";
 import { PlanLockNotice } from "@/features/plan/components/plan-lock-notice";
 import { useShopPlan } from "@/features/plan/hooks/use-shop-plan";
-import { aiLock } from "@/features/plan/lock";
+import { lockText } from "@/features/plan/lock";
 import { toast } from "@/lib/toast";
 
 import { useShopInfo, useUpdateShopInfo } from "../hooks/use-shop-info";
@@ -201,8 +201,6 @@ function InfoForm({ info, locked }: { info: ShopInfo; locked: string | null }) {
   );
 }
 
-const LOCKED_FALLBACK = "Info toko dan visibilitas AI tersedia mulai paket Tumbuh.";
-
 function InfoCard() {
   const { data, isLoading, isError, refetch } = useShopInfo();
   const plan = useShopPlan().data;
@@ -210,7 +208,7 @@ function InfoCard() {
   if (isError || !data) {
     return <ListError message="Gagal memuat info toko" onRetry={() => refetch()} />;
   }
-  const locked = data.locked ? (aiLock(plan) ?? LOCKED_FALLBACK) : null;
+  const locked = data.locked ? lockText("ai_visibility", plan) : null;
   return <InfoForm info={data.info} locked={locked} />;
 }
 

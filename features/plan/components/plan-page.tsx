@@ -13,6 +13,8 @@ import { useShopPlan, useStaffUsage } from "../hooks/use-shop-plan";
 import { staffText } from "../lock";
 import type { PlanLimits, ShopPlan } from "../schema";
 
+type ShopPlanFeature = ShopPlan["features"][number];
+
 function Row({
   label,
   unlockedBy,
@@ -75,7 +77,31 @@ function CurrentPlan({ data }: { data: ShopPlan }) {
   );
 }
 
-const yesNo = (has: boolean) => (has ? "Ya" : "Tidak");
+/** One catalog feature: label and what it is, whether the plan has it, and where to get it. */
+function FeatureRow({ feature }: { feature: ShopPlanFeature }) {
+  return (
+    <div
+      data-testid={`plan-feature-${feature.key}`}
+      className="flex min-w-0 items-start justify-between gap-x-4 py-2"
+    >
+      <dt className="min-w-0 text-sm text-muted-foreground">
+        <span className="block break-words">{feature.label}</span>
+        <span className="block text-xs">{feature.description}</span>
+      </dt>
+      <dd className="max-w-[50%] shrink-0 text-right text-sm font-medium break-words">
+        {feature.has ? "Ya" : "Tidak"}
+        {!feature.has && (
+          <span className="block text-xs font-normal text-muted-foreground">
+            {feature.unlocked_by
+              ? `Tersedia di paket ${feature.unlocked_by}`
+              : "Hubungi tim Omza untuk naik paket."}
+          </span>
+        )}
+      </dd>
+    </div>
+  );
+}
+
 const isFull = (used: number | null, max: number | null) =>
   used !== null && max !== null && used >= max;
 
@@ -99,18 +125,9 @@ function PlanLimitsCard({ limits, data }: { limits: PlanLimits; data: ShopPlan }
           {staffText(staff)}
         </Row>
         <Row label="Tema">{limits.themes === null ? "Semua tema" : `${limits.themes} tema`}</Row>
-        <Row label="Domain sendiri" unlockedBy={unlocks.custom_domain}>
-          {yesNo(limits.custom_domain)}
-        </Row>
-        <Row label="Voucher" unlockedBy={unlocks.vouchers}>
-          {yesNo(limits.vouchers)}
-        </Row>
-        <Row label="Ekspor pelanggan" unlockedBy={unlocks.customer_export}>
-          {yesNo(limits.customer_export)}
-        </Row>
-        <Row label="Logo sendiri di panel" unlockedBy={unlocks.custom_logo}>
-          {yesNo(limits.custom_logo)}
-        </Row>
+        {data.features.map((feature) => (
+          <FeatureRow key={feature.key} feature={feature} />
+        ))}
       </dl>
     </SettingsCard>
   );
