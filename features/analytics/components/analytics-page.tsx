@@ -389,7 +389,8 @@ function Sources({ rows }: { rows: NonNullable<Analytics["sources"]> }) {
             <tbody className="divide-y">
               {rows.map((row) => (
                 <tr key={row.source}>
-                  <td className={cn(TD, "font-medium")}>{sourceLabel(row.source)}</td>
+                  {/* Labels such as "AI (ChatGPT, Perplexity, dll.)" wrap so the table fits a phone. */}
+                  <td className="px-3 py-2 font-medium break-words">{sourceLabel(row.source)}</td>
                   <td className={cn(TD, "text-right tabular-nums")}>{formatCount(row.visitors)}</td>
                   <td className={cn(TD, "text-right tabular-nums")}>{formatCount(row.sessions)}</td>
                 </tr>

@@ -45,7 +45,7 @@ const FIELDS = [
   [
     "bing_site_verification",
     "Kode verifikasi Bing",
-    "Bing Webmaster Tools → Settings → Verify ownership → HTML meta tag; salin isi `content`",
+    "Bing Webmaster Tools → Settings → Verify ownership → HTML meta tag; salin isi atribut content",
   ],
 ] as const;
 
