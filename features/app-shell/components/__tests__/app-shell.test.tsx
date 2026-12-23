@@ -176,6 +176,18 @@ describe("AppShell", () => {
     expect(menu().queryByText("Analisis")).not.toBeInTheDocument();
   });
 
+  it("lists Iklan right after Analisis, for who may view orders", () => {
+    const menu = () => within(screen.getByRole("navigation", { name: "Menu" }));
+    const { unmount } = renderShell(["shop.order:view"]);
+    const labels = menu()
+      .getAllByText(/./)
+      .map((el) => el.textContent);
+    expect(labels.indexOf("Iklan")).toBe(labels.indexOf("Analisis") + 1);
+    unmount();
+    renderShell(["shop.product:manage"]);
+    expect(menu().queryByText("Iklan")).not.toBeInTheDocument();
+  });
+
   it("puts the daily pages in the mobile bottom nav", () => {
     renderShell(ALL);
     expect(mobileTabs()).toEqual(["Dashboard", "Pesanan", "Produk", "Pelanggan"]);

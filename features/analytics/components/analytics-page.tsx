@@ -67,7 +67,7 @@ export const EXPORT_HREF = "/analisis/export";
 
 // ── Rentang ────────────────────────────────────────────────────────────────
 
-function RangePicker({
+export function RangePicker({
   value,
   advanced,
   onChange,
