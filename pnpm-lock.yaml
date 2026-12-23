@@ -24,8 +24,8 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@4.6.7)
       '@mono/commerce':
-        specifier: ^0.20.0
-        version: 0.20.0
+        specifier: ^0.21.0
+        version: 0.21.0
       '@mono/hooks':
         specifier: ^0.2.1
         version: 0.2.1(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
@@ -714,8 +714,8 @@ packages:
       react:
         optional: true
 
-  '@mono/commerce@0.20.0':
-    resolution: {integrity: sha1-jtGDUNEu6eKVYxE37Ud7W66Pt00=, tarball: https://gitlab.com/api/v4/projects/90195728/packages/npm/@mono/commerce/-/@mono/commerce-0.20.0.tgz}
+  '@mono/commerce@0.21.0':
+    resolution: {integrity: sha1-8KZMfZ66KWuJ/W6908rdy1PmkZA=, tarball: https://gitlab.com/api/v4/projects/90195728/packages/npm/@mono/commerce/-/@mono/commerce-0.21.0.tgz}
     engines: {node: '>=24 <25'}
 
   '@mono/hooks@0.2.1':
@@ -4286,7 +4286,7 @@ snapshots:
       next: 16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
-  '@mono/commerce@0.20.0':
+  '@mono/commerce@0.21.0':
     dependencies:
       zod: 4.6.7
 

@@ -8,6 +8,7 @@ export const PROTECTION: Protection = {
   refunds: { requested: 1, succeeded: 3, failed: 2, manual: 1 },
   quota_problem: null,
   frozen: null,
+  consent: { current: false, latest_version: "2026-12-22", history: [] },
   events: [],
 };
 
