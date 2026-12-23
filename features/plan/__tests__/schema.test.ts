@@ -10,6 +10,7 @@ describe("shop plan schema mirrors the API", () => {
   it("top level, limits and unlocks", () => {
     expect(Object.keys(shopPlanSchema.shape).sort()).toEqual(contractKeys("/v1/shop/plan", "get"));
     expect(Object.keys(planLimitsSchema.shape).sort()).toEqual([
+      "ads_report",
       "ai_visibility",
       "analytics_advanced",
       "catalog_feed",

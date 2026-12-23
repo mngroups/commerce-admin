@@ -30,6 +30,7 @@ export const SHOP_PLAN: ShopPlan = {
     seo_overrides: false,
     ai_visibility: false,
     analytics_advanced: false,
+    ads_report: false,
     server_events: false,
     catalog_feed: false,
   },
@@ -63,6 +64,7 @@ export const OPEN_PLAN: ShopPlan = {
     seo_overrides: true,
     ai_visibility: true,
     analytics_advanced: true,
+    ads_report: true,
     server_events: true,
     catalog_feed: true,
   },
@@ -102,6 +104,7 @@ const LIMITS = {
   seo_overrides: false,
   ai_visibility: false,
   analytics_advanced: false,
+  ads_report: false,
   server_events: false,
   catalog_feed: false,
 };
@@ -130,6 +133,7 @@ export const PLANS: Plan[] = [
     limits: {
       ...LIMITS,
       ai_visibility: true,
+      ads_report: true,
       max_products: 1000,
       custom_domain: true,
       vouchers: true,
