@@ -1,3 +1,4 @@
+import { AI_OPERATOR_LABELS } from "@mono/commerce";
 import { formatIndonesianNumber } from "@mono/utils";
 
 import type { Analytics, AnalyticsMetric } from "../schema";
@@ -97,6 +98,7 @@ const SOURCE_LABELS: Record<string, string> = {
   facebook: "Facebook",
   tiktok: "TikTok",
   google: "Google",
+  ai: "AI (ChatGPT, Perplexity, dll.)",
   whatsapp: "WhatsApp",
   direct: "Langsung",
   other: "Lainnya",
@@ -111,5 +113,20 @@ const DEVICE_LABELS: Record<string, string> = {
 
 const label = (labels: Record<string, string>, key: string) => labels[key] ?? key;
 
+const PAGE_KIND_LABELS: Record<string, string> = {
+  home: "Beranda",
+  product: "Produk",
+  category: "Kategori",
+  info: "Info toko",
+  other: "Lainnya",
+};
+
 export const sourceLabel = (source: string) => label(SOURCE_LABELS, source);
 export const deviceLabel = (device: string) => label(DEVICE_LABELS, device);
+
+/** A crawled page kind as the seller reads it; an unknown kind is shown as "Lainnya". */
+export const pageKindLabel = (kind: string) => PAGE_KIND_LABELS[kind] ?? PAGE_KIND_LABELS.other;
+
+/** An AI crawler operator's name; an unknown operator is shown as it came. */
+export const operatorLabel = (operator: string) =>
+  (AI_OPERATOR_LABELS as Record<string, string>)[operator] ?? operator;

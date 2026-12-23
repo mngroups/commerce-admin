@@ -14,6 +14,12 @@ describe("analytics schema", () => {
     expect(Object.keys(analyticsSchema.shape).sort()).toEqual(contractKeys("/v1/analytics", "get"));
   });
 
+  it("requires ai_crawls, locked or not", () => {
+    expect(analyticsSchema.parse(BASIC).ai_crawls.locked).toBe(true);
+    const { ai_crawls: _, ...rest } = BASIC;
+    expect(analyticsSchema.safeParse(rest).success).toBe(false);
+  });
+
   it("takes tracking_since as a date or null", () => {
     expect(analyticsSchema.parse({ ...BASIC, tracking_since: null }).tracking_since).toBeNull();
     const { tracking_since: _, ...rest } = BASIC;

@@ -231,3 +231,66 @@ describe("AnalyticsPage", () => {
     });
   });
 });
+
+describe("AnalyticsPage Dibaca AI", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mobile = false;
+    state = { data: ANALYTICS, isLoading: false, isError: false };
+  });
+
+  it("shows the total, operators, page kinds, chart and the caption", () => {
+    renderPage();
+    const card = within(screen.getByRole("region", { name: "Dibaca AI" }));
+    expect(card.getByTestId("ai-total")).toHaveTextContent("30");
+    expect(card.getByText(/Dihitung dari user agent bot/)).toBeInTheDocument();
+    const operators = within(card.getByRole("list", { name: "Dibaca per operator" }));
+    expect(operators.getByText("OpenAI (ChatGPT)")).toBeInTheDocument();
+    expect(operators.getByText("(66,7%)")).toBeInTheDocument();
+    expect(operators.getByText("Perplexity")).toBeInTheDocument();
+    const kinds = within(card.getByRole("list", { name: "Dibaca per jenis halaman" }));
+    expect(kinds.getByText("Produk")).toBeInTheDocument();
+    expect(kinds.getByText("Beranda")).toBeInTheDocument();
+  });
+
+  it("says so when no AI bot has read the shop yet", () => {
+    state = {
+      data: {
+        ...ANALYTICS,
+        ai_crawls: { locked: false, total: 0, by_operator: [], by_day: [], by_page_kind: [] },
+      },
+      isLoading: false,
+      isError: false,
+    };
+    renderPage();
+    const card = within(screen.getByRole("region", { name: "Dibaca AI" }));
+    expect(card.getByText(/Belum ada bot AI yang membaca toko/)).toBeInTheDocument();
+    expect(card.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("is locked on Mulai with the plan upsell and no numbers", () => {
+    state = { data: BASIC, isLoading: false, isError: false };
+    renderPage();
+    const card = within(screen.getByRole("region", { name: "Dibaca AI" }));
+    expect(card.getByText("Tersedia mulai paket Tumbuh")).toBeInTheDocument();
+    expect(card.getByRole("link", { name: "Lihat paket" })).toHaveAttribute(
+      "href",
+      "/pengaturan/paket"
+    );
+    expect(card.queryByTestId("ai-total")).not.toBeInTheDocument();
+  });
+
+  it("labels the ai traffic source", () => {
+    state = {
+      data: {
+        ...ANALYTICS,
+        sources: [{ source: "ai", visitors: 5, sessions: 6 }],
+      },
+      isLoading: false,
+      isError: false,
+    };
+    renderPage();
+    const sources = within(screen.getByRole("region", { name: "Sumber pengunjung" }));
+    expect(sources.getByText("AI (ChatGPT, Perplexity, dll.)")).toBeInTheDocument();
+  });
+});

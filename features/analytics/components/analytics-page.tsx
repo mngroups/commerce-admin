@@ -37,6 +37,8 @@ import {
   formatShare,
   funnelSteps,
   isEmpty,
+  operatorLabel,
+  pageKindLabel,
   partialTrackingSince,
   rateDelta,
   share,
@@ -478,6 +480,111 @@ function Products({ rows }: { rows: NonNullable<Analytics["products"]> }) {
   );
 }
 
+// ── Dibaca AI (Tumbuh) ─────────────────────────────────────────────────────
+
+export const AI_CAPTION = "Dihitung dari user agent bot";
+
+/** A ranked list of hits with a share bar, as in Perangkat. */
+function HitList({
+  label,
+  rows,
+  total,
+}: {
+  label: string;
+  rows: { key: string; name: string; hits: number }[];
+  total: number;
+}) {
+  return (
+    <ul aria-label={label} className="divide-y">
+      {rows.map((row) => (
+        <li key={row.key} className="space-y-2 py-3">
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="min-w-0 font-medium break-words">{row.name}</span>
+            <span className="shrink-0 tabular-nums">
+              {formatCount(row.hits)}{" "}
+              <span className="text-muted-foreground">({formatShare(share(row.hits, total))})</span>
+            </span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <div
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${Math.min(100, share(row.hits, total) ?? 0)}%` }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AiCrawls({ data }: { data: Analytics }) {
+  const { ai_crawls: crawls } = data;
+  if (crawls.locked) return <LockedCard id="ai-title" title="Dibaca AI" />;
+  const rows = crawls.by_day.map((d) => ({ day: dayLabel(d.day), hits: d.hits }));
+  return (
+    <section aria-labelledby="ai-title" className={cn(CARD, "space-y-4 p-4 md:p-6")}>
+      <div>
+        <h2 id="ai-title" className="text-base font-semibold">
+          Dibaca AI
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          {`Berapa kali bot AI membaca halaman toko, ${data.range} hari terakhir. ${AI_CAPTION}.`}
+        </p>
+      </div>
+      <p data-testid="ai-total" className="text-2xl font-semibold tabular-nums">
+        {formatCount(crawls.total)}{" "}
+        <span className="text-sm font-normal text-muted-foreground">kali dibaca</span>
+      </p>
+      {crawls.total === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Belum ada bot AI yang membaca toko di rentang ini.
+        </p>
+      ) : (
+        <>
+          <div className="h-56">
+            <TrendLineChart
+              className="h-full"
+              data={rows}
+              xKey="day"
+              series={[{ key: "hits", label: "Dibaca", color: "var(--color-primary)" }]}
+              valueFormatter={formatCount}
+              yTickFormatter={formatCount}
+              yMin={0}
+              minHeight={180}
+            />
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-semibold">Per operator</h3>
+              <HitList
+                label="Dibaca per operator"
+                total={crawls.total}
+                rows={crawls.by_operator.map((r) => ({
+                  key: r.operator,
+                  name: operatorLabel(r.operator),
+                  hits: r.hits,
+                }))}
+              />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold">Per jenis halaman</h3>
+              <HitList
+                label="Dibaca per jenis halaman"
+                total={crawls.total}
+                rows={crawls.by_page_kind.map((r) => ({
+                  key: r.page_kind,
+                  name: pageKindLabel(r.page_kind),
+                  hits: r.hits,
+                }))}
+              />
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 // ── Halaman ────────────────────────────────────────────────────────────────
 
 function AnalyticsSkeleton() {
@@ -552,6 +659,7 @@ function Report({ data }: { data: Analytics }) {
           <LockedCard id="products-title" title="Produk terpopuler" />
         )}
       </div>
+      <AiCrawls data={data} />
     </div>
   );
 }

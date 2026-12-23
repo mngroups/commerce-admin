@@ -32,6 +32,22 @@ export const ANALYTICS: Analytics = {
     { source: "direct", visitors: 50, sessions: 90 },
   ],
   products: [{ product_id: "p1", name: "Kaos Polos", views: 80, add_to_cart: 12 }],
+  ai_crawls: {
+    locked: false,
+    total: 30,
+    by_operator: [
+      { operator: "openai", hits: 20 },
+      { operator: "perplexity", hits: 10 },
+    ],
+    by_day: [
+      { day: "2026-12-15", hits: 10 },
+      { day: "2026-12-16", hits: 20 },
+    ],
+    by_page_kind: [
+      { page_kind: "product", hits: 24 },
+      { page_kind: "home", hits: 6 },
+    ],
+  },
 };
 
 /** The same shop on Mulai: no sources, no products. */
@@ -41,4 +57,5 @@ export const BASIC: Analytics = {
   advanced: false,
   sources: null,
   products: null,
+  ai_crawls: { locked: true, total: 0, by_operator: [], by_day: [], by_page_kind: [] },
 };
