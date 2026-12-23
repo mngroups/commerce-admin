@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contractKeys } from "@/test-utils/contract";
-import { INVOICE } from "@/test-utils/fixtures/invoice";
+import { ADDON_INVOICE, INVOICE } from "@/test-utils/fixtures/invoice";
 
 import {
   canPay,
@@ -11,6 +11,7 @@ import {
   invoiceStatus,
   LINE_KIND_LABELS,
   periodText,
+  subjectText,
 } from "../schema";
 
 const NOW = Date.parse("2026-12-15T04:00:00Z");
@@ -79,6 +80,7 @@ describe("display helpers", () => {
 
   it("labels every line kind", () => {
     expect(LINE_KIND_LABELS).toEqual({
+      addon: "Add-on",
       subscription: "Langganan",
       setup: "Biaya setup",
       mall_fee: "Fee mall",
@@ -96,5 +98,13 @@ describe("display helpers", () => {
     expect(canPay({ status: "issued", payment_url: "" })).toBe(false);
     expect(canPay({ status: "issued", payment_url: "http://pay.example/x" })).toBe(false);
     expect(canPay({ status: "issued", payment_url: "data:text/html,hi" })).toBe(false);
+  });
+});
+
+describe("subjectText", () => {
+  it("names the month of a monthly invoice and the add-on of an add-on invoice", () => {
+    expect(subjectText(INVOICE)).toBe("Des 2026");
+    expect(subjectText(ADDON_INVOICE)).toBe("Setup Iklan Meta");
+    expect(LINE_KIND_LABELS.addon).toBe("Add-on");
   });
 });

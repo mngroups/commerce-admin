@@ -20,14 +20,24 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import { ListEmpty, ListError } from "@/components/list-states";
-import { InvoiceDetailButton, InvoiceStatus } from "@/features/billing/components/invoices-page";
-import { INVOICE_STATUSES, type Invoice, periodText } from "@/features/billing/schema";
+import {
+  InvoiceDetailButton,
+  InvoiceStatus,
+  InvoiceSubject,
+} from "@/features/billing/components/invoices-page";
+import {
+  INVOICE_KINDS,
+  INVOICE_STATUSES,
+  type Invoice,
+  periodText,
+  subjectText,
+} from "@/features/billing/schema";
 import { formatRupiah } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { readPage, writeParams } from "@/lib/url-params";
 
 import { useBuildDrafts, usePlatformInvoices } from "../hooks/use-platform-invoices";
-import type { PlatformInvoiceStatus } from "../schema";
+import type { PlatformInvoiceListParams, PlatformInvoiceStatus } from "../schema";
 import { AttentionPanel } from "./attention-panel";
 import { PlatformInvoiceModal } from "./platform-invoice-modal";
 
@@ -76,7 +86,7 @@ function columns(onOpen: (id: string) => void): TableColumn<Invoice>[] {
       minWidth: 180,
       cell: (inv) => <span className="break-words">{inv.shop_name}</span>,
     },
-    { id: "period", header: "Periode", cell: (inv) => periodText(inv.period) },
+    { id: "period", header: "Untuk", cell: (inv) => <InvoiceSubject invoice={inv} /> },
     {
       id: "total",
       header: "Total",
@@ -103,7 +113,7 @@ function InvoiceCard({ invoice: inv, onOpen }: { invoice: Invoice; onOpen: (id: 
         </div>
         <p className="text-sm font-medium">{formatRupiah(inv.total)}</p>
         <p className="text-xs break-all text-muted-foreground">
-          {`${numberText(inv)} · ${periodText(inv.period)}`}
+          {`${numberText(inv)} · ${subjectText(inv)}`}
         </p>
       </div>
       <div className="flex justify-end border-t bg-muted/30 px-4 py-2.5">
@@ -143,6 +153,41 @@ function PeriodFilter({
   );
 }
 
+type Kind = NonNullable<PlatformInvoiceListParams["kind"]>;
+
+function KindFilter({
+  kind,
+  onChange,
+}: {
+  kind: Kind | undefined;
+  onChange: (kind: Kind | undefined) => void;
+}) {
+  const form = useForm<{ kind: string }>({ defaultValues: { kind: kind ?? ALL } });
+  const picked = form.watch("kind");
+  useEffect(() => {
+    const next = picked === ALL ? undefined : (picked as Kind);
+    if (next !== kind) onChange(next);
+  }, [picked, kind, onChange]);
+  return (
+    <Form {...form}>
+      <div className="w-full md:w-48">
+        <FloatingSelect
+          control={form.control}
+          name="kind"
+          label="Jenis"
+          options={[
+            { value: ALL, label: "Semua jenis" },
+            { value: "monthly", label: "Bulanan" },
+            { value: "addon", label: "Add-on" },
+          ]}
+        />
+      </div>
+    </Form>
+  );
+}
+
+const kindParam = (value: string | null): Kind | undefined =>
+  (INVOICE_KINDS as readonly string[]).includes(value ?? "") ? (value as Kind) : undefined;
 const statusParam = (value: string | null): PlatformInvoiceStatus | undefined =>
   (INVOICE_STATUSES as readonly string[]).includes(value ?? "")
     ? (value as PlatformInvoiceStatus)
@@ -157,12 +202,14 @@ export function PlatformInvoicesPage() {
   const page = readPage(search);
   const status = statusParam(search.get("status"));
   const period = periodParam(search.get("period"));
+  const kind = kindParam(search.get("kind"));
   const { modal, openModal, closeModal } = useModalParam(MODES);
   const { data, isLoading, isError, refetch } = usePlatformInvoices({
     page,
     page_size: PAGE_SIZE,
     ...(status && { status }),
     ...(period && { period }),
+    ...(kind && { kind }),
   });
   const build = useBuildDrafts();
   const items = data?.items ?? [];
@@ -226,10 +273,16 @@ export function PlatformInvoicesPage() {
             writeParams({ status: key === ALL ? undefined : key, page: undefined })
           }
         />
-        <PeriodFilter
-          period={period}
-          onChange={(next) => writeParams({ period: next, page: undefined })}
-        />
+        <div className="flex flex-col gap-3 md:flex-row">
+          <PeriodFilter
+            period={period}
+            onChange={(next) => writeParams({ period: next, page: undefined })}
+          />
+          <KindFilter
+            kind={kind}
+            onChange={(next) => writeParams({ kind: next, page: undefined })}
+          />
+        </div>
       </div>
       {body}
       <PlatformInvoiceModal
