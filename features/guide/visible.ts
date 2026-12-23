@@ -2,19 +2,26 @@ import type { GuideSection, GuideStep, GuideTopic, VisibleSection, VisibleTopic 
 
 /**
  * The sections and topics this user may read: a topic when its screen is open to them, a step
- * when its own screen is (and it is not SaaS-only in a single-shop deployment). Empty topics and
+ * when its own screen is (and it is not SaaS-only in a single-shop deployment, nor about the
+ * Bantuan button in a deployment without one). Empty topics and
  * sections drop out; order is kept.
  */
 export function visibleSections(
   sections: GuideSection[],
   topics: GuideTopic[],
   canOpen: (href: string) => boolean,
-  singleShop: boolean
+  singleShop: boolean,
+  support = false
 ): VisibleSection[] {
   const shown = (items: (string | GuideStep)[]) =>
     items
       .map((item) => (typeof item === "string" ? { text: item } : item))
-      .filter((step) => (!step.href || canOpen(step.href)) && !(singleShop && step.saasOnly))
+      .filter(
+        (step) =>
+          (!step.href || canOpen(step.href)) &&
+          !(singleShop && step.saasOnly) &&
+          !(step.supportOnly && !support)
+      )
       .map((step) => step.text);
   const visible: VisibleTopic[] = topics
     .filter((topic) => canOpen(topic.href))

@@ -54,6 +54,15 @@ describe("visibleSections", () => {
     expect(saas[0].topics[0].notes).toEqual(["plain", "lokasi", "stok"]);
   });
 
+  it("shows a note about the Bantuan button only when the deployment has one", () => {
+    const t = topic({ notes: ["biasa", { text: "bantuan", supportOnly: true }] });
+    expect(visibleSections(SECTIONS, [t], all, false)[0].topics[0].notes).toEqual(["biasa"]);
+    expect(visibleSections(SECTIONS, [t], all, false, true)[0].topics[0].notes).toEqual([
+      "biasa",
+      "bantuan",
+    ]);
+  });
+
   it("leaves no empty notes list when every note is hidden", () => {
     const t = topic({ notes: [{ text: "lokasi", saasOnly: true }] });
     expect(visibleSections(SECTIONS, [t], all, true)[0].topics[0].notes).toBeUndefined();

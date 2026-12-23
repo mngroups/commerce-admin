@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isSingleShop, mediaUrl, storeUrls } from "../env";
+import { getSupportConfig, isSingleShop, mediaUrl, storeUrls } from "../env";
 
 describe("env", () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -44,5 +44,27 @@ describe("env", () => {
   it("falls back to a root-relative key without a base", () => {
     vi.stubEnv("MEDIA_BASE_URL", "");
     expect(mediaUrl("uploads/abc/foto.png")).toBe("/uploads/abc/foto.png");
+  });
+
+  it("reads the support number and hours", () => {
+    vi.stubEnv("SUPPORT_WHATSAPP", "+62 812-3456-7890");
+    vi.stubEnv("SUPPORT_HOURS", " Senin–Jumat, 09.00–17.00 WIB ");
+    expect(getSupportConfig()).toEqual({
+      whatsapp: "6281234567890",
+      hours: "Senin–Jumat, 09.00–17.00 WIB",
+    });
+    vi.stubEnv("SUPPORT_HOURS", "");
+    expect(getSupportConfig()?.hours).toBeNull();
+  });
+
+  it("hides the button without a usable number", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubEnv("SUPPORT_WHATSAPP", "");
+    expect(getSupportConfig()).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    vi.stubEnv("SUPPORT_WHATSAPP", "0812345678");
+    expect(getSupportConfig()).toBeNull();
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });

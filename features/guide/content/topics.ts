@@ -30,6 +30,12 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         href: "/pengaturan/staf",
       },
     ],
+    notes: [
+      {
+        text: "Ada kendala? Tekan “Bantuan” di kanan atas layar, jawab tiga pertanyaan singkat, lalu kirim lewat WhatsApp ke tim dukungan.",
+        supportOnly: true,
+      },
+    ],
   },
   {
     id: "pengaturan-toko",

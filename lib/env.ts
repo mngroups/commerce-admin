@@ -1,5 +1,7 @@
 import "server-only";
 
+import { normalizeSupportNumber, type SupportConfig } from "@/features/support/message";
+
 /** Server-only. A jual-putus deployment: one shop, no SaaS screens (domain, shop list). */
 export function isSingleShop(): boolean {
   return process.env.SINGLE_SHOP === "true";
@@ -28,4 +30,20 @@ export function storeUrls(
 export function mediaUrl(key: string): string {
   const base = (process.env.MEDIA_BASE_URL ?? "").replace(/\/+$/, "");
   return `${base}/${key}`;
+}
+
+/**
+ * Server-only. Where the "Bantuan" button sends reports: `SUPPORT_WHATSAPP` (international
+ * digits, 62…) and the optional `SUPPORT_HOURS` line. Null hides the button; a malformed number
+ * is treated as unset, with a warning, rather than opening a broken link.
+ */
+export function getSupportConfig(): SupportConfig | null {
+  const raw = process.env.SUPPORT_WHATSAPP?.trim();
+  if (!raw) return null;
+  const whatsapp = normalizeSupportNumber(raw);
+  if (!whatsapp) {
+    console.warn("SUPPORT_WHATSAPP is not a 62… number; the Bantuan button is hidden");
+    return null;
+  }
+  return { whatsapp, hours: process.env.SUPPORT_HOURS?.trim() || null };
 }

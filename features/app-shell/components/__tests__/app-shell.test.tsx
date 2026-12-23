@@ -1,5 +1,6 @@
 import { PermissionsProvider } from "@mono/auth/react";
 import type { AppShellProps } from "@mono/ui";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,9 +27,11 @@ vi.mock("@mono/ui", async (importOriginal) => {
       onOpenChange,
       pathname,
       appVersion,
+      headerActions,
       children,
     }: AppShellProps) => (
       <div data-pathname={pathname}>
+        {headerActions && <div data-testid="header-actions">{headerActions}</div>}
         <span data-testid="app-version">{appVersion}</span>
         <nav aria-label="Menu">
           {menu.map((item) =>
@@ -73,15 +76,28 @@ const ALL = [
   "platform.billing:manage",
 ];
 
-function renderShell(permissions: string[] | null, singleShop = false) {
+const SUPPORT = { whatsapp: "6281234567890", hours: null };
+
+function renderShell(
+  permissions: string[] | null,
+  singleShop = false,
+  support: typeof SUPPORT | null = null
+) {
   return render(
-    <ShopProvider shopId="s1" singleShop={singleShop}>
-      <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
-        <AppShell defaultOpen userName="budi">
-          <p>page</p>
-        </AppShell>
-      </PermissionsProvider>
-    </ShopProvider>
+    <QueryClientProvider client={new QueryClient()}>
+      <ShopProvider shopId="s1" singleShop={singleShop}>
+        <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
+          <AppShell
+            defaultOpen
+            userName="budi"
+            org={{ id: "s1", name: "Kopi Senja" }}
+            support={support}
+          >
+            <p>page</p>
+          </AppShell>
+        </PermissionsProvider>
+      </ShopProvider>
+    </QueryClientProvider>
   );
 }
 
@@ -129,6 +145,18 @@ describe("AppShell", () => {
       "data-pathname",
       "/pesanan"
     );
+  });
+
+  it("renders no top bar without a support number", () => {
+    renderShell(ALL);
+    expect(screen.queryByTestId("header-actions")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Bantuan" })).not.toBeInTheDocument();
+  });
+
+  it("shows Bantuan to everyone, staff without settings included", () => {
+    renderShell(["shop.order:view"], false, SUPPORT);
+    const bar = screen.getByTestId("header-actions");
+    expect(within(bar).getByRole("button", { name: "Bantuan" })).toBeInTheDocument();
   });
 
   it("shows Staf only to who may manage staff", () => {

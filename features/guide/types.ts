@@ -7,9 +7,10 @@ export type GuideSection = { id: GuideSectionId; title: string; hint: string };
 
 /**
  * One numbered step. `href` hides the step when the user cannot open that screen;
- * `saasOnly` hides it in a single-shop (jual putus) deployment.
+ * `saasOnly` hides it in a single-shop (jual putus) deployment; `supportOnly` hides it when the
+ * deployment has no "Bantuan" button.
  */
-export type GuideStep = { text: string; href?: string; saasOnly?: boolean };
+export type GuideStep = { text: string; href?: string; saasOnly?: boolean; supportOnly?: boolean };
 
 /** A row of order statuses, in the order an order moves through them. */
 export type GuideFlow = { title: string; statuses: OrderStatus[] };
