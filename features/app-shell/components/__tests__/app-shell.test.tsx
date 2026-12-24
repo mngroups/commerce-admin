@@ -63,7 +63,21 @@ vi.mock("@mono/ui", async (importOriginal) => {
   };
 });
 
+vi.mock("@/features/shop-switch/components/shop-switcher", () => ({
+  ShopSwitcher: ({ shops, activeId }: { shops: { name: string }[]; activeId: string }) => (
+    <span data-testid="shop-switcher" data-active={activeId}>
+      {shops.map((shop) => shop.name).join(", ")}
+    </span>
+  ),
+}));
+vi.mock("@/features/shop/components/frozen-banner", () => ({
+  FrozenBanner: () => <p>banner toko</p>,
+}));
+
 const { AppShell } = await import("../app-shell");
+
+const SHOP_A = { id: "s1", name: "Kopi Senja", slug: "kopi-senja", logo_url: null };
+const SHOP_B = { id: "s2", name: "Teh Pagi", slug: "teh-pagi", logo_url: null };
 
 const ALL = [
   "shop.product:manage",
@@ -93,6 +107,31 @@ function renderShell(
             userName="budi"
             org={{ id: "s1", name: "Kopi Senja" }}
             support={support}
+          >
+            <p>page</p>
+          </AppShell>
+        </PermissionsProvider>
+      </ShopProvider>
+    </QueryClientProvider>
+  );
+}
+
+function renderShops(
+  shop: typeof SHOP_A | null,
+  shops: (typeof SHOP_A)[],
+  support: typeof SUPPORT | null = null
+) {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ShopProvider shopId={shop?.id ?? null} singleShop={false}>
+        <PermissionsProvider permissions={ALL} routes={ROUTE_PERMISSIONS}>
+          <AppShell
+            defaultOpen
+            userName="budi"
+            org={{ id: "o1", name: "Flowkind" }}
+            support={support}
+            shop={shop}
+            shops={shops}
           >
             <p>page</p>
           </AppShell>
@@ -159,6 +198,32 @@ describe("AppShell", () => {
     renderShell(["shop.order:view"], false, SUPPORT);
     const bar = screen.getByTestId("header-actions");
     expect(within(bar).getByRole("button", { name: "Bantuan" })).toBeInTheDocument();
+  });
+
+  it("shows no shop switcher to a member with one shop", () => {
+    renderShops(SHOP_A, [SHOP_A]);
+    expect(screen.queryByTestId("shop-switcher")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("header-actions")).not.toBeInTheDocument();
+  });
+
+  it("puts the shop switcher in the top bar for a member with several shops", () => {
+    renderShops(SHOP_B, [SHOP_A, SHOP_B], SUPPORT);
+    const bar = within(screen.getByTestId("header-actions"));
+    expect(bar.getByTestId("shop-switcher")).toHaveTextContent("Kopi Senja, Teh Pagi");
+    expect(bar.getByTestId("shop-switcher")).toHaveAttribute("data-active", "s2");
+    expect(bar.getByRole("button", { name: "Bantuan" })).toBeInTheDocument();
+  });
+
+  it("shows no switcher and no shop banner while no shop is chosen", () => {
+    renderShops(null, [SHOP_A, SHOP_B]);
+    expect(screen.queryByTestId("shop-switcher")).not.toBeInTheDocument();
+    expect(screen.queryByText("banner toko")).not.toBeInTheDocument();
+    expect(screen.getByText("page")).toBeInTheDocument();
+  });
+
+  it("shows the shop banner once a shop is active", () => {
+    renderShops(SHOP_A, [SHOP_A]);
+    expect(screen.getByText("banner toko")).toBeInTheDocument();
   });
 
   it("shows Staf only to who may manage staff", () => {

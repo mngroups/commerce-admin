@@ -1,5 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 
+import { guardedMutationCache } from "./mutation-guard";
+
 const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 // A Server Action that redirects (the session-expiry auto-logout) rejects the
@@ -30,6 +32,8 @@ export function queryRetryDelay(attemptIndex: number): number {
 
 export function createQueryClient() {
   return new QueryClient({
+    // Lets ActiveShopGuard refuse a mutation of a tab whose shop is no longer the active one.
+    mutationCache: guardedMutationCache(),
     defaultOptions: {
       queries: {
         staleTime: 5 * 60 * 1000,

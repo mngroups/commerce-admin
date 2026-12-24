@@ -8,6 +8,7 @@ import type {
 
 export const SETTINGS: ShopSettings = {
   id: "s1",
+  org_id: "org-1",
   slug: "toko-contoh",
   name: "Toko Contoh",
   domain: "toko.contoh.id",

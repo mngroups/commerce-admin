@@ -34,6 +34,7 @@ describe("PlatformShopsPage", () => {
     const row = (await screen.findByText("Toko Contoh")).closest("tr") as HTMLElement;
     expect(within(row).getByText("toko-contoh")).toBeInTheDocument();
     expect(within(row).getByText("toko.contoh.id")).toBeInTheDocument();
+    expect(within(row).getByText("org-1")).toBeInTheDocument();
     expect(within(row).getByText("Aktif")).toBeInTheDocument();
     expect(within(row).getByText("1 Des 2026")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Aksi" })).toBeInTheDocument();
@@ -96,13 +97,96 @@ describe("PlatformShopsPage", () => {
     await user().click(within(dialog).getByRole("button", { name: "Simpan" }));
     await waitFor(() =>
       expect(actions.createPlatformShopAction).toHaveBeenCalledWith({
-        id: ORG,
+        org_id: ORG,
         slug: "toko-baru",
         name: "Toko Baru",
       })
     );
     expect(await screen.findByText("Toko dibuat")).toBeInTheDocument();
     await waitForModalClosed();
+  });
+
+  it("creates a shop with a new owner and shows the password once", async () => {
+    actions.createPlatformShopAction.mockResolvedValue(
+      ok({ ...SETTINGS, owner_temporary_password: "Rahasia-123" })
+    );
+    renderShop(<PlatformShopsPage />);
+    await user().click(await screen.findByRole("button", { name: "Toko baru" }));
+    const dialog = await screen.findByRole("dialog");
+    const type = (name: string, value: string) =>
+      user().type(within(dialog).getByRole("textbox", { name }), value);
+    await type("ID organisasi", ORG);
+    await type("Slug", "toko-baru");
+    await type("Nama toko", "Toko Baru");
+    await type("Email pemilik (opsional)", "budi@klien.id");
+    expect(
+      await within(dialog).findByText("Nama pemilik wajib diisi jika email diisi")
+    ).toBeInTheDocument();
+    await type("Nama pemilik", "Budi");
+    await user().click(within(dialog).getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.createPlatformShopAction).toHaveBeenCalledWith({
+        org_id: ORG,
+        slug: "toko-baru",
+        name: "Toko Baru",
+        owner_email: "budi@klien.id",
+        owner_name: "Budi",
+      })
+    );
+    expect(await screen.findByText("Rahasia-123")).toBeInTheDocument();
+    expect(screen.getByText("Password sementara Budi")).toBeInTheDocument();
+    await user().click(screen.getByRole("button", { name: "Selesai" }));
+    await waitForModalClosed();
+    expect(screen.queryByText("Rahasia-123")).not.toBeInTheDocument();
+  });
+
+  it("closes and refreshes when the shop was made but its owner was not", async () => {
+    const { fail: failResult } = await import("@/test-utils/query");
+    actions.createPlatformShopAction.mockResolvedValue({
+      ...failResult("Toko dibuat, tetapi pemilik belum bisa ditambahkan: x", 502),
+      error: {
+        message: "Toko dibuat, tetapi pemilik belum bisa ditambahkan: x",
+        status: 502,
+        code: 502,
+        requestId: null,
+        data: { shop_id: "s9" },
+      },
+    });
+    renderShop(<PlatformShopsPage />);
+    await screen.findByText("Toko Contoh");
+    await user().click(screen.getByRole("button", { name: "Toko baru" }));
+    const dialog = await screen.findByRole("dialog");
+    const type = (name: string, value: string) =>
+      user().type(within(dialog).getByRole("textbox", { name }), value);
+    await type("ID organisasi", ORG);
+    await type("Slug", "toko-baru");
+    await type("Nama toko", "Toko Baru");
+    await type("Email pemilik (opsional)", "budi@klien.id");
+    await type("Nama pemilik", "Budi");
+    await user().click(within(dialog).getByRole("button", { name: "Simpan" }));
+    expect(
+      await screen.findByText(/Tambahkan pemilik dari layar staf toko itu/)
+    ).toBeInTheDocument();
+    await waitForModalClosed();
+    await waitFor(() => expect(actions.listPlatformShopsAction).toHaveBeenCalledTimes(2));
+  });
+
+  it("filters by org id once it is a whole uuid", async () => {
+    renderShop(<PlatformShopsPage />);
+    await screen.findByText("Toko Contoh");
+    const box = screen.getByRole("searchbox");
+    await user().type(box, "abc");
+    expect(await screen.findByText("ID organisasi harus UUID")).toBeInTheDocument();
+    expect(actions.listPlatformShopsAction).toHaveBeenCalledTimes(1);
+    await user().clear(box);
+    await user().type(box, ORG);
+    await waitFor(() =>
+      expect(actions.listPlatformShopsAction).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 20,
+        org_id: ORG,
+      })
+    );
   });
 
   it("shows the empty state", async () => {

@@ -6,7 +6,12 @@ import { toast } from "../toast";
 
 describe("app-config", () => {
   it("prefixes every session cookie", () => {
-    expect(SESSION_COOKIES).toEqual([COOKIES.accessToken, COOKIES.refreshToken, COOKIES.username]);
+    expect(SESSION_COOKIES).toEqual([
+      COOKIES.accessToken,
+      COOKIES.refreshToken,
+      COOKIES.username,
+      COOKIES.activeShop,
+    ]);
     expect(COOKIES.accessToken).toBe("mc_access_token");
   });
 });

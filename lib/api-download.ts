@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shopHeaders } from "@/lib/api";
 import { getAccessToken, getRefreshToken, obtainRefreshedToken } from "@/lib/session";
 
 export const SESSION_EXPIRED = "Sesi berakhir, muat ulang halaman";
@@ -40,9 +41,10 @@ async function refreshed(): Promise<string | undefined> {
 export async function proxyDownload(path: string, fallbackMessage: string): Promise<Response> {
   let token = (await getAccessToken()) ?? (await refreshed());
   if (!token) return text(401, SESSION_EXPIRED);
+  const shop = await shopHeaders(path);
   const send = (bearer: string) =>
     fetch(`${process.env.API_BASE_URL}${path}`, {
-      headers: { authorization: `Bearer ${bearer}` },
+      headers: { ...shop, authorization: `Bearer ${bearer}` },
       cache: "no-store",
     });
   let res: Response;

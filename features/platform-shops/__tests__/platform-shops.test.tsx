@@ -33,39 +33,58 @@ describe("platform shops data", () => {
       { method: "GET", params: { page: 1, page_size: 20 } },
     ]);
     apiData.mockClear();
+    apiData.mockResolvedValue({ items: [], total: 0 });
+    await actions.listPlatformShopsAction({ page: 1, page_size: 20, org_id: ORG });
+    expect(apiData.mock.calls[0][1].params).toEqual({ page: 1, page_size: 20, org_id: ORG });
+    apiData.mockClear();
     apiData.mockResolvedValue(SETTINGS);
-    await actions.createPlatformShopAction({ id: ORG, slug: "toko", name: "Toko" });
+    await actions.createPlatformShopAction({ org_id: ORG, slug: "toko", name: "Toko" });
     expect(apiData.mock.calls[0].slice(0, 2)).toEqual([
       "/v1/platform/shops",
-      { method: "POST", body: JSON.stringify({ id: ORG, slug: "toko", name: "Toko" }) },
+      { method: "POST", body: JSON.stringify({ org_id: ORG, slug: "toko", name: "Toko" }) },
     ]);
   });
 
   it.each([
-    [{ id: "bukan-uuid" }, "id", "ID organisasi harus UUID"],
+    [{ org_id: "bukan-uuid" }, "org_id", "ID organisasi harus UUID"],
     [{ slug: "TK" }, "slug", "Slug 3–40 huruf kecil, angka, dan tanda -"],
     [{ slug: "-toko" }, "slug", "Slug 3–40 huruf kecil, angka, dan tanda -"],
     [{ slug: "toko--a" }, "slug", "Slug 3–40 huruf kecil, angka, dan tanda -"],
     [{ name: " " }, "name", "Nama toko wajib diisi"],
     [{ domain: "x y" }, "domain", "Domain tidak valid"],
+    [{ owner_email: "bukan-email", owner_name: "Budi" }, "owner_email", "Email tidak valid"],
+    [{ owner_email: "budi@x.id" }, "owner_name", "Nama pemilik wajib diisi jika email diisi"],
   ])("rejects %j", (over, path, message) => {
     const r = createShopFormSchema.safeParse({
-      id: ORG,
+      org_id: ORG,
       slug: "toko-a",
       name: "A",
       domain: "",
+      owner_email: "",
+      owner_name: "",
       ...over,
     });
     expect(r.error?.issues.find((i) => i.path[0] === path)?.message).toBe(message);
   });
 
-  it("builds the body, dropping an empty domain", () => {
+  it("builds the body, dropping an empty domain and an absent owner", () => {
+    const base = { slug: "toko-a", name: " A ", domain: "", owner_email: "", owner_name: "" };
+    expect(createShopFormSchema.parse({ ...base, org_id: ` ${ORG} ` })).toEqual({
+      org_id: ORG,
+      slug: "toko-a",
+      name: "A",
+    });
+    expect(createShopFormSchema.parse({ ...base, org_id: ORG, domain: "Toko.ID" })).toMatchObject({
+      domain: "toko.id",
+    });
     expect(
-      createShopFormSchema.parse({ id: ` ${ORG} `, slug: "toko-a", name: " A ", domain: "" })
-    ).toEqual({ id: ORG, slug: "toko-a", name: "A" });
-    expect(
-      createShopFormSchema.parse({ id: ORG, slug: "toko-a", name: "A", domain: "Toko.ID" })
-    ).toMatchObject({ domain: "toko.id" });
+      createShopFormSchema.parse({
+        ...base,
+        org_id: ORG,
+        owner_email: " budi@x.id ",
+        owner_name: " Budi ",
+      })
+    ).toMatchObject({ owner_email: "budi@x.id", owner_name: "Budi" });
   });
 
   it("refreshes the list after a create and toasts a duplicate as-is", async () => {
@@ -76,13 +95,64 @@ describe("platform shops data", () => {
     await waitFor(() => expect(list.result.current.isSuccess).toBe(true));
     const create = renderHook(() => hooks.useCreatePlatformShop(), { wrapper });
     apiData.mockResolvedValueOnce(SETTINGS);
-    await act(() => create.result.current.mutateAsync({ id: ORG, slug: "toko", name: "Toko" }));
+    await act(() => create.result.current.mutateAsync({ org_id: ORG, slug: "toko", name: "Toko" }));
     await waitFor(() => expect(apiData).toHaveBeenCalledTimes(3));
     const { ApiError } = await import("@mono/auth");
     apiData.mockRejectedValueOnce(new ApiError("Slug sudah dipakai", 409, 409));
     await act(() =>
-      create.result.current.mutateAsync({ id: ORG, slug: "toko", name: "Toko" }).catch(() => {})
+      create.result.current.mutateAsync({ org_id: ORG, slug: "toko", name: "Toko" }).catch(() => {})
     );
     expect(toastError).toHaveBeenCalledWith("Slug sudah dipakai");
+  });
+
+  it("hands the owner's password to the caller and never caches it", async () => {
+    const onCreated = vi.fn();
+    const { wrapper, qc } = shopQueryWrapper();
+    const create = renderHook(() => hooks.useCreatePlatformShop(onCreated), { wrapper });
+    apiData.mockResolvedValueOnce({ ...SETTINGS, owner_temporary_password: "Rahasia-123" });
+    await act(() =>
+      create.result.current.mutateAsync({
+        org_id: ORG,
+        slug: "toko",
+        name: "Toko",
+        owner_email: "b@x.id",
+        owner_name: "Budi",
+      })
+    );
+    expect(onCreated).toHaveBeenCalledWith({ ownerName: "Budi", password: "Rahasia-123" });
+    expect(create.result.current.data).toBeUndefined();
+    expect(
+      JSON.stringify(
+        qc
+          .getMutationCache()
+          .getAll()
+          .map((m) => m.state)
+      )
+    ).not.toContain("Rahasia-123");
+  });
+
+  it("treats a 502 with a shop id as created: refresh, tell the operator, no error throw", async () => {
+    const { ApiError } = await import("@mono/auth");
+    const onOwnerFailed = vi.fn();
+    const { wrapper } = shopQueryWrapper();
+    const create = renderHook(() => hooks.useCreatePlatformShop(undefined, onOwnerFailed), {
+      wrapper,
+    });
+    apiData.mockRejectedValueOnce(
+      new ApiError("Toko dibuat, tetapi pemilik belum bisa ditambahkan: x", 502, 502, undefined, {
+        shop_id: "s1",
+      })
+    );
+    await act(() => create.result.current.mutateAsync({ org_id: ORG, slug: "toko", name: "Toko" }));
+    expect(onOwnerFailed).toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith(
+      "Toko dibuat, tetapi pemilik belum bisa ditambahkan: x. Tambahkan pemilik dari layar staf toko itu."
+    );
+    apiData.mockRejectedValueOnce(new ApiError("Auth tidak tersedia", 503, 503));
+    await act(() =>
+      create.result.current.mutateAsync({ org_id: ORG, slug: "toko", name: "Toko" }).catch(() => {})
+    );
+    expect(onOwnerFailed).toHaveBeenCalledTimes(1);
+    expect(toastError).toHaveBeenCalledWith("Auth tidak tersedia");
   });
 });

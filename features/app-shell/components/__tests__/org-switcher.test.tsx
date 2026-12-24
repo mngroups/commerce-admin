@@ -1,7 +1,10 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createQueryClient } from "@/lib/query/client";
+import { setMutationGuard } from "@/lib/query/mutation-guard";
 import { renderWithProviders } from "@/test-utils/render";
 
 const listOrgsAction = vi.fn();
@@ -59,6 +62,21 @@ describe("OrgSwitcher", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: /CV Sinar Abadi/ }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
     expect(switchOrgAction).toHaveBeenCalledWith("o2");
+  });
+
+  it("switches even while the active-shop guard would refuse other mutations", async () => {
+    listOrgsAction.mockResolvedValue([ACTIVE, OTHER]);
+    switchOrgAction.mockResolvedValue({ ok: true });
+    const qc = createQueryClient();
+    const check = vi.fn().mockRejectedValue(new Error("toko berubah"));
+    setMutationGuard(qc.getMutationCache(), { check, unhandled: vi.fn() });
+    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} logo={<span>Logo Omza</span>} />, {
+      wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
+    });
+    await userEvent.click(screen.getByRole("button", { name: /PT Maju Jaya/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /CV Sinar Abadi/ }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+    expect(check).not.toHaveBeenCalled();
   });
 
   it("does nothing when the active org is picked again", async () => {

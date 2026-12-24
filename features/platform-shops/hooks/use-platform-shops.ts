@@ -1,6 +1,6 @@
 "use client";
 
-import { unwrapServerAction } from "@mono/auth";
+import { ApiError, unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -26,13 +26,43 @@ export function usePlatformShops(params: PlatformShopListParams) {
   });
 }
 
-export function useCreatePlatformShop() {
+export type CreatedInfo = { ownerName: string | null; password: string | null };
+
+const createdShopId = (data: unknown) =>
+  typeof data === "object" && data !== null && "shop_id" in data;
+
+/**
+ * Creates a shop. `onCreated` hands over the new owner's one-time password (never cached: the
+ * mutation answers nothing). `onOwnerFailed` fires when the shop exists but its owner could not be
+ * added (502 with `data.shop_id`): the list is refreshed and the operator is pointed to the staff screen.
+ */
+export function useCreatePlatformShop(
+  onCreated?: (info: CreatedInfo) => void,
+  onOwnerFailed?: () => void
+) {
   const shopId = useShopId();
   const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: shopKey(shopId, PLATFORM_SHOPS_KEY) });
   return useMutation({
-    mutationFn: async (body: CreateShopBody) =>
-      unwrapServerAction(await createPlatformShopAction(body)),
-    onSuccess: () => qc.invalidateQueries({ queryKey: shopKey(shopId, PLATFORM_SHOPS_KEY) }),
-    onError: (error) => toast.error(getErrorMessage(error)),
+    gcTime: 0,
+    mutationFn: async (body: CreateShopBody) => {
+      try {
+        const { owner_temporary_password: password } = unwrapServerAction(
+          await createPlatformShopAction(body)
+        );
+        onCreated?.({ ownerName: body.owner_name ?? null, password: password ?? null });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 502 && createdShopId(error.data)) {
+          toast.error(`${error.message}. Tambahkan pemilik dari layar staf toko itu.`);
+          onOwnerFailed?.();
+          return;
+        }
+        throw error;
+      }
+    },
+    onSuccess: refresh,
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+    },
   });
 }

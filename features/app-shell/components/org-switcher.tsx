@@ -14,6 +14,7 @@ import { Check, ChevronsUpDown } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { listOrgsAction, switchOrgAction } from "@/features/auth/actions/org.actions";
 import type { Org } from "@/features/auth/schema";
+import { SKIP_MUTATION_GUARD } from "@/lib/query/mutation-guard";
 import { toast } from "@/lib/toast";
 
 export const ORGS_KEY = ["orgs"] as const;
@@ -62,6 +63,8 @@ function OrgMenu({ active, label }: { active: Org; label: ReactNode }) {
     // Pass only the id: a Server Action serializes every argument, and React Query
     // would add its (non-serializable) mutation context as a second one.
     mutationFn: (orgId: string) => switchOrgAction(orgId),
+    // A switch of org leaves every shop behind: the active-shop guard has nothing to protect.
+    meta: { [SKIP_MUTATION_GUARD]: true },
     onSuccess: (result) => {
       // A full reload drops every cached query of the previous org and resolves
       // the landing route from the new org's permissions.

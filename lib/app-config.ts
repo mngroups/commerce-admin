@@ -16,12 +16,22 @@ export const COOKIES = {
   refreshToken: `${APP_COOKIE_PREFIX}_refresh_token`,
   /** Non-HttpOnly display name. Informational only — never trusted for authorization. */
   username: `${APP_COOKIE_PREFIX}_username`,
+  /**
+   * HttpOnly id of the shop being managed, sent to the BE as `X-Omza-Shop`. Only a choice: the
+   * layout checks it against `GET /v1/shop/mine` and the BE checks it on every call.
+   */
+  activeShop: `${APP_COOKIE_PREFIX}_active_shop`,
   /** Sidebar open/closed, read during SSR to avoid a flash. */
   sidebarState: "sidebar_state",
 } as const;
 
-/** Every session cookie, cleared together on logout or a rejected refresh. */
-export const SESSION_COOKIES = [COOKIES.accessToken, COOKIES.refreshToken, COOKIES.username];
+/** Every session cookie, cleared together on logout or a rejected refresh (the shop choice too). */
+export const SESSION_COOKIES = [
+  COOKIES.accessToken,
+  COOKIES.refreshToken,
+  COOKIES.username,
+  COOKIES.activeShop,
+];
 
 export type AuthMode = "credentials" | "sso";
 

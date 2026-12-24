@@ -44,7 +44,12 @@ export function ShopDetailPage({ id }: { id: string }) {
 
   return (
     <div className="mx-auto max-w-3xl min-w-0 space-y-6 md:space-y-8">
-      <PageHeader title={shop.name} subtitle={shop.slug} back={BACK} linkComponent={Link} />
+      <PageHeader
+        title={shop.name}
+        subtitle={`${shop.slug} · Organisasi ${shop.org_id}`}
+        back={BACK}
+        linkComponent={Link}
+      />
       <SubscriptionCard shopId={shop.id} />
       <LocationCard shopId={shop.id} />
       <ProtectionCard shopId={shop.id} />

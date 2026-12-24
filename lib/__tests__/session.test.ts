@@ -23,7 +23,8 @@ describe("lib/session", () => {
       cookies: {
         accessToken: "mc_access_token",
         refreshToken: "mc_refresh_token",
-        extra: ["mc_username"],
+        // Logout (clearAuthCookies) also forgets the shop being managed.
+        extra: ["mc_username", "mc_active_shop"],
       },
       debug: true,
     });

@@ -10,19 +10,46 @@ export const platformShopListSchema = z.object({
 });
 export type PlatformShop = z.infer<typeof platformShopSchema>;
 export type PlatformShopList = z.infer<typeof platformShopListSchema>;
-export type PlatformShopListParams = { page: number; page_size: number };
-export type CreateShopBody = { id: string; slug: string; name: string; domain?: string };
+export type PlatformShopListParams = { page: number; page_size: number; org_id?: string };
+/** POST /v1/platform/shops: the shop, plus the owner's one-time password when the account is new. */
+export const createdShopSchema = platformShopSchema.extend({
+  owner_temporary_password: z.string().optional(),
+});
+export type CreatedShop = z.infer<typeof createdShopSchema>;
+export type CreateShopBody = {
+  org_id: string;
+  slug: string;
+  name: string;
+  domain?: string;
+  owner_email?: string;
+  owner_name?: string;
+};
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 /** The API's slug rule (no leading, trailing or double "-"), held to 3–40 characters. */
 const SLUG = /^(?=.{3,40}$)[a-z0-9](?:-?[a-z0-9])*$/;
 
 export const createShopFormSchema = z
   .object({
-    id: z.string().trim().regex(UUID, "ID organisasi harus UUID"),
+    org_id: z.string().trim().regex(UUID, "ID organisasi harus UUID"),
     slug: z.string().trim().regex(SLUG, "Slug 3–40 huruf kecil, angka, dan tanda -"),
     name: z.string().trim().min(1, "Nama toko wajib diisi").max(120, "Maksimal 120 karakter"),
     domain: domainField,
+    owner_email: z.union([
+      z.literal(""),
+      z.string().trim().max(254).pipe(z.email("Email tidak valid")),
+    ]),
+    owner_name: z.string().trim().max(100, "Maksimal 100 karakter"),
   })
-  .transform(({ domain, ...rest }): CreateShopBody => ({ ...rest, ...(domain && { domain }) }));
+  .refine((v) => !v.owner_email || v.owner_name, {
+    message: "Nama pemilik wajib diisi jika email diisi",
+    path: ["owner_name"],
+  })
+  .transform(
+    ({ domain, owner_email, owner_name, ...rest }): CreateShopBody => ({
+      ...rest,
+      ...(domain && { domain }),
+      ...(owner_email && { owner_email, owner_name }),
+    })
+  );
 export type CreateShopFormInput = z.input<typeof createShopFormSchema>;

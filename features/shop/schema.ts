@@ -24,6 +24,8 @@ const bankTransferSchema = z.object({
 /** GET /v1/shop/settings; also a platform shop (GET /v1/platform/shops item). */
 export const shopSettingsSchema = z.object({
   id: z.string(),
+  /** The monexa-auth organization that owns the shop (one org may own several). */
+  org_id: z.string(),
   slug: z.string(),
   name: z.string(),
   domain: z.string().nullable(),
