@@ -2,13 +2,14 @@
 
 import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
 import { formatCount, formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import type { ShopTimezone } from "@/lib/timezone";
 
 import { useInvoice } from "../hooks/use-invoices";
-import { canPay, type Invoice, invoiceStatus, LINE_KIND_LABELS, periodText } from "../schema";
+import { canPay, type Invoice, invoiceStatus, LINE_KIND_LABELS, subjectText } from "../schema";
 
 const dateOr = (iso: string | null, tz: ShopTimezone) => (iso ? formatDate(iso, tz) : "–");
 
@@ -25,7 +26,7 @@ function DetailSkeleton() {
 export function Facts({ invoice, timezone }: { invoice: Invoice; timezone: ShopTimezone }) {
   const { label, tone } = invoiceStatus(invoice);
   const facts: [string, string][] = [
-    ["Periode", periodText(invoice.period)],
+    [invoice.kind === "addon" ? "Add-on" : "Periode", subjectText(invoice)],
     ["Terbit", dateOr(invoice.issued_at, timezone)],
     ["Jatuh tempo", dateOr(invoice.due_at, timezone)],
   ];
@@ -104,6 +105,11 @@ export function InvoiceDetailModal({ id, onClose }: { id: string | null; onClose
       <div className="space-y-5">
         <Facts invoice={invoice} timezone={timezone} />
         <Lines invoice={invoice} />
+        {invoice.addon_purchase_id && (
+          <Button asChild variant="outline" className="min-h-10">
+            <Link href={`/add-ons/pembelian/${invoice.addon_purchase_id}`}>Lihat pembelian</Link>
+          </Button>
+        )}
         {invoice.status === "issued" && !canPay(invoice) && (
           <p className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
             Link pembayaran belum tersedia. Hubungi tim Omza.

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Invoice } from "@/features/billing/schema";
-import { INVOICE } from "@/test-utils/fixtures/invoice";
+import { ADDON_INVOICE, INVOICE } from "@/test-utils/fixtures/invoice";
 import { fail, ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
 
@@ -113,6 +113,17 @@ describe("PlatformInvoiceModal", () => {
     await user().click(d.getByRole("button", { name: "Batalkan tagihan" }));
     await user().click(d.getByRole("button", { name: "Ya, batalkan" }));
     await waitFor(() => expect(actions.voidInvoiceAction).toHaveBeenCalledWith("inv1"));
+  });
+
+  it("sends an add-on invoice's void to its purchase instead", async () => {
+    open({ ...ADDON_INVOICE, status: "issued" });
+    const d = await dialog();
+    await d.findByText("Tagihan add-on dibatalkan dari halaman Add-ons toko.");
+    expect(d.queryByRole("button", { name: "Batalkan tagihan" })).not.toBeInTheDocument();
+    expect(d.getByRole("link", { name: "Buka pesanan add-on" })).toHaveAttribute(
+      "href",
+      "/platform/add-ons/p1"
+    );
   });
 
   it("offers nothing on paid or void invoices", async () => {

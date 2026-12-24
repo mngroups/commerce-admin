@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { INVOICE } from "@/test-utils/fixtures/invoice";
+import { ADDON_INVOICE, INVOICE } from "@/test-utils/fixtures/invoice";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { renderShop } from "@/test-utils/render-shop";
 
@@ -175,5 +175,19 @@ describe("InvoicesPage", () => {
     await user().click(within(dialog).getByRole("button", { name: /tutup|close/i }));
     await waitForModalClosed();
     expect(window.location.search).not.toContain("modal=detail");
+  });
+
+  it("shows an add-on invoice by its add-on, with an Add-on badge and a link to the purchase", async () => {
+    actions.listInvoicesAction.mockResolvedValue({ items: [ADDON_INVOICE], total: 1 });
+    actions.getInvoiceAction.mockResolvedValue(ADDON_INVOICE);
+    renderShop(<InvoicesPage />);
+    const row = (await screen.findByText("OMZ/2612/0009")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Setup Iklan Meta")).toBeInTheDocument();
+    expect(within(row).getByText("Add-on")).toBeInTheDocument();
+    await user().click(within(row).getByRole("button", { name: "Lihat detail OMZ/2612/0009" }));
+    expect(await screen.findByRole("link", { name: "Lihat pembelian" })).toHaveAttribute(
+      "href",
+      "/add-ons/pembelian/p1"
+    );
   });
 });

@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, DynamicModal, FloatingInput, Form, Skeleton } from "@mono/ui";
 import { Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import { ListError } from "@/components/list-states";
@@ -92,6 +93,18 @@ function Actions({ invoice, change }: { invoice: Invoice; change: Change }) {
   const draft = invoice.status === "draft";
   const voidable = draft || invoice.status === "issued";
   if (!voidable) return null;
+  // The API refuses it here: an add-on invoice is voided with its purchase.
+  if (invoice.kind === "addon")
+    return (
+      <div className="flex flex-wrap items-center justify-end gap-2 text-sm text-muted-foreground">
+        <span>Tagihan add-on dibatalkan dari halaman Add-ons toko.</span>
+        {invoice.addon_purchase_id && (
+          <Button asChild variant="outline" className="min-h-10">
+            <Link href={`/platform/add-ons/${invoice.addon_purchase_id}`}>Buka pesanan add-on</Link>
+          </Button>
+        )}
+      </div>
+    );
 
   if (confirm) {
     const issuing = confirm === "issue";

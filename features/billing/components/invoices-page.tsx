@@ -20,13 +20,24 @@ import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
 
 import { useInvoices } from "../hooks/use-invoices";
-import { type Invoice, invoiceStatus, periodText } from "../schema";
+import { type Invoice, invoiceStatus, subjectText } from "../schema";
 import { InvoiceDetailModal } from "./invoice-detail-modal";
 
 const PAGE_SIZE = 20;
 const MODES = ["detail"] as const;
 
 const dueText = (inv: Invoice) => (inv.due_at ? <LocalDate iso={inv.due_at} /> : "–");
+
+/** The invoice's month, or its add-on with an "Add-on" badge. */
+export function InvoiceSubject({ invoice }: { invoice: Invoice }) {
+  if (invoice.kind !== "addon") return <>{subjectText(invoice)}</>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <StatusLabel tone="info">Add-on</StatusLabel>
+      <span>{subjectText(invoice)}</span>
+    </span>
+  );
+}
 
 export function InvoiceStatus({ invoice }: { invoice: Invoice }) {
   const { label, tone } = invoiceStatus(invoice);
@@ -66,7 +77,7 @@ function columns(onOpen: (id: string) => void): TableColumn<Invoice>[] {
       minWidth: 160,
       cell: (inv) => <span className="font-medium text-foreground">{inv.number}</span>,
     },
-    { id: "period", header: "Periode", cell: (inv) => periodText(inv.period) },
+    { id: "period", header: "Untuk", cell: (inv) => <InvoiceSubject invoice={inv} /> },
     {
       id: "total",
       header: "Total",
@@ -94,7 +105,7 @@ function InvoiceCard({ invoice: inv, onOpen }: { invoice: Invoice; onOpen: (id: 
         </div>
         <p className="text-sm font-medium">{formatRupiah(inv.total)}</p>
         <p className="text-xs text-muted-foreground">
-          {periodText(inv.period)} · jatuh tempo {dueText(inv)}
+          {subjectText(inv)} · jatuh tempo {dueText(inv)}
         </p>
       </div>
       <div className="flex justify-end border-t bg-muted/30 px-4 py-2.5">
@@ -149,7 +160,7 @@ export function InvoicesPage() {
     <div className="min-w-0 space-y-6 md:space-y-8">
       <PageHeader
         title="Tagihan"
-        subtitle="Tagihan langganan dan fee dari Omza"
+        subtitle="Tagihan langganan, fee dan add-on dari Omza"
         linkComponent={Link}
       />
       {body}

@@ -5,6 +5,8 @@ export const INVOICE: Invoice = {
   shop_id: "shop-1",
   shop_name: "Toko Contoh",
   period: "2026-12",
+  kind: "monthly",
+  addon_purchase_id: null,
   number: "OMZ/2612/0001",
   status: "issued",
   total: 149000,
@@ -19,6 +21,25 @@ export const INVOICE: Invoice = {
       description: "Langganan Starter 2026-12",
       quantity: 1,
       amount: 149000,
+      created_by: "system",
+    },
+  ],
+};
+
+export const ADDON_INVOICE: Invoice = {
+  ...INVOICE,
+  id: "inv9",
+  kind: "addon",
+  addon_purchase_id: "p1",
+  number: "OMZ/2612/0009",
+  total: 750000,
+  lines: [
+    {
+      id: "line9",
+      kind: "addon",
+      description: "Setup Iklan Meta",
+      quantity: 1,
+      amount: 750000,
       created_by: "system",
     },
   ],

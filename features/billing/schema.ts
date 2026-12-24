@@ -2,7 +2,9 @@ import type { StatusTone } from "@mono/ui";
 import { z } from "zod";
 
 export const INVOICE_STATUSES = ["draft", "issued", "paid", "void"] as const;
-export const LINE_KINDS = ["subscription", "setup", "mall_fee", "adjustment"] as const;
+export const LINE_KINDS = ["subscription", "setup", "mall_fee", "adjustment", "addon"] as const;
+/** `monthly`: the period bill; `addon`: one add-on purchase, paid up front. */
+export const INVOICE_KINDS = ["monthly", "addon"] as const;
 
 /** One charge on an invoice. */
 export const invoiceLineSchema = z.object({
@@ -21,6 +23,9 @@ export const invoiceSchema = z.object({
   shop_name: z.string(),
   /** Billing month, "YYYY-MM". */
   period: z.string(),
+  kind: z.enum(INVOICE_KINDS),
+  /** The add-on purchase an add-on invoice pays for; null on monthly invoices. */
+  addon_purchase_id: z.string().nullable(),
   number: z.string(),
   status: z.enum(INVOICE_STATUSES),
   total: z.number(),
@@ -44,6 +49,7 @@ export const LINE_KIND_LABELS: Record<InvoiceLine["kind"], string> = {
   setup: "Biaya setup",
   mall_fee: "Fee mall",
   adjustment: "Penyesuaian",
+  addon: "Add-on",
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
@@ -52,6 +58,14 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "
 export function periodText(period: string): string {
   const [year, month] = period.split("-");
   return `${MONTHS[Number(month) - 1]} ${year}`;
+}
+
+/** What the invoice is for: its month, or the add-on it pays for. */
+export function subjectText(inv: Pick<Invoice, "kind" | "period" | "lines">): string {
+  if (inv.kind === "addon") {
+    return inv.lines.find((l) => l.kind === "addon")?.description ?? LINE_KIND_LABELS.addon;
+  }
+  return periodText(inv.period);
 }
 
 /** Where the invoice stands for the seller; an issued one past its due date reads "Terlambat". */

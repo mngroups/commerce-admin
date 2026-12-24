@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { type INVOICE_STATUSES, invoiceSchema } from "@/features/billing/schema";
+import {
+  type INVOICE_KINDS,
+  type INVOICE_STATUSES,
+  invoiceSchema,
+} from "@/features/billing/schema";
 
 /** The operator's invoice has the seller's shape (shop name included). */
 export const platformInvoiceSchema = invoiceSchema;
@@ -15,6 +19,7 @@ export type PlatformInvoiceListParams = {
   page_size: number;
   status?: PlatformInvoiceStatus;
   period?: string;
+  kind?: (typeof INVOICE_KINDS)[number];
 };
 
 /** GET /v1/platform/billing/attention: what operators should act on. */

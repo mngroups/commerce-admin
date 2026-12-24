@@ -29,4 +29,6 @@ export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/platform/toko": ["platform.shop:manage"],
   "/platform/tema": ["platform.shop:manage"],
   "/platform/tagihan": ["platform.billing:manage"],
+  "/platform/add-ons": ["platform.addon:manage"],
+  "/add-ons": ["shop.addon:manage"],
 };

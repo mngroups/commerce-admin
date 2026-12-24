@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { INVOICE } from "@/test-utils/fixtures/invoice";
+import { ADDON_INVOICE, INVOICE } from "@/test-utils/fixtures/invoice";
 import { ATTENTION } from "@/test-utils/fixtures/platform-billing";
 import { ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
@@ -99,6 +99,24 @@ describe("PlatformInvoicesPage", () => {
         period: "2026-11",
       })
     );
+  });
+
+  it("filters by kind and shows an add-on invoice by its add-on", async () => {
+    actions.listPlatformInvoicesAction.mockResolvedValue({ items: [ADDON_INVOICE], total: 1 });
+    renderShop(<PlatformInvoicesPage />);
+    const row = (await screen.findByText("OMZ/2612/0009")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Setup Iklan Meta")).toBeInTheDocument();
+    expect(within(row).getByText("Add-on")).toBeInTheDocument();
+    await user().click(screen.getByRole("combobox", { name: /jenis/i }));
+    await user().click(await screen.findByRole("option", { name: "Add-on" }));
+    await waitFor(() =>
+      expect(actions.listPlatformInvoicesAction).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 20,
+        kind: "addon",
+      })
+    );
+    expect(window.location.search).toBe("?kind=addon");
   });
 
   it("builds this month's drafts and reports the counts", async () => {

@@ -71,6 +71,7 @@ const SCREEN_DIRS: Record<string, string[]> = {
   "/stok": ["features/stock", "features/products"],
   "/voucher": ["features/vouchers"],
   "/pelanggan": ["features/customers"],
+  "/add-ons": ["features/addons"],
   "/platform/toko": ["features/platform-shops"],
   "/platform/tagihan": ["features/platform-billing"],
   "/platform/tema": ["features/platform-themes"],
@@ -99,7 +100,7 @@ const all = (id: string) => texts(topic(id)).join("\n");
 const quoted = (text: string) => [...text.matchAll(/“([^”]+)”/g)].map((m) => m[1]);
 
 describe("guide content", () => {
-  it("has the 15 topics of the design, in order", () => {
+  it("has the 16 topics of the design, in order", () => {
     expect(GUIDE_TOPICS.map((t) => t.id)).toEqual([
       "mulai",
       "pengaturan-toko",
@@ -113,6 +114,7 @@ describe("guide content", () => {
       "stok",
       "voucher",
       "pelanggan",
+      "add-ons",
       "platform-toko",
       "platform-tagihan",
       "platform-tema",
