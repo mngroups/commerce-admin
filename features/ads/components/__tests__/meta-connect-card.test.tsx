@@ -209,6 +209,15 @@ describe("MetaConnectCard", () => {
       renderCard(["shop.order:view"]);
       expect(complete.mutate).not.toHaveBeenCalled();
       expect(window.location.search).toBe("");
+      expect(toastError).toHaveBeenCalledWith("Gagal menghubungkan Meta. Coba lagi.");
+    });
+
+    it("toasts the error when ?meta=complete lacks the code or the state", () => {
+      window.history.replaceState(null, "", "/iklan?meta=complete&code=abc");
+      renderCard();
+      expect(complete.mutate).not.toHaveBeenCalled();
+      expect(window.location.search).toBe("");
+      expect(toastError).toHaveBeenCalledWith("Gagal menghubungkan Meta. Coba lagi.");
     });
 
     it.each([

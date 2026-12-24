@@ -22,6 +22,7 @@ import {
 } from "../hooks/use-meta-status";
 import type { MetaStatus } from "../meta-schema";
 
+const FAILED = "Gagal menghubungkan Meta. Coba lagi.";
 const CARD = "min-w-0 rounded-2xl border bg-card p-4 shadow-xs md:p-6";
 
 /**
@@ -39,8 +40,9 @@ function useMetaReturn(canManage: boolean, onPick: () => void) {
     const state = params.get("state");
     writeParams({ meta: undefined, code: undefined, state: undefined });
     if (outcome === "cancelled") toast.error("Menghubungkan Meta dibatalkan");
-    else if (outcome === "error") toast.error("Gagal menghubungkan Meta. Coba lagi.");
-    else if (outcome === "complete" && code && state && canManage) {
+    else if (outcome === "error") toast.error(FAILED);
+    else if (outcome === "complete" && !(code && state && canManage)) toast.error(FAILED);
+    else if (outcome === "complete" && code && state) {
       complete.mutate(
         { code, state },
         {
