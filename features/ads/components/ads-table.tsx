@@ -17,20 +17,37 @@ const STICKY =
   "sticky left-0 z-10 max-w-40 max-md:border-r max-md:shadow-[2px_0_4px_-2px_rgb(0_0_0/0.12)] md:max-w-none";
 const NUM = "text-right tabular-nums";
 
-type Row = Pick<AdsAd, "sessions" | "add_to_cart" | "paid_orders" | "revenue" | "ads_manager_url">;
+type Row = Pick<
+  AdsAd,
+  "sessions" | "add_to_cart" | "paid_orders" | "revenue" | "spend" | "roas" | "ads_manager_url"
+>;
 
-function Counts({ row }: { row: Row }) {
+const ROAS = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatRoas = (roas: number | null) => (roas === null ? "–" : ROAS.format(roas));
+
+function Counts({ row, cost }: { row: Row; cost: boolean }) {
   return (
     <>
       <td className={cn(TD, NUM)}>{formatCount(row.sessions)}</td>
       <td className={cn(TD, NUM)}>{formatCount(row.add_to_cart)}</td>
       <td className={cn(TD, NUM)}>{formatCount(row.paid_orders)}</td>
       <td className={cn(TD, NUM)}>{formatRupiah(row.revenue)}</td>
-      <td className={cn(TD, "text-right")}>
+      {cost && (
+        <>
+          <td className={cn(TD, NUM)}>{row.spend === null ? "–" : formatRupiah(row.spend)}</td>
+          <td className={cn(TD, NUM)}>{formatRoas(row.roas)}</td>
+        </>
+      )}
+      <td className={cn(TD, "pr-4 text-right")}>
         {row.ads_manager_url && (
           <Button asChild size="sm" variant="outline" className="min-h-9">
-            <a href={row.ads_manager_url} target="_blank" rel="noopener noreferrer">
-              Buka di Ads Manager
+            <a
+              href={row.ads_manager_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Buka di Ads Manager"
+            >
+              Ads Manager
               <ExternalLink aria-hidden />
             </a>
           </Button>
@@ -40,7 +57,7 @@ function Counts({ row }: { row: Row }) {
   );
 }
 
-function CampaignRows({ campaign }: { campaign: AdsCampaign }) {
+function CampaignRows({ campaign, cost }: { campaign: AdsCampaign; cost: boolean }) {
   const [open, setOpen] = useState(false);
   const name = campaign.name ?? "Kampanye tanpa nama";
   const Chevron = open ? ChevronDown : ChevronRight;
@@ -64,12 +81,12 @@ function CampaignRows({ campaign }: { campaign: AdsCampaign }) {
             ) : (
               <span className="size-9 shrink-0" aria-hidden />
             )}
-            <span className="max-w-24 min-w-0 truncate md:max-w-64" title={name}>
+            <span className="max-w-24 min-w-0 truncate md:max-w-48" title={name}>
               {name}
             </span>
           </div>
         </td>
-        <Counts row={campaign} />
+        <Counts row={campaign} cost={cost} />
       </tr>
       {open &&
         campaign.ads.map((ad) => (
@@ -81,13 +98,13 @@ function CampaignRows({ campaign }: { campaign: AdsCampaign }) {
               )}
             >
               <span
-                className="block max-w-32 truncate pl-11 md:max-w-64"
+                className="block max-w-32 truncate pl-11 md:max-w-48"
                 title={ad.name ?? undefined}
               >
                 {ad.name ?? "Iklan tanpa nama"}
               </span>
             </td>
-            <Counts row={ad} />
+            <Counts row={ad} cost={cost} />
           </tr>
         ))}
     </Fragment>
@@ -95,7 +112,14 @@ function CampaignRows({ campaign }: { campaign: AdsCampaign }) {
 }
 
 /** Campaigns, each expanding to its ads. Scrolls sideways inside its card on a phone. */
-export function AdsTable({ campaigns }: { campaigns: AdsCampaign[] }) {
+export function AdsTable({
+  campaigns,
+  cost = false,
+}: {
+  campaigns: AdsCampaign[];
+  /** Show Biaya and ROAS (the report carries Meta cost). */
+  cost?: boolean;
+}) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -106,12 +130,18 @@ export function AdsTable({ campaigns }: { campaigns: AdsCampaign[] }) {
             <th className={cn(TH, "text-right")}>Keranjang</th>
             <th className={cn(TH, "text-right")}>Dibayar</th>
             <th className={cn(TH, "text-right")}>Omzet</th>
-            <th className={cn(TH, "text-right")}>Aksi</th>
+            {cost && (
+              <>
+                <th className={cn(TH, "text-right")}>Biaya</th>
+                <th className={cn(TH, "text-right")}>ROAS</th>
+              </>
+            )}
+            <th className={cn(TH, "pr-4 text-right")}>Aksi</th>
           </tr>
         </thead>
         <tbody className="divide-y">
           {campaigns.map((campaign) => (
-            <CampaignRows key={campaign.key} campaign={campaign} />
+            <CampaignRows key={campaign.key} campaign={campaign} cost={cost} />
           ))}
         </tbody>
       </table>

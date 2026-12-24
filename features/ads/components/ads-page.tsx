@@ -14,8 +14,10 @@ import { featureLock, lockText } from "@/features/plan/lock";
 import { useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
 
 import { useAdsReport } from "../hooks/use-ads-report";
+import { useMetaStatus } from "../hooks/use-meta-status";
 import type { AdsReport } from "../schema";
 import { AdsTable } from "./ads-table";
+import { MetaConnectCard } from "./meta-connect-card";
 import { UrlTemplate } from "./url-template";
 
 const CARD = "min-w-0 rounded-2xl border bg-card shadow-xs";
@@ -58,8 +60,33 @@ function EmptyState() {
   );
 }
 
+/** `YYYY-MM-DD` as a long date; the day has no zone, so it is read as UTC. */
+function formatDay(day: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
+/** The first day of the range, as `YYYY-MM-DD` in the shop's zone. */
+function rangeStart(range: number, timeZone: string) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+  const start = new Date(`${day}T00:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - (range - 1));
+  return start.toISOString().slice(0, 10);
+}
+
 function Report({ data }: { data: AdsReport }) {
   const shopTimezone = useShopTimezone();
+  const meta = useMetaStatus(true);
+  const cost = data.cost;
+  const costSince =
+    cost && rangeStart(data.range, data.timezone ?? shopTimezone) < cost.spend_since
+      ? formatDay(cost.spend_since)
+      : null;
+  const costComing = !cost && meta.data !== undefined && !meta.data?.available;
   const since = data.tracking_since
     ? new Intl.DateTimeFormat("id-ID", {
         day: "numeric",
@@ -71,9 +98,10 @@ function Report({ data }: { data: AdsReport }) {
   if (data.campaigns.length === 0) return <EmptyState />;
   return (
     <section aria-label="Penjualan per kampanye" className={cn(CARD, "p-2 md:p-4")}>
-      <AdsTable campaigns={data.campaigns} />
+      <AdsTable campaigns={data.campaigns} cost={cost !== null} />
       <div className="space-y-1 px-3 pt-3 pb-1 text-xs text-muted-foreground">
-        <p>Biaya &amp; ROAS: segera, setelah akun Meta bisa dihubungkan.</p>
+        {costComing && <p>Biaya &amp; ROAS: segera, setelah akun Meta bisa dihubungkan.</p>}
+        {costSince && <p>{`Biaya tersedia sejak ${costSince}`}</p>}
         {since && <p>{`Data sejak ${since}`}</p>}
       </div>
     </section>
@@ -123,6 +151,7 @@ export function AdsPage() {
         linkComponent={Link}
       />
       {canView && !locked && <RangePicker value={range} advanced onChange={setRange} />}
+      {canView && !locked && <MetaConnectCard />}
       {body}
     </div>
   );
