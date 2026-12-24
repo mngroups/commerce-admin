@@ -30,7 +30,12 @@ function resolve(schema: Schema): Schema {
 type At = "items" | "array";
 
 /** The properties of `data` (or of `data.items[]`, or of `data[]` when `data` is an array). */
-function contractProperties(path: string, method: string, at?: At): Record<string, Schema> {
+function contractProperties(
+  path: string,
+  method: string,
+  at?: At,
+  nested: string[] = []
+): Record<string, Schema> {
   const op = doc.paths[path]?.[method];
   const response = op?.responses["200"] ?? op?.responses["201"];
   const body = response?.content?.["application/json"]?.schema;
@@ -38,6 +43,10 @@ function contractProperties(path: string, method: string, at?: At): Record<strin
   let data = resolve(resolve(body).properties?.data as Schema);
   if (at === "items") data = resolve(resolve(data.properties?.items as Schema).items as Schema);
   if (at === "array") data = resolve(data.items as Schema);
+  // A property name steps into that object; "[]" steps into the items of an array.
+  for (const step of nested) {
+    data = resolve(step === "[]" ? (data.items as Schema) : (data.properties?.[step] as Schema));
+  }
   return data.properties ?? {};
 }
 
@@ -48,6 +57,11 @@ function contractProperties(path: string, method: string, at?: At): Record<strin
  */
 export function contractKeys(path: string, method: string, at?: At): string[] {
   return Object.keys(contractProperties(path, method, at)).sort();
+}
+
+/** Keys of a nested object of the response, e.g. `["campaigns", "[]", "ads", "[]"]`. */
+export function contractNestedKeys(path: string, method: string, nested: string[]): string[] {
+  return Object.keys(contractProperties(path, method, undefined, nested)).sort();
 }
 
 /** Sorted response keys the API may answer with `null`; compare with `nullableKeys`. */

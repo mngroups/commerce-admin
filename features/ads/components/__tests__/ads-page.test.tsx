@@ -1,9 +1,9 @@
 import { PermissionsProvider } from "@mono/auth/react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lockText } from "@/features/plan/lock";
 import type { ShopPlan } from "@/features/plan/schema";
-import { ADS_REPORT } from "@/test-utils/fixtures/ads";
+import { ADS_REPORT, ADS_REPORT_WITH_COST } from "@/test-utils/fixtures/ads";
 import { OPEN_PLAN, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { AD_URL_TEMPLATE } from "../../constants";
 import type { AdsReport } from "../../schema";
@@ -12,6 +12,11 @@ let state: { data?: AdsReport; isLoading: boolean; isError: boolean };
 const refetch = vi.fn();
 const useAdsReport = vi.fn((_range: number, _enabled: boolean) => ({ ...state, refetch }));
 vi.mock("../../hooks/use-ads-report", () => ({ useAdsReport }));
+let metaStatus: { data?: { available: boolean } | null };
+vi.mock("../../hooks/use-meta-status", () => ({ useMetaStatus: () => metaStatus }));
+vi.mock("../meta-connect-card", () => ({
+  MetaConnectCard: () => <div data-testid="meta-card" />,
+}));
 vi.mock("@/features/shop/hooks/use-shop-settings", () => ({
   useShopTimezone: () => "Asia/Makassar",
 }));
@@ -38,6 +43,7 @@ describe("AdsPage", () => {
     vi.clearAllMocks();
     plan = { data: OPEN_PLAN, isLoading: false };
     state = { data: ADS_REPORT, isLoading: false, isError: false };
+    metaStatus = { data: { available: false } };
   });
 
   it("shows the title, the campaigns and their formatted omzet", () => {
@@ -99,6 +105,72 @@ describe("AdsPage", () => {
     ).toBeInTheDocument();
     // 2026-12-10T20:00Z is already the 11th in Jakarta.
     expect(screen.getByText("Data sejak 11 Desember 2026")).toBeInTheDocument();
+  });
+
+  it("hides Biaya and ROAS while the report has no cost", () => {
+    renderPage();
+    expect(screen.queryByRole("columnheader", { name: "Biaya" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "ROAS" })).not.toBeInTheDocument();
+  });
+
+  it("shows the Meta card, but not when the plan locks the report", () => {
+    const { unmount } = renderPage();
+    expect(screen.getByTestId("meta-card")).toBeInTheDocument();
+    unmount();
+    plan = { data: SHOP_PLAN, isLoading: false };
+    renderPage();
+    expect(screen.queryByTestId("meta-card")).not.toBeInTheDocument();
+  });
+
+  describe("with cost", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-24T05:00:00Z"));
+      state = { data: ADS_REPORT_WITH_COST, isLoading: false, isError: false };
+      metaStatus = { data: { available: true } };
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("adds right-aligned Biaya and ROAS before Aksi, with 2 decimals and a dash for null", () => {
+      renderPage();
+      const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
+      expect(heads.slice(-3)).toEqual(["Biaya", "ROAS", "Aksi"]);
+      expect(screen.getByRole("columnheader", { name: "ROAS" })).toHaveClass("text-right");
+      const [campaign, none] = screen.getAllByTestId("campaign-row");
+      expect(within(campaign).getByText("Rp 500.000")).toBeInTheDocument();
+      expect(within(campaign).getByText("3,00")).toHaveClass("text-right", "tabular-nums");
+      expect(within(none).getByText("–")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Tampilkan iklan Promo Desember" }));
+      const [ad] = screen.getAllByTestId("ad-row");
+      expect(within(ad).getByText("Rp 400.000")).toBeInTheDocument();
+    });
+
+    it("keeps the name column sticky", () => {
+      renderPage();
+      expect(screen.getByRole("columnheader", { name: "Kampanye / Iklan" })).toHaveClass(
+        "sticky",
+        "left-0"
+      );
+    });
+
+    it("notes where cost starts when the range reaches before it", () => {
+      renderPage();
+      expect(screen.getByText("Biaya tersedia sejak 15 Desember 2026")).toBeInTheDocument();
+      expect(screen.queryByText(/segera/)).not.toBeInTheDocument();
+    });
+
+    it("has no coverage note when the range starts after spend_since", () => {
+      state = {
+        data: {
+          ...ADS_REPORT_WITH_COST,
+          cost: { ...ADS_REPORT_WITH_COST.cost!, spend_since: "2026-11-01" },
+        },
+        isLoading: false,
+        isError: false,
+      };
+      renderPage();
+      expect(screen.queryByText(/Biaya tersedia sejak/)).not.toBeInTheDocument();
+    });
   });
 
   it("omits 'Data sejak' before any ad order", () => {
