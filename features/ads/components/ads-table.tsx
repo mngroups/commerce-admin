@@ -38,11 +38,16 @@ function Counts({ row, cost }: { row: Row; cost: boolean }) {
           <td className={cn(TD, NUM)}>{formatRoas(row.roas)}</td>
         </>
       )}
-      <td className={cn(TD, "text-right")}>
+      <td className={cn(TD, "pr-4 text-right")}>
         {row.ads_manager_url && (
           <Button asChild size="sm" variant="outline" className="min-h-9">
-            <a href={row.ads_manager_url} target="_blank" rel="noopener noreferrer">
-              Buka di Ads Manager
+            <a
+              href={row.ads_manager_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Buka di Ads Manager"
+            >
+              Ads Manager
               <ExternalLink aria-hidden />
             </a>
           </Button>
@@ -76,7 +81,7 @@ function CampaignRows({ campaign, cost }: { campaign: AdsCampaign; cost: boolean
             ) : (
               <span className="size-9 shrink-0" aria-hidden />
             )}
-            <span className="max-w-24 min-w-0 truncate md:max-w-64" title={name}>
+            <span className="max-w-24 min-w-0 truncate md:max-w-48" title={name}>
               {name}
             </span>
           </div>
@@ -93,7 +98,7 @@ function CampaignRows({ campaign, cost }: { campaign: AdsCampaign; cost: boolean
               )}
             >
               <span
-                className="block max-w-32 truncate pl-11 md:max-w-64"
+                className="block max-w-32 truncate pl-11 md:max-w-48"
                 title={ad.name ?? undefined}
               >
                 {ad.name ?? "Iklan tanpa nama"}
@@ -131,7 +136,7 @@ export function AdsTable({
                 <th className={cn(TH, "text-right")}>ROAS</th>
               </>
             )}
-            <th className={cn(TH, "text-right")}>Aksi</th>
+            <th className={cn(TH, "pr-4 text-right")}>Aksi</th>
           </tr>
         </thead>
         <tbody className="divide-y">
