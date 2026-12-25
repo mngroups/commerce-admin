@@ -27,6 +27,9 @@ const actions = {
   settleRefundAction: vi.fn(),
 };
 vi.mock("../../actions/platform-shops.actions", () => actions);
+vi.mock("../../actions/shop-owners.actions", () => ({
+  listShopOwnersAction: vi.fn().mockResolvedValue({ items: [] }),
+}));
 
 const { ShopDetailPage } = await import("../shop-detail-page");
 

@@ -349,7 +349,10 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       { text: "Untuk fee mall khusus toko itu, tekan “Ubah fee mall”." },
       { text: "Atur lokasi layanan toko dengan “Ubah lokasi”." },
     ],
-    notes: ["Uji coba berlaku satu bulan."],
+    notes: [
+      "Uji coba berlaku satu bulan.",
+      "Di halaman toko, kartu “Pemilik” dipakai untuk “Tambah pemilik” atau “Cabut” aksesnya.",
+    ],
   },
   {
     id: "platform-tagihan",
