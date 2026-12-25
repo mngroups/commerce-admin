@@ -47,6 +47,26 @@ describe("PurchaseDetailPage", () => {
     await waitFor(() => expect(actions.cancelPurchaseAction).toHaveBeenCalledWith("p1"));
   });
 
+  it("Bayar opens the Snap popup when the invoice has one, then refetches", async () => {
+    const pay = vi.fn((_t: string, cb: { onClose?: () => void }) => cb.onClose?.());
+    window.snap = { pay };
+    const popup = {
+      provider: "midtrans" as const,
+      token: "tok",
+      client_key: "SB-k",
+      sandbox: true,
+    };
+    actions.payPurchaseAction.mockResolvedValue(
+      ok({ ...PURCHASE, invoice: { ...PURCHASE.invoice, popup } })
+    );
+    renderShop(<PurchaseDetailPage id="p1" />);
+    await user().click(await screen.findByRole("button", { name: "Bayar" }));
+    await waitFor(() => expect(pay).toHaveBeenCalledWith("tok", expect.any(Object)));
+    await waitFor(() => expect(actions.getPurchaseAction.mock.calls.length).toBeGreaterThan(1));
+    expect(window.open).not.toHaveBeenCalled();
+    delete window.snap;
+  });
+
   it("once paid: no Bayar or Batalkan; shows the team's note and the answers", async () => {
     actions.getPurchaseAction.mockResolvedValue({
       ...PURCHASE,

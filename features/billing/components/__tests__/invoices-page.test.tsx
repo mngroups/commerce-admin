@@ -6,8 +6,17 @@ import { ADDON_INVOICE, INVOICE } from "@/test-utils/fixtures/invoice";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { renderShop } from "@/test-utils/render-shop";
 
-const actions = { listInvoicesAction: vi.fn(), getInvoiceAction: vi.fn() };
+const actions = {
+  listInvoicesAction: vi.fn(),
+  getInvoiceAction: vi.fn(),
+  payInvoiceAction: vi.fn(),
+};
 vi.mock("../../actions/billing.actions", () => actions);
+const payWithSnap = vi.fn();
+vi.mock("@/lib/payments/snap", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/payments/snap")>()),
+  payWithSnap,
+}));
 let mobile = false;
 vi.mock("@mono/hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mono/hooks")>()),
@@ -90,7 +99,7 @@ describe("InvoicesPage", () => {
     expect(await screen.findByText("OMZ/2612/0001")).toBeInTheDocument();
   });
 
-  it("opens the detail with its lines, total and the no-link note", async () => {
+  it("opens the detail with its lines, total and Bayar", async () => {
     renderShop(<InvoicesPage />);
     await user().click(await screen.findByRole("button", { name: "Lihat detail OMZ/2612/0001" }));
     expect(window.location.search).toContain("modal=detail");
@@ -100,36 +109,47 @@ describe("InvoicesPage", () => {
     expect(within(dialog).getByText("Langganan Starter 2026-12")).toBeInTheDocument();
     expect(within(dialog).getAllByText("Rp 149.000").length).toBeGreaterThanOrEqual(2);
     expect(within(dialog).getByText("14 Des 2026")).toBeInTheDocument();
-    expect(
-      within(dialog).getByText("Link pembayaran belum tersedia. Hubungi tim Omza.")
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByRole("link", { name: "Bayar" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Bayar" })).toBeEnabled();
+    expect(within(dialog).queryByText(/Link pembayaran belum tersedia/)).not.toBeInTheDocument();
   });
 
-  it("offers Bayar when the invoice has a payment link", async () => {
-    actions.getInvoiceAction.mockResolvedValue({ ...INVOICE, payment_url: PAY_URL });
-    renderShop(<InvoicesPage />);
-    await user().click(await screen.findByRole("button", { name: "Lihat detail OMZ/2612/0001" }));
-    const pay = await within(await screen.findByRole("dialog")).findByRole("link", {
-      name: "Bayar",
-    });
-    expect(pay).toHaveAttribute("href", PAY_URL);
-    expect(pay).toHaveAttribute("target", "_blank");
-    expect(pay.getAttribute("rel")).toContain("noopener");
-  });
-
-  it("treats an unusable payment link as missing", async () => {
-    actions.getInvoiceAction.mockResolvedValue({ ...INVOICE, payment_url: "" });
+  it("Bayar asks the API for a live link, then opens the popup", async () => {
+    const popup = { provider: "midtrans", token: "tok", client_key: "SB-k", sandbox: true };
+    actions.payInvoiceAction.mockResolvedValue({ ...INVOICE, payment_url: PAY_URL, popup });
     renderShop(<InvoicesPage />);
     await user().click(await screen.findByRole("button", { name: "Lihat detail OMZ/2612/0001" }));
     const dialog = await screen.findByRole("dialog");
-    expect(
-      await within(dialog).findByText("Link pembayaran belum tersedia. Hubungi tim Omza.")
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByRole("link", { name: "Bayar" })).not.toBeInTheDocument();
+    await user().click(await within(dialog).findByRole("button", { name: "Bayar" }));
+    expect(actions.payInvoiceAction).toHaveBeenCalledWith("inv1");
+    expect(payWithSnap).toHaveBeenCalledWith(popup, PAY_URL, expect.any(Object));
   });
 
-  it("shows when a paid invoice was paid, without a pay button or note", async () => {
+  it("close refetches and keeps Bayar", async () => {
+    actions.payInvoiceAction.mockResolvedValue({ ...INVOICE, payment_url: PAY_URL });
+    payWithSnap.mockImplementation(async (_p, _u, cb: { onDone: () => void }) => cb.onDone());
+    renderShop(<InvoicesPage />);
+    await user().click(await screen.findByRole("button", { name: "Lihat detail OMZ/2612/0001" }));
+    const dialog = await screen.findByRole("dialog");
+    await user().click(await within(dialog).findByRole("button", { name: "Bayar" }));
+    expect(await within(dialog).findByText("Menunggu konfirmasi pembayaran")).toBeInTheDocument();
+    await vi.waitFor(() => expect(actions.getInvoiceAction.mock.calls.length).toBeGreaterThan(1));
+    expect(within(dialog).getByRole("button", { name: "Bayar" })).toBeEnabled();
+  });
+
+  it("toasts a refused pay and refetches the invoice", async () => {
+    actions.payInvoiceAction.mockRejectedValue(
+      new Error("Tagihan ini sudah lunas atau dibatalkan")
+    );
+    renderShop(<InvoicesPage />);
+    await user().click(await screen.findByRole("button", { name: "Lihat detail OMZ/2612/0001" }));
+    const dialog = await screen.findByRole("dialog");
+    await user().click(await within(dialog).findByRole("button", { name: "Bayar" }));
+    expect(await screen.findByText("Tagihan ini sudah lunas atau dibatalkan")).toBeInTheDocument();
+    await vi.waitFor(() => expect(actions.getInvoiceAction.mock.calls.length).toBeGreaterThan(1));
+    expect(payWithSnap).not.toHaveBeenCalled();
+  });
+
+  it("shows when a paid invoice was paid, without a pay button", async () => {
     actions.getInvoiceAction.mockResolvedValue({
       ...INVOICE,
       status: "paid",
@@ -141,8 +161,7 @@ describe("InvoicesPage", () => {
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("20 Des 2026")).toBeInTheDocument();
     expect(within(dialog).getByText("Lunas")).toBeInTheDocument();
-    expect(within(dialog).queryByRole("link", { name: "Bayar" })).not.toBeInTheDocument();
-    expect(within(dialog).queryByText(/Link pembayaran belum tersedia/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Bayar" })).not.toBeInTheDocument();
   });
 
   it("loads a deep-linked invoice that is not on this page", async () => {

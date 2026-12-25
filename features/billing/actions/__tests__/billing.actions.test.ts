@@ -24,4 +24,9 @@ describe("billing actions", () => {
     await actions.getInvoiceAction("a/b");
     expect(call()).toEqual(["/v1/shop/billing/invoices/a%2Fb", { method: "GET" }]);
   });
+
+  it("pays one invoice: the API renews its link", async () => {
+    await actions.payInvoiceAction("a/b");
+    expect(call()).toEqual(["/v1/shop/billing/invoices/a%2Fb/pay", { method: "POST" }]);
+  });
 });

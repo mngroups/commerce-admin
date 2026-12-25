@@ -1,14 +1,18 @@
 "use client";
 
-import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
-import { ExternalLink } from "lucide-react";
+import { Button, DynamicModal, InfoNote, Skeleton, StatusLabel } from "@mono/ui";
+import { useQueryClient } from "@tanstack/react-query";
+import { CreditCard } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
+import { shopKey, useShopId } from "@/features/shop/shop-context";
 import { formatCount, formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
+import { payWithSnap } from "@/lib/payments/snap";
 import type { ShopTimezone } from "@/lib/timezone";
 
-import { useInvoice } from "../hooks/use-invoices";
+import { INVOICES_KEY, useInvoice, usePayInvoice } from "../hooks/use-invoices";
 import { canPay, type Invoice, invoiceStatus, LINE_KIND_LABELS, subjectText } from "../schema";
 
 const dateOr = (iso: string | null, tz: ShopTimezone) => (iso ? formatDate(iso, tz) : "–");
@@ -81,13 +85,20 @@ export function Lines({
   );
 }
 
-function PayFooter({ invoice }: { invoice: Invoice }) {
+function PayFooter({ invoice, onDone }: { invoice: Invoice; onDone: () => void }) {
+  const pay = usePayInvoice();
   return (
-    <Button asChild className="min-h-10 w-full md:w-auto">
-      <a href={invoice.payment_url ?? undefined} target="_blank" rel="noopener noreferrer">
-        <ExternalLink />
-        Bayar
-      </a>
+    <Button
+      className="min-h-10 w-full md:w-auto"
+      disabled={pay.isPending}
+      onClick={() =>
+        pay.mutate(invoice.id, {
+          onSuccess: (live) => void payWithSnap(live.popup, live.payment_url, { onDone }),
+        })
+      }
+    >
+      <CreditCard />
+      Bayar
     </Button>
   );
 }
@@ -96,6 +107,14 @@ function PayFooter({ invoice }: { invoice: Invoice }) {
 export function InvoiceDetailModal({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data: invoice, isLoading, isError } = useInvoice(id);
   const timezone = useShopTimezone();
+  const shopId = useShopId();
+  const qc = useQueryClient();
+  // Set once a payment window closed: the webhook, not the popup, decides when it is paid.
+  const [waitingFor, setWaitingFor] = useState<string | null>(null);
+  const onPaid = () => {
+    setWaitingFor(id);
+    void qc.invalidateQueries({ queryKey: shopKey(shopId, INVOICES_KEY) });
+  };
 
   let body: React.ReactNode = <DetailSkeleton />;
   if (isError) {
@@ -110,10 +129,12 @@ export function InvoiceDetailModal({ id, onClose }: { id: string | null; onClose
             <Link href={`/add-ons/pembelian/${invoice.addon_purchase_id}`}>Lihat pembelian</Link>
           </Button>
         )}
-        {invoice.status === "issued" && !canPay(invoice) && (
-          <p className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
-            Link pembayaran belum tersedia. Hubungi tim Omza.
-          </p>
+        {invoice.status === "issued" && waitingFor === invoice.id && (
+          <InfoNote
+            type="info"
+            title="Menunggu konfirmasi pembayaran"
+            description="Status berubah otomatis setelah Midtrans mengonfirmasi. Tekan Bayar lagi bila belum selesai."
+          />
         )}
       </div>
     );
@@ -124,7 +145,9 @@ export function InvoiceDetailModal({ id, onClose }: { id: string | null; onClose
       open={id !== null}
       onOpenChange={(open) => !open && onClose()}
       title={invoice ? `Tagihan ${invoice.number}` : "Tagihan"}
-      footer={invoice && canPay(invoice) ? <PayFooter invoice={invoice} /> : undefined}
+      footer={
+        invoice && canPay(invoice) ? <PayFooter invoice={invoice} onDone={onPaid} /> : undefined
+      }
     >
       {body}
     </DynamicModal>

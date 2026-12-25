@@ -12,18 +12,13 @@ import { useForm } from "react-hook-form";
 import { ProductPicker } from "@/features/storefront/components/product-picker";
 
 import { presignMaterialAction } from "../actions/addons.actions";
-import { useBuyAddon } from "../hooks/use-addons";
+import { useBuyAddon, usePayInSnap } from "../hooks/use-addons";
 import { type Addon, answersOf, type PurchaseFormValues, purchaseFormSchema } from "../schema";
 
 const presign = async (file: File) =>
   unwrapServerAction(
     await presignMaterialAction({ name: file.name, type: file.type, size: file.size })
   );
-
-/** Opens the gateway's page in a new tab, so the admin stays where the seller left it. */
-export const openPayment = (url: string | null) => {
-  if (url) window.open(url, "_blank", "noopener");
-};
 
 /**
  * What the team needs to start, only the add-on's own fields. "Beli & bayar" uploads the
@@ -34,6 +29,7 @@ export function PurchaseForm({ addon, disabled }: { addon: Addon; disabled: bool
   const has = (f: (typeof fields)[number]) => fields.includes(f);
   const router = useRouter();
   const buy = useBuyAddon();
+  const payInSnap = usePayInSnap();
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const queue = useUploadQueue({ mode: "onSubmit", presign });
@@ -62,7 +58,7 @@ export function PurchaseForm({ addon, disabled }: { addon: Addon; disabled: bool
           uploaded.map((u) => u.uploadId)
         ),
       });
-      openPayment(purchase.invoice.payment_url);
+      void payInSnap(purchase.invoice);
       router.push(`/add-ons/pembelian/${purchase.id}`);
     } catch {
       // Upload errors show on the file rows; API refusals were toasted by the hook.
