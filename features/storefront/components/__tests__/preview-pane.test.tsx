@@ -18,12 +18,15 @@ const { PreviewPane } = await import("../preview-pane");
 const ORIGIN = "https://toko-1.omza.mngroup.id";
 const token = (t: string, ms: number) =>
   ok({ token: t, expires_at: new Date(Date.now() + ms).toISOString() });
+const reach = vi.fn<typeof fetch>();
 const frame = () => screen.findByTitle("Pratinjau toko");
 
 describe("PreviewPane", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mobile = false;
+    vi.stubGlobal("fetch", reach);
+    reach.mockReset().mockResolvedValue(new Response());
     actions.previewTokenAction.mockResolvedValue(token("t1", 600_000));
   });
 
@@ -179,6 +182,23 @@ describe("PreviewPane", () => {
     await waitFor(() => expect(actions.previewTokenAction).toHaveBeenCalledTimes(2));
     await user.click(screen.getByRole("button", { name: "Pratinjau" }));
     expect(open).toHaveBeenCalledWith(`${ORIGIN}/api/preview?token=t2`, "_blank", "noopener");
+  });
+
+  it("says the address is being prepared, then shows the preview once it opens", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      reach.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      renderShop(<PreviewPane origin={ORIGIN} reloadKey={0} />);
+      expect(await screen.findByText("Alamat toko sedang disiapkan")).toBeInTheDocument();
+      expect(screen.getByText("toko-1.omza.mngroup.id")).toBeInTheDocument();
+      expect(screen.queryByTitle("Pratinjau toko")).not.toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      expect(await frame()).toHaveAttribute("src", `${ORIGIN}/api/preview?token=t1`);
+      expect(screen.queryByText("Alamat toko sedang disiapkan")).not.toBeInTheDocument();
+      expect(reach).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("explains a missing store host", () => {

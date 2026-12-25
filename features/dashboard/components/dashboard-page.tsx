@@ -23,11 +23,12 @@ import { KpiTile } from "@/components/kpi-tile";
 import { LocalDateTime } from "@/components/local-time";
 import { OrderStatusLabel } from "@/components/order-status-label";
 import { RefundConsentNotice } from "@/features/shop/components/refund-consent-notice";
-import { useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
+import { useShopSettings, useShopTimezone } from "@/features/shop/hooks/use-shop-settings";
 import { formatCount } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { TIMEZONE_LABELS } from "@/lib/timezone";
 
+import { greetingAt } from "../greeting";
 import { useDashboard } from "../hooks/use-dashboard";
 import type { Dashboard } from "../schema";
 
@@ -409,6 +410,11 @@ function DashboardSkeleton() {
 export function DashboardPage() {
   const canViewOrders = useCan("shop.order:view");
   const { data, isLoading, isError, refetch } = useDashboard(canViewOrders);
+  const shop = useShopSettings().data;
+  // The name and the shop's clock come with its settings; until then a greeting without either.
+  const title = shop
+    ? `${greetingAt(new Date(), shop.timezone)}, ${shop.name}!`
+    : "Selamat datang!";
 
   let body: React.ReactNode;
   if (!canViewOrders) {
@@ -447,7 +453,7 @@ export function DashboardPage() {
 
   return (
     <div className="min-w-0 space-y-6 md:space-y-8">
-      <PageHeader title="Dashboard" subtitle="Ringkasan toko Anda hari ini" linkComponent={Link} />
+      <PageHeader title={title} subtitle="Ini ringkasan toko Anda hari ini" linkComponent={Link} />
       <RefundConsentNotice />
       {body}
     </div>

@@ -28,6 +28,11 @@ const push = () => useRouter().push;
 
 describe("ImportThemePage", () => {
   beforeEach(() => {
+    // The preview checks that the shop's address opens.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response())
+    );
     vi.clearAllMocks();
     actions.checkThemeAction.mockResolvedValue(ok(CHECK));
     actions.listThemeShopsAction.mockResolvedValue(THEME_SHOPS);

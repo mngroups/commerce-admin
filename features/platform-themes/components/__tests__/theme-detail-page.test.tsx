@@ -24,6 +24,11 @@ const show = () => renderShop(<ThemeDetailPage id="toko-ani" />);
 
 describe("ThemeDetailPage", () => {
   beforeEach(() => {
+    // The preview checks that the shop's address opens.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response())
+    );
     vi.clearAllMocks();
     actions.getPlatformThemeAction.mockResolvedValue(THEME_DETAIL);
     actions.listThemeShopsAction.mockResolvedValue(THEME_SHOPS);
