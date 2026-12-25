@@ -5,6 +5,7 @@ import {
   Button,
   Checkbox,
   FloatingInput,
+  FloatingSelect,
   FloatingTextarea,
   Form,
   Label,
@@ -12,12 +13,21 @@ import {
   Skeleton,
   Switch,
 } from "@mono/ui";
+import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 
 import { ListEmpty, ListError } from "@/components/list-states";
-import { ADDON_FORM_FIELDS, type Addon } from "@/features/addons/schema";
+import { AddonBadge } from "@/features/addons/components/addon-badge";
+import {
+  ADDON_COLOR_LABELS,
+  ADDON_COLORS,
+  ADDON_FORM_FIELDS,
+  ADDON_ICON_LABELS,
+  ADDON_ICONS,
+  type Addon,
+} from "@/features/addons/schema";
 import { toast } from "@/lib/toast";
 
 import { usePlatformCatalog, useSaveAddon } from "../hooks/use-platform-addons";
@@ -27,10 +37,13 @@ import {
   bodyOf,
   EMPTY_ADDON,
   FORM_FIELD_LABELS,
+  MAX_HIGHLIGHTS,
   valuesOf,
 } from "../schema";
 
 const CATALOG = "/platform/add-ons?tab=katalog";
+const ICON_OPTIONS = ADDON_ICONS.map((value) => ({ value, label: ADDON_ICON_LABELS[value] }));
+const COLOR_OPTIONS = ADDON_COLORS.map((value) => ({ value, label: ADDON_COLOR_LABELS[value] }));
 const BACK = { href: CATALOG, label: "Kembali ke katalog" };
 
 function AddonForm({ addon }: { addon?: Addon }) {
@@ -41,6 +54,8 @@ function AddonForm({ addon }: { addon?: Addon }) {
     defaultValues: addon ? valuesOf(addon) : EMPTY_ADDON,
   });
   const activeError = form.formState.errors.active?.message;
+  const points = useFieldArray({ control: form.control, name: "highlights" });
+  const [icon, color] = form.watch(["icon", "color"]);
 
   const submit = form.handleSubmit((values) =>
     save.mutate(
@@ -63,6 +78,23 @@ function AddonForm({ addon }: { addon?: Addon }) {
             <FloatingInput control={form.control} name="name" label="Nama" />
           </div>
           <FloatingInput control={form.control} name="summary" label="Ringkasan" />
+          <FloatingInput control={form.control} name="tagline" label="Subjudul" />
+          <div className="grid gap-4 md:grid-cols-2">
+            <FloatingSelect
+              control={form.control}
+              name="icon"
+              label="Ikon"
+              options={ICON_OPTIONS}
+              prefix={<AddonBadge icon={icon} color={color} size="sm" />}
+            />
+            <FloatingSelect
+              control={form.control}
+              name="color"
+              label="Warna"
+              options={COLOR_OPTIONS}
+              prefix={<AddonBadge icon={icon} color={color} size="sm" />}
+            />
+          </div>
           <FloatingTextarea
             control={form.control}
             name="description"
@@ -84,6 +116,46 @@ function AddonForm({ addon }: { addon?: Addon }) {
               inputMode="numeric"
             />
           </div>
+        </section>
+        <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold">Yang didapat</h2>
+            <p className="text-sm text-muted-foreground">
+              Poin singkat di kartu katalog (4 pertama) dan di halaman add-on. Baris kosong tidak
+              disimpan.
+            </p>
+          </div>
+          {points.fields.map((row, i) => (
+            <div key={row.id} className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <FloatingInput
+                  control={form.control}
+                  name={`highlights.${i}.text`}
+                  label={`Poin ${i + 1}`}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="mt-1 shrink-0"
+                aria-label={`Hapus poin ${i + 1}`}
+                onClick={() => points.remove(i)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-10"
+            disabled={points.fields.length >= MAX_HIGHLIGHTS}
+            onClick={() => points.append({ text: "" })}
+          >
+            <Plus className="size-4" />
+            Tambah poin
+          </Button>
         </section>
         <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
           <div className="space-y-1">

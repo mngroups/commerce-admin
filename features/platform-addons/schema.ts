@@ -2,7 +2,9 @@ import { formatIndonesianNumber } from "@mono/utils";
 import { z } from "zod";
 
 import {
+  ADDON_COLORS,
   ADDON_FORM_FIELDS,
+  ADDON_ICONS,
   type Addon,
   type AddonFormField,
   addonSchema,
@@ -45,9 +47,7 @@ export const DEFAULT_QUEUE_FILTER = QUEUE_FILTERS[0].value;
 // ── Catalog ────────────────────────────────────────────────────────────────
 
 export const addonListSchema = z.object({ items: z.array(addonSchema) });
-type ShowcaseKey = "tagline" | "highlights" | "icon" | "color";
-/** Showcase fields stay optional until the operator form edits them: the API keeps what is omitted. */
-export type AddonBody = Omit<Addon, "id" | ShowcaseKey> & Partial<Pick<Addon, ShowcaseKey>>;
+export type AddonBody = Omit<Addon, "id">;
 
 /** What the purchase form asks, by the label the seller sees. */
 export const FORM_FIELD_LABELS: Record<AddonFormField, string> = {
@@ -58,6 +58,9 @@ export const FORM_FIELD_LABELS: Record<AddonFormField, string> = {
   material_link: "Link materi",
   notes: "Catatan",
 };
+
+/** "Yang didapat" rows the form allows; the API refuses a sixth. */
+export const MAX_HIGHLIGHTS = 5;
 
 const hasPrice = (price: string | undefined) => (parseRupiah(price ?? "") ?? 0) > 0;
 const required = (label: string, max: number) =>
@@ -79,6 +82,13 @@ export const addonFormSchema = z
     form_fields: z.array(z.enum(ADDON_FORM_FIELDS)),
     active: z.boolean(),
     position: z.string().regex(/^\d{1,4}$/, "Urutan berupa angka 0 sampai 1000"),
+    tagline: z.string().trim().max(80, "Maksimal 80 karakter"),
+    icon: z.enum(ADDON_ICONS),
+    color: z.enum(ADDON_COLORS),
+    // Blank rows are allowed while typing; bodyOf drops them.
+    highlights: z
+      .array(z.object({ text: z.string().trim().max(80, "Maksimal 80 karakter") }))
+      .max(MAX_HIGHLIGHTS),
   })
   // Runs even when another field is wrong, so the hint shows with the rest.
   .refine((v) => !v.active || hasPrice(v.price), {
@@ -97,6 +107,10 @@ export const EMPTY_ADDON: AddonFormValues = {
   form_fields: [],
   active: false,
   position: "0",
+  tagline: "",
+  icon: "sparkles",
+  color: "teal",
+  highlights: [{ text: "" }],
 };
 
 export function valuesOf(addon: Addon): AddonFormValues {
@@ -109,6 +123,12 @@ export function valuesOf(addon: Addon): AddonFormValues {
     form_fields: [...addon.form_fields],
     active: addon.active,
     position: String(addon.position),
+    tagline: addon.tagline,
+    icon: addon.icon,
+    color: addon.color,
+    highlights: addon.highlights.length
+      ? addon.highlights.map((text) => ({ text }))
+      : [{ text: "" }],
   };
 }
 
@@ -123,5 +143,9 @@ export function bodyOf(v: AddonFormValues): AddonBody {
     form_fields: ADDON_FORM_FIELDS.filter((f) => v.form_fields.includes(f)),
     active: v.active,
     position: Number(v.position),
+    tagline: v.tagline.trim(),
+    highlights: v.highlights.map((h) => h.text.trim()).filter(Boolean),
+    icon: v.icon,
+    color: v.color,
   };
 }

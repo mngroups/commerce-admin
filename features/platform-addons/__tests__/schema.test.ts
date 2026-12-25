@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ADDON } from "@/test-utils/fixtures/addon";
 
-import { addonFormSchema, bodyOf, QUEUE_FILTERS, valuesOf } from "../schema";
+import { addonFormSchema, bodyOf, EMPTY_ADDON, QUEUE_FILTERS, valuesOf } from "../schema";
 
 const VALID = valuesOf(ADDON);
 const errors = (v: unknown) => {
@@ -41,6 +41,39 @@ describe("platform add-on schema", () => {
       form_fields: ADDON.form_fields,
       active: true,
       position: 3,
+      tagline: ADDON.tagline,
+      highlights: ADDON.highlights,
+      icon: ADDON.icon,
+      color: ADDON.color,
     });
+  });
+
+  it("bodyOf trims highlights and drops blank rows", () => {
+    const body = bodyOf({
+      ...VALID,
+      highlights: [{ text: " A " }, { text: "   " }, { text: "B" }],
+    });
+    expect(body.highlights).toEqual(["A", "B"]);
+  });
+
+  it("an 81-char tagline or highlight is refused", () => {
+    const long = "x".repeat(81);
+    expect(addonFormSchema.safeParse({ ...VALID, tagline: long }).success).toBe(false);
+    expect(addonFormSchema.safeParse({ ...VALID, highlights: [{ text: long }] }).success).toBe(
+      false
+    );
+    expect(
+      addonFormSchema.safeParse({ ...VALID, highlights: [{ text: "x".repeat(80) }] }).success
+    ).toBe(true);
+  });
+
+  it("a new add-on starts with one empty point, sparkles and teal", () => {
+    expect(EMPTY_ADDON).toMatchObject({
+      tagline: "",
+      icon: "sparkles",
+      color: "teal",
+      highlights: [{ text: "" }],
+    });
+    expect(valuesOf({ ...ADDON, highlights: [] }).highlights).toEqual([{ text: "" }]);
   });
 });
