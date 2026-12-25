@@ -2,7 +2,7 @@
 
 import { Checkbox, FloatingInput, FloatingTextarea, InfoNote, Label } from "@mono/ui";
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
-import { Controller } from "react-hook-form";
+import { Controller, useFormState } from "react-hook-form";
 
 import { RegionSelect } from "@/features/regions/components/region-select";
 import { savedSummary } from "@/features/regions/schema";
@@ -28,6 +28,9 @@ export function ShippingFields<T extends FieldValues>({
   pickupFolded?: { hint: string; defaultOpen: boolean };
 }) {
   const at = (path: string) => path as FieldPath<T>;
+  // A pickup field with an error keeps the folded section open, so the error stays in sight.
+  const { errors } = useFormState({ control, name: at("pickup") });
+  const pickupError = Boolean(errors.pickup);
   const pickup = (
     <fieldset className="min-w-0 space-y-4">
       <legend className="mb-3 text-sm font-medium">Kurir menjemput di</legend>
@@ -110,6 +113,7 @@ export function ShippingFields<T extends FieldValues>({
           label="Tempat penjemputan"
           hint={pickupFolded.hint}
           defaultOpen={pickupFolded.defaultOpen}
+          forceOpen={pickupError}
         >
           {pickup}
         </AdvancedDisclosure>

@@ -210,6 +210,27 @@ describe("ShippingSection", () => {
     );
   });
 
+  it("keeps the pickup address open while a field in it has an error", async () => {
+    answer(CONNECTED);
+    renderShop(<ShippingSection />);
+    const region = await card();
+    const pickup = region.getByRole("button", { name: /^Tempat penjemputan/ });
+    await user.click(pickup);
+    await user.clear(region.getByLabelText("Alamat penjemputan"));
+    expect(await region.findByText("Wajib diisi")).toBeInTheDocument();
+    await user.click(pickup);
+    // It cannot close while the error stands: the reason Simpan is disabled stays in sight.
+    expect(pickup).toHaveAttribute("aria-expanded", "true");
+    expect(region.getByText("Wajib diisi")).toBeInTheDocument();
+    expect(region.getByRole("button", { name: "Simpan" })).toBeDisabled();
+    // Fixed, it folds again.
+    await user.type(region.getByLabelText("Alamat penjemputan"), "Jl. Baru 1");
+    await waitFor(() => expect(region.queryByText("Wajib diisi")).not.toBeInTheDocument());
+    await user.click(pickup);
+    expect(pickup).toHaveAttribute("aria-expanded", "false");
+    expect(region.getByRole("button", { name: "Simpan" })).toBeEnabled();
+  });
+
   it("opens the pickup address by itself when the saved one is incomplete", async () => {
     answer({
       ...CONNECTED,
