@@ -70,7 +70,7 @@ export function OwnersCard({ shopId }: { shopId: string }) {
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
         title={`Cabut akses ${removing?.name ?? ""} ke toko ini?`}
-        description="Akunnya tetap ada."
+        description="Kalau ini toko terakhirnya, ia juga dikeluarkan dari organisasi. Akun loginnya tetap ada."
         confirmLabel="Cabut"
         cancelLabel="Batal"
         variant="danger"

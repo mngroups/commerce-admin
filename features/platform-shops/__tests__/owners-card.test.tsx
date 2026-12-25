@@ -109,6 +109,20 @@ describe("OwnersCard", () => {
     expect(screen.queryByText("Rahasia-123")).not.toBeInTheDocument();
   });
 
+  it("cannot be closed while saving, so the password is not lost", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    actions.addShopOwnerAction.mockReturnValue(new Promise((r) => (resolve = r)));
+    render();
+    await fillAndSave("budi@contoh.id", "Budi");
+    const dialog = screen.getByRole("dialog");
+    await user().click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(within(dialog).getByRole("button", { name: "Batal" })).toBeDisabled();
+    expect(dialog).toHaveAttribute("data-state", "open");
+    resolve(ok({ owner: BUDI, temporary_password: "Rahasia-123" }));
+    expect(await screen.findByText("Rahasia-123")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-state", "open");
+  });
+
   it("toasts when an existing account is added", async () => {
     actions.addShopOwnerAction.mockResolvedValue(ok({ owner: BUDI }));
     render();
@@ -135,6 +149,11 @@ describe("OwnersCard", () => {
     await user().click(within(rows[0]).getByRole("button", { name: "Cabut" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByText("Cabut akses Budi ke toko ini?")).toBeInTheDocument();
+    expect(
+      dialog.getByText(
+        "Kalau ini toko terakhirnya, ia juga dikeluarkan dari organisasi. Akun loginnya tetap ada."
+      )
+    ).toBeInTheDocument();
     expect(actions.removeShopOwnerAction).not.toHaveBeenCalled();
     actions.listShopOwnersAction.mockResolvedValue({ items: [SITI] });
     await user().click(dialog.getByRole("button", { name: "Cabut" }));

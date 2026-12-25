@@ -34,7 +34,8 @@ const createdShopId = (data: unknown) =>
 /**
  * Creates a shop. `onCreated` hands over the new owner's one-time password (never cached: the
  * mutation answers nothing). `onOwnerFailed` fires when the shop exists but its owner could not be
- * added (502 with `data.shop_id`): the list is refreshed and the operator is pointed to the staff screen.
+ * added (502 with `data.shop_id`): the list is refreshed and the operator is pointed to the Pemilik
+ * card in that shop's detail.
  */
 export function useCreatePlatformShop(
   onCreated?: (info: CreatedInfo) => void,
@@ -53,7 +54,9 @@ export function useCreatePlatformShop(
         onCreated?.({ ownerName: body.owner_name ?? null, password: password ?? null });
       } catch (error) {
         if (error instanceof ApiError && error.status === 502 && createdShopId(error.data)) {
-          toast.error(`${error.message}. Tambahkan pemilik dari layar staf toko itu.`);
+          toast.error(
+            `${error.message}. Tambahkan pemilik lewat kartu Pemilik di detail toko itu.`
+          );
           onOwnerFailed?.();
           return;
         }

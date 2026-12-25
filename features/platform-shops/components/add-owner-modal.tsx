@@ -73,7 +73,8 @@ export function AddOwnerModal({
   return (
     <DynamicModal
       open={open}
-      onOpenChange={close}
+      // Closing mid-save would lose the one-time password that comes back.
+      onOpenChange={() => !add.isPending && close()}
       title="Tambah pemilik"
       confirmLabel="Simpan"
       cancelLabel="Batal"

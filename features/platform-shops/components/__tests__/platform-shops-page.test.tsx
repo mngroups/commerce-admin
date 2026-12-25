@@ -156,6 +156,29 @@ describe("PlatformShopsPage", () => {
     expect(screen.queryByText("Rahasia-123")).not.toBeInTheDocument();
   });
 
+  it("cannot be closed while saving, so the password is not lost", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    actions.createPlatformShopAction.mockReturnValue(new Promise((r) => (resolve = r)));
+    renderShop(<PlatformShopsPage />);
+    await user().click(await screen.findByRole("button", { name: "Toko baru" }));
+    const dialog = await screen.findByRole("dialog");
+    const type = (name: string, value: string) =>
+      user().type(within(dialog).getByRole("textbox", { name }), value);
+    await pick(dialog, "Organisasi", ORG_OPTION);
+    await type("Slug", "toko-baru");
+    await type("Nama toko", "Toko Baru");
+    await type("Email pemilik (opsional)", "budi@klien.id");
+    await type("Nama pemilik", "Budi");
+    await user().click(within(dialog).getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(actions.createPlatformShopAction).toHaveBeenCalled());
+    await user().click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(within(dialog).getByRole("button", { name: "Batal" })).toBeDisabled();
+    expect(dialog).toHaveAttribute("data-state", "open");
+    resolve(ok({ ...SETTINGS, owner_temporary_password: "Rahasia-123" }));
+    expect(await screen.findByText("Rahasia-123")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-state", "open");
+  });
+
   it("closes and refreshes when the shop was made but its owner was not", async () => {
     const { fail: failResult } = await import("@/test-utils/query");
     actions.createPlatformShopAction.mockResolvedValue({
@@ -181,7 +204,7 @@ describe("PlatformShopsPage", () => {
     await type("Nama pemilik", "Budi");
     await user().click(within(dialog).getByRole("button", { name: "Simpan" }));
     expect(
-      await screen.findByText(/Tambahkan pemilik dari layar staf toko itu/)
+      await screen.findByText(/Tambahkan pemilik lewat kartu Pemilik di detail toko itu/)
     ).toBeInTheDocument();
     await waitForModalClosed();
     await waitFor(() => expect(actions.listPlatformShopsAction).toHaveBeenCalledTimes(2));

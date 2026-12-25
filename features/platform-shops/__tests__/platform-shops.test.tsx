@@ -198,7 +198,7 @@ describe("platform shops data", () => {
     );
     expect(onOwnerFailed).toHaveBeenCalled();
     expect(toastError).toHaveBeenCalledWith(
-      "Toko dibuat, tetapi pemilik belum bisa ditambahkan: x. Tambahkan pemilik dari layar staf toko itu."
+      "Toko dibuat, tetapi pemilik belum bisa ditambahkan: x. Tambahkan pemilik lewat kartu Pemilik di detail toko itu."
     );
     apiData.mockRejectedValueOnce(new ApiError("Auth tidak tersedia", 503, 503));
     await act(() =>
