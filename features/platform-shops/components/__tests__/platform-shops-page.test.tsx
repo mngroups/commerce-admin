@@ -9,6 +9,8 @@ import { renderShop } from "@/test-utils/render-shop";
 
 const actions = { listPlatformShopsAction: vi.fn(), createPlatformShopAction: vi.fn() };
 vi.mock("../../actions/platform-shops.actions", () => actions);
+const orgActions = { listPlatformOrgsAction: vi.fn() };
+vi.mock("../../actions/platform-orgs.actions", () => orgActions);
 let mobile = false;
 vi.mock("@mono/hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@mono/hooks")>()),
@@ -19,6 +21,12 @@ const { PlatformShopsPage } = await import("../platform-shops-page");
 
 const ORG = "3f1c2a4e-8b7d-4c6a-9e5f-1a2b3c4d5e6f";
 const user = () => userEvent.setup({ pointerEventsCheck: 0 });
+const ORG_OPTION = "PT Contoh (pt-contoh)";
+
+async function pick(dialog: HTMLElement, field: string, option: string) {
+  await user().click(within(dialog).getByRole("combobox", { name: field }));
+  await user().click(await screen.findByRole("option", { name: option }));
+}
 
 describe("PlatformShopsPage", () => {
   beforeEach(() => {
@@ -27,6 +35,9 @@ describe("PlatformShopsPage", () => {
     sessionStorage.clear();
     window.history.replaceState(null, "", "/platform/toko");
     actions.listPlatformShopsAction.mockResolvedValue({ items: [SETTINGS], total: 1 });
+    orgActions.listPlatformOrgsAction.mockResolvedValue({
+      items: [{ id: ORG, name: "PT Contoh", slug: "pt-contoh" }],
+    });
   });
 
   it("lists shops with a detail button", async () => {
@@ -76,16 +87,13 @@ describe("PlatformShopsPage", () => {
     expect(within(second).queryByText("Masa awal")).not.toBeInTheDocument();
   });
 
-  it("creates a shop after validating the org id and slug", async () => {
+  it("creates a shop in the picked org, on the default plan", async () => {
     actions.createPlatformShopAction.mockResolvedValue(ok(SETTINGS));
     renderShop(<PlatformShopsPage />);
     await user().click(await screen.findByRole("button", { name: "Toko baru" }));
     const dialog = await screen.findByRole("dialog");
-    const id = within(dialog).getByRole("textbox", { name: "ID organisasi" });
-    await user().type(id, "abc");
-    expect(await within(dialog).findByText("ID organisasi harus UUID")).toBeInTheDocument();
-    await user().clear(id);
-    await user().type(id, ORG);
+    expect(within(dialog).getByRole("combobox", { name: "Paket" })).toHaveTextContent("Mulai");
+    await pick(dialog, "Organisasi", ORG_OPTION);
     await user().type(within(dialog).getByRole("textbox", { name: "Slug" }), "TOKO");
     expect(
       await within(dialog).findByText("Slug 3–40 huruf kecil, angka, dan tanda -")
@@ -100,6 +108,7 @@ describe("PlatformShopsPage", () => {
         org_id: ORG,
         slug: "toko-baru",
         name: "Toko Baru",
+        plan_code: "mulai",
       })
     );
     expect(await screen.findByText("Toko dibuat")).toBeInTheDocument();
@@ -115,9 +124,15 @@ describe("PlatformShopsPage", () => {
     const dialog = await screen.findByRole("dialog");
     const type = (name: string, value: string) =>
       user().type(within(dialog).getByRole("textbox", { name }), value);
-    await type("ID organisasi", ORG);
+    await pick(dialog, "Organisasi", ORG_OPTION);
+    await pick(dialog, "Paket", "Multi-channel");
     await type("Slug", "toko-baru");
     await type("Nama toko", "Toko Baru");
+    expect(
+      within(dialog).getByText(
+        "Kalau pemilik sudah punya toko lain, semua tokonya harus Multi-channel."
+      )
+    ).toBeInTheDocument();
     await type("Email pemilik (opsional)", "budi@klien.id");
     expect(
       await within(dialog).findByText("Nama pemilik wajib diisi jika email diisi")
@@ -129,6 +144,7 @@ describe("PlatformShopsPage", () => {
         org_id: ORG,
         slug: "toko-baru",
         name: "Toko Baru",
+        plan_code: "multichannel",
         owner_email: "budi@klien.id",
         owner_name: "Budi",
       })
@@ -138,6 +154,29 @@ describe("PlatformShopsPage", () => {
     await user().click(screen.getByRole("button", { name: "Selesai" }));
     await waitForModalClosed();
     expect(screen.queryByText("Rahasia-123")).not.toBeInTheDocument();
+  });
+
+  it("cannot be closed while saving, so the password is not lost", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    actions.createPlatformShopAction.mockReturnValue(new Promise((r) => (resolve = r)));
+    renderShop(<PlatformShopsPage />);
+    await user().click(await screen.findByRole("button", { name: "Toko baru" }));
+    const dialog = await screen.findByRole("dialog");
+    const type = (name: string, value: string) =>
+      user().type(within(dialog).getByRole("textbox", { name }), value);
+    await pick(dialog, "Organisasi", ORG_OPTION);
+    await type("Slug", "toko-baru");
+    await type("Nama toko", "Toko Baru");
+    await type("Email pemilik (opsional)", "budi@klien.id");
+    await type("Nama pemilik", "Budi");
+    await user().click(within(dialog).getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(actions.createPlatformShopAction).toHaveBeenCalled());
+    await user().click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(within(dialog).getByRole("button", { name: "Batal" })).toBeDisabled();
+    expect(dialog).toHaveAttribute("data-state", "open");
+    resolve(ok({ ...SETTINGS, owner_temporary_password: "Rahasia-123" }));
+    expect(await screen.findByText("Rahasia-123")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-state", "open");
   });
 
   it("closes and refreshes when the shop was made but its owner was not", async () => {
@@ -158,17 +197,41 @@ describe("PlatformShopsPage", () => {
     const dialog = await screen.findByRole("dialog");
     const type = (name: string, value: string) =>
       user().type(within(dialog).getByRole("textbox", { name }), value);
-    await type("ID organisasi", ORG);
+    await pick(dialog, "Organisasi", ORG_OPTION);
     await type("Slug", "toko-baru");
     await type("Nama toko", "Toko Baru");
     await type("Email pemilik (opsional)", "budi@klien.id");
     await type("Nama pemilik", "Budi");
     await user().click(within(dialog).getByRole("button", { name: "Simpan" }));
     expect(
-      await screen.findByText(/Tambahkan pemilik dari layar staf toko itu/)
+      await screen.findByText(/Tambahkan pemilik lewat kartu Pemilik di detail toko itu/)
     ).toBeInTheDocument();
     await waitForModalClosed();
     await waitFor(() => expect(actions.listPlatformShopsAction).toHaveBeenCalledTimes(2));
+  });
+
+  it("says when the org list fails, and refetches on Coba lagi", async () => {
+    orgActions.listPlatformOrgsAction.mockRejectedValueOnce(new Error("down"));
+    renderShop(<PlatformShopsPage />);
+    await user().click(await screen.findByRole("button", { name: "Toko baru" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText("Daftar organisasi tidak bisa dimuat")
+    ).toBeInTheDocument();
+    await user().click(within(dialog).getByRole("button", { name: "Coba lagi" }));
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByText("Daftar organisasi tidak bisa dimuat")
+      ).not.toBeInTheDocument()
+    );
+    expect(orgActions.listPlatformOrgsAction).toHaveBeenCalledTimes(2);
+    await pick(dialog, "Organisasi", ORG_OPTION);
+  });
+
+  it("asks for the org list only once the modal is open", async () => {
+    renderShop(<PlatformShopsPage />);
+    await screen.findByText("Toko Contoh");
+    expect(orgActions.listPlatformOrgsAction).not.toHaveBeenCalled();
   });
 
   it("filters by org id once it is a whole uuid", async () => {

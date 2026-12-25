@@ -2,13 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFormDraft } from "@mono/hooks/form-draft";
-import { Button, DynamicModal, FloatingInput, Form } from "@mono/ui";
+import { Button, DynamicModal, FloatingInput, FloatingSelect, Form } from "@mono/ui";
 import { useEffect, useState } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 
 import { TemporaryPassword } from "@/features/staff/components/temporary-password";
 import { toast } from "@/lib/toast";
 
+import { usePlatformOrgs } from "../hooks/use-platform-orgs";
 import { type CreatedInfo, useCreatePlatformShop } from "../hooks/use-platform-shops";
 import { type CreateShopBody, type CreateShopFormInput, createShopFormSchema } from "../schema";
 
@@ -19,7 +20,14 @@ const EMPTY: CreateShopFormInput = {
   domain: "",
   owner_email: "",
   owner_name: "",
+  plan_code: "mulai",
 };
+
+const PLAN_OPTIONS = [
+  { value: "mulai", label: "Mulai" },
+  { value: "tumbuh", label: "Tumbuh" },
+  { value: "multichannel", label: "Multi-channel" },
+];
 
 export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [owner, setOwner] = useState<{ name: string; password: string } | null>(null);
@@ -31,6 +39,11 @@ export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () 
     },
     () => close()
   );
+  const orgs = usePlatformOrgs(open);
+  const orgOptions = (orgs.data?.items ?? []).map((o) => ({
+    value: o.id,
+    label: `${o.name} (${o.slug})`,
+  }));
   const form = useForm<CreateShopFormInput, unknown, CreateShopBody>({
     resolver: zodResolver(createShopFormSchema),
     mode: "onChange",
@@ -81,9 +94,10 @@ export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () 
   return (
     <DynamicModal
       open={open}
-      onOpenChange={close}
+      // Closing mid-save would lose the one-time password that comes back.
+      onOpenChange={() => !create.isPending && close()}
       title="Toko baru"
-      description="Satu organisasi boleh punya beberapa toko. Tempel ID organisasi yang sudah ada di Monexa Auth."
+      description="Satu organisasi boleh punya beberapa toko."
       confirmLabel="Simpan"
       cancelLabel="Batal"
       onConfirm={submit}
@@ -93,14 +107,30 @@ export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () 
       <Form {...plain}>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1">
-            <FloatingInput
+            <FloatingSelect
               control={plain.control}
               name="org_id"
-              label="ID organisasi"
-              spellCheck={false}
+              label="Organisasi"
+              options={orgOptions}
+              loading={orgs.isPending}
+              searchable
+              searchPlaceholder="Cari organisasi"
             />
-            <p className="text-xs text-muted-foreground">ID organisasi dari Monexa Auth</p>
+            {orgs.isError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">Daftar organisasi tidak bisa dimuat</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => orgs.refetch()}>
+                  Coba lagi
+                </Button>
+              </div>
+            )}
           </div>
+          <FloatingSelect
+            control={plain.control}
+            name="plan_code"
+            label="Paket"
+            options={PLAN_OPTIONS}
+          />
           <FloatingInput
             control={plain.control}
             name="slug"
@@ -128,6 +158,9 @@ export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () 
             />
             <p className="text-xs text-muted-foreground">
               Pemilik klien masuk dan hanya bisa mengelola toko ini.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Kalau pemilik sudah punya toko lain, semua tokonya harus Multi-channel.
             </p>
           </div>
           <FloatingInput

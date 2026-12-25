@@ -270,7 +270,17 @@ describe("protected layout", () => {
 
   it("points an operator without a shop to the operator screens from a seller page", async () => {
     headersGet.mockReturnValue("/dashboard");
-    server.canAccessRoute.mockImplementation(async (path: string) => path !== "/platform/toko");
+    server.canAccessRoute.mockResolvedValue(true);
+    getActiveShop.mockResolvedValue({ shop: null, shops: [], orgWide: false });
+    render(await ProtectedLayout({ children: <p>page</p> }));
+    expect(screen.getByText("Belum ada toko untuk akun ini")).toHaveAttribute(
+      "data-operator",
+      "/platform"
+    );
+    cleanup();
+    server.canAccessRoute.mockImplementation(
+      async (path: string) => path !== "/platform" && path !== "/platform/toko"
+    );
     getActiveShop.mockResolvedValue({ shop: null, shops: [], orgWide: false });
     render(await ProtectedLayout({ children: <p>page</p> }));
     expect(screen.getByText("Belum ada toko untuk akun ini")).toHaveAttribute(

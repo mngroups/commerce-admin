@@ -8,6 +8,7 @@ import { AppShell } from "@/features/app-shell/components/app-shell";
 import { RestrictedPage } from "@/features/app-shell/components/restricted-page";
 import {
   PLATFORM_BILLING_HREF,
+  PLATFORM_HREF,
   PLATFORM_SHOPS_HREF,
   PLATFORM_THEMES_HREF,
 } from "@/features/app-shell/constants/menu-items";
@@ -46,6 +47,7 @@ const NO_SHOP_LIST: ActiveShop = { shop: null, shops: [], orgWide: false };
 
 /** MN operator screens: about every shop, so they need no active shop and skip its gate. */
 const OPERATOR_SCREENS = [
+  { href: PLATFORM_HREF, label: "Dashboard Platform" },
   { href: PLATFORM_SHOPS_HREF, label: "Daftar toko" },
   { href: PLATFORM_BILLING_HREF, label: "Tagihan toko" },
   { href: PLATFORM_THEMES_HREF, label: "Tema toko" },

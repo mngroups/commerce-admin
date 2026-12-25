@@ -336,7 +336,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     linkLabel: "Daftar toko",
     steps: [
       {
-        text: "Buka “Pengaturan” → “Daftar toko”, tekan “Toko baru”, lalu isi ID organisasi (satu organisasi boleh punya banyak toko) dan nama toko.",
+        text: "Buka “Platform” → “Daftar toko”, tekan “Toko baru”, lalu pilih “Organisasi” (satu organisasi boleh punya banyak toko) dan “Paket”, dan isi nama toko.",
       },
       {
         text: "Isi “Email pemilik (opsional)” dan “Nama pemilik” jika klien perlu masuk sendiri. Password sementaranya tampil sekali: salin dan berikan ke klien.",
@@ -349,7 +349,10 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       { text: "Untuk fee mall khusus toko itu, tekan “Ubah fee mall”." },
       { text: "Atur lokasi layanan toko dengan “Ubah lokasi”." },
     ],
-    notes: ["Uji coba berlaku satu bulan."],
+    notes: [
+      "Uji coba berlaku satu bulan.",
+      "Di halaman toko, kartu “Pemilik” dipakai untuk “Tambah pemilik” atau “Cabut” aksesnya.",
+    ],
   },
   {
     id: "platform-tagihan",
@@ -359,7 +362,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     href: "/platform/tagihan",
     linkLabel: "Tagihan toko",
     steps: [
-      { text: "Buka “Pengaturan” → “Tagihan toko”." },
+      { text: "Buka “Platform” → “Tagihan toko”." },
       { text: "Draf dibuat otomatis tiap tanggal 1. Tekan “Buat draf” untuk membuatnya sekarang." },
       { text: "Buka draf, periksa barisnya, dan tambah “Tambah penyesuaian” bila perlu." },
       { text: "Tekan “Terbitkan”. Toko menerima email berisi link pembayaran." },
@@ -379,7 +382,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     href: "/platform/tema",
     linkLabel: "Tema toko",
     steps: [
-      { text: "Buka “Pengaturan” → “Tema toko”, lalu tekan “Impor tema”." },
+      { text: "Buka “Platform” → “Tema toko”, lalu tekan “Impor tema”." },
       { text: "Pilih file tema, lalu lihat dulu di toko sebelum menyimpan." },
       { text: "Simpan. Impor ulang tema yang sama menjadi versi berikutnya." },
       { text: "Buka tema itu, pilih toko di “Beri akses ke”, lalu tekan “Beri akses”." },

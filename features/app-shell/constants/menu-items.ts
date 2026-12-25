@@ -3,6 +3,7 @@ import {
   BarChart3,
   BookOpen,
   Boxes,
+  Building2,
   LayoutDashboard,
   Megaphone,
   Package,
@@ -11,6 +12,9 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+
+/** MN operators' Dashboard Platform: hidden in a single-shop deployment. */
+export const PLATFORM_HREF = "/platform";
 
 /** The platform (MN operator) shop list: hidden in a single-shop deployment. */
 export const PLATFORM_SHOPS_HREF = "/platform/toko";
@@ -44,6 +48,7 @@ export const GUIDE_HREF = "/panduan";
 
 /** Menu entries a single-shop (jual putus) deployment never shows. */
 export const SAAS_ONLY_HREFS: readonly string[] = [
+  PLATFORM_HREF,
   PLATFORM_SHOPS_HREF,
   PLATFORM_BILLING_HREF,
   PLATFORM_THEMES_HREF,
@@ -60,6 +65,20 @@ export const SAAS_ONLY_HREFS: readonly string[] = [
  * its route to `lib/permissions/routes.ts::ROUTE_PERMISSIONS`.
  */
 export const MENU_ITEMS: AppShellEntry[] = [
+  // MN operators only (every page is gated by a platform permission); first, so they land there.
+  {
+    kind: "group",
+    id: "platform",
+    label: "Platform",
+    icon: Building2,
+    children: [
+      { label: "Dashboard Platform", href: PLATFORM_HREF },
+      { label: "Daftar toko", href: PLATFORM_SHOPS_HREF },
+      { label: "Tagihan toko", href: PLATFORM_BILLING_HREF },
+      { label: "Tema toko", href: PLATFORM_THEMES_HREF },
+      { label: "Add-ons toko", href: PLATFORM_ADDONS_HREF },
+    ],
+  },
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Analisis", href: ANALYTICS_HREF, icon: BarChart3 },
   { label: "Iklan", href: ADS_HREF, icon: Megaphone },
@@ -108,10 +127,6 @@ export const MENU_ITEMS: AppShellEntry[] = [
       { label: "Staf", href: "/pengaturan/staf" },
       { label: "Tampilan toko", href: STOREFRONT_HREF },
       { label: "Tagihan", href: "/pengaturan/tagihan" },
-      { label: "Daftar toko", href: PLATFORM_SHOPS_HREF },
-      { label: "Tagihan toko", href: PLATFORM_BILLING_HREF },
-      { label: "Tema toko", href: PLATFORM_THEMES_HREF },
-      { label: "Add-ons toko", href: PLATFORM_ADDONS_HREF },
     ],
   },
   { label: "Panduan", href: GUIDE_HREF, icon: BookOpen },

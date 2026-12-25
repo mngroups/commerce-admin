@@ -33,6 +33,39 @@ describe("permissions/server", () => {
     expect(await resolveLandingRoute()).toBe("/dashboard");
   });
 
+  it("lands a platform operator on the Dashboard Platform", async () => {
+    getAuthCheckAction.mockResolvedValue({
+      user_id: "u1",
+      permissions: ["platform.shop:manage", "shop.order:view"],
+    });
+    expect(await canAccessRoute("/platform")).toBe(true);
+    expect(await resolveLandingRoute()).toBe("/platform");
+  });
+
+  it("lands a billing-only operator on Tagihan toko", async () => {
+    getAuthCheckAction.mockResolvedValue({
+      user_id: "u1",
+      permissions: ["platform.billing:manage"],
+    });
+    expect(await canAccessRoute("/platform")).toBe(false);
+    expect(await resolveLandingRoute()).toBe("/platform/tagihan");
+  });
+
+  it("never lands on a platform screen in a single-shop deployment", async () => {
+    vi.stubEnv("SINGLE_SHOP", "true");
+    getAuthCheckAction.mockResolvedValue({
+      user_id: "u1",
+      permissions: ["platform.shop:manage"],
+    });
+    expect(await resolveLandingRoute()).toBe("/dashboard");
+    vi.unstubAllEnvs();
+  });
+
+  it("lands on the dashboard while permissions are unknown", async () => {
+    getAuthCheckAction.mockRejectedValue(new Error("down"));
+    expect(await resolveLandingRoute()).toBe("/dashboard");
+  });
+
   it("gates /iklan with shop.order:view", async () => {
     getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["shop.order:view"] });
     expect(await canAccessRoute("/iklan")).toBe(true);

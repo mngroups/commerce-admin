@@ -4,9 +4,14 @@ import { isRedirectError } from "@mono/auth";
 import { createPermissionGate } from "@mono/auth/server";
 import { cache } from "react";
 
-import { MENU_ITEMS } from "@/features/app-shell/constants/menu-items";
+import {
+  MENU_ITEMS,
+  PLATFORM_HREF,
+  SAAS_ONLY_HREFS,
+} from "@/features/app-shell/constants/menu-items";
 import { getAuthCheckAction } from "@/features/auth/actions/auth-check.actions";
 import type { Org } from "@/features/auth/schema";
+import { isSingleShop } from "@/lib/env";
 import { authFlow, hasSession } from "@/lib/session";
 
 import { ROUTE_PERMISSIONS } from "./routes";
@@ -16,15 +21,33 @@ const getAuthCheck = cache(getAuthCheckAction);
 
 // Server RBAC gate: permissions from GET /v1/auth/check, cached per request,
 // failing open when the check is unreachable (the BE still authorizes).
-export const { getPermissions, can, canAccessRoute, resolveLandingRoute } = createPermissionGate({
+// Menu order is the landing order; a group contributes its pages in order.
+const LANDING_ROUTES = MENU_ITEMS.flatMap((entry) =>
+  "children" in entry ? entry.children.map((child) => child.href) : [entry.href]
+);
+
+export const { getPermissions, can, canAccessRoute } = createPermissionGate({
   routes: ROUTE_PERMISSIONS,
-  // Menu order is the landing order; a group contributes its pages in order.
-  landingRoutes: MENU_ITEMS.flatMap((entry) =>
-    "children" in entry ? entry.children.map((child) => child.href) : [entry.href]
-  ),
+  landingRoutes: LANDING_ROUTES,
   hasSession,
   fetchPermissions: async () => (await getAuthCheck()).permissions,
 });
+
+/**
+ * The first menu page the user may open, or null. Unlike the kit's, it skips screens a
+ * single-shop deployment does not have, and the operator screens (first in the menu) while
+ * permissions are unknown: the gate fails open, which would land every seller there.
+ */
+export async function resolveLandingRoute(): Promise<string | null> {
+  const unknown = (await getPermissions()) === null;
+  const singleShop = isSingleShop();
+  for (const href of LANDING_ROUTES) {
+    if (singleShop && SAAS_ONLY_HREFS.includes(href)) continue;
+    if (unknown && (href === PLATFORM_HREF || href.startsWith(`${PLATFORM_HREF}/`))) continue;
+    if (await canAccessRoute(href)) return href;
+  }
+  return null;
+}
 
 export type ActiveOrg = { org: Org | null; orgCount: number };
 

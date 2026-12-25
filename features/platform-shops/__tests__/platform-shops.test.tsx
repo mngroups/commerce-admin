@@ -10,7 +10,10 @@ vi.mock("@/lib/api", () => ({ apiData }));
 const toastError = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: { error: toastError, success: vi.fn() } }));
 
-const { platformShopSchema, createShopFormSchema } = await import("../schema");
+const { platformShopSchema, platformOrgListSchema, createShopFormSchema } = await import(
+  "../schema"
+);
+const orgActions = await import("../actions/platform-orgs.actions");
 const actions = await import("../actions/platform-shops.actions");
 const hooks = await import("../hooks/use-platform-shops");
 
@@ -22,6 +25,29 @@ describe("platform shops data", () => {
   it("mirrors the API", () => {
     expect(Object.keys(platformShopSchema.shape).sort()).toEqual(
       contractKeys("/v1/platform/shops", "get", "items")
+    );
+  });
+
+  it("mirrors the org list of the API", () => {
+    expect(Object.keys(platformOrgListSchema.shape.items.element.shape).sort()).toEqual(
+      contractKeys("/v1/platform/orgs", "get", "items")
+    );
+  });
+
+  it("reads the org list", async () => {
+    apiData.mockResolvedValue({ items: [] });
+    await orgActions.listPlatformOrgsAction();
+    expect(apiData.mock.calls[0].slice(0, 2)).toEqual(["/v1/platform/orgs", { method: "GET" }]);
+  });
+
+  it("starts a new shop on mulai unless another plan is chosen", () => {
+    const base = { org_id: ORG, slug: "toko-a", name: "Toko", owner_email: "", owner_name: "" };
+    expect(createShopFormSchema.parse({ ...base, domain: "" }).plan_code).toBe("mulai");
+    expect(
+      createShopFormSchema.parse({ ...base, domain: "", plan_code: "multichannel" }).plan_code
+    ).toBe("multichannel");
+    expect(createShopFormSchema.safeParse({ ...base, domain: "", plan_code: "x" }).success).toBe(
+      false
     );
   });
 
@@ -38,10 +64,18 @@ describe("platform shops data", () => {
     expect(apiData.mock.calls[0][1].params).toEqual({ page: 1, page_size: 20, org_id: ORG });
     apiData.mockClear();
     apiData.mockResolvedValue(SETTINGS);
-    await actions.createPlatformShopAction({ org_id: ORG, slug: "toko", name: "Toko" });
+    await actions.createPlatformShopAction({
+      org_id: ORG,
+      slug: "toko",
+      name: "Toko",
+      plan_code: "mulai",
+    });
     expect(apiData.mock.calls[0].slice(0, 2)).toEqual([
       "/v1/platform/shops",
-      { method: "POST", body: JSON.stringify({ org_id: ORG, slug: "toko", name: "Toko" }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ org_id: ORG, slug: "toko", name: "Toko", plan_code: "mulai" }),
+      },
     ]);
   });
 
@@ -73,6 +107,7 @@ describe("platform shops data", () => {
       org_id: ORG,
       slug: "toko-a",
       name: "A",
+      plan_code: "mulai",
     });
     expect(createShopFormSchema.parse({ ...base, org_id: ORG, domain: "Toko.ID" })).toMatchObject({
       domain: "toko.id",
@@ -95,12 +130,21 @@ describe("platform shops data", () => {
     await waitFor(() => expect(list.result.current.isSuccess).toBe(true));
     const create = renderHook(() => hooks.useCreatePlatformShop(), { wrapper });
     apiData.mockResolvedValueOnce(SETTINGS);
-    await act(() => create.result.current.mutateAsync({ org_id: ORG, slug: "toko", name: "Toko" }));
+    await act(() =>
+      create.result.current.mutateAsync({
+        org_id: ORG,
+        slug: "toko",
+        name: "Toko",
+        plan_code: "mulai",
+      })
+    );
     await waitFor(() => expect(apiData).toHaveBeenCalledTimes(3));
     const { ApiError } = await import("@mono/auth");
     apiData.mockRejectedValueOnce(new ApiError("Slug sudah dipakai", 409, 409));
     await act(() =>
-      create.result.current.mutateAsync({ org_id: ORG, slug: "toko", name: "Toko" }).catch(() => {})
+      create.result.current
+        .mutateAsync({ org_id: ORG, slug: "toko", name: "Toko", plan_code: "mulai" })
+        .catch(() => {})
     );
     expect(toastError).toHaveBeenCalledWith("Slug sudah dipakai");
   });
@@ -115,6 +159,7 @@ describe("platform shops data", () => {
         org_id: ORG,
         slug: "toko",
         name: "Toko",
+        plan_code: "mulai",
         owner_email: "b@x.id",
         owner_name: "Budi",
       })
@@ -143,14 +188,23 @@ describe("platform shops data", () => {
         shop_id: "s1",
       })
     );
-    await act(() => create.result.current.mutateAsync({ org_id: ORG, slug: "toko", name: "Toko" }));
+    await act(() =>
+      create.result.current.mutateAsync({
+        org_id: ORG,
+        slug: "toko",
+        name: "Toko",
+        plan_code: "mulai",
+      })
+    );
     expect(onOwnerFailed).toHaveBeenCalled();
     expect(toastError).toHaveBeenCalledWith(
-      "Toko dibuat, tetapi pemilik belum bisa ditambahkan: x. Tambahkan pemilik dari layar staf toko itu."
+      "Toko dibuat, tetapi pemilik belum bisa ditambahkan: x. Tambahkan pemilik lewat kartu Pemilik di detail toko itu."
     );
     apiData.mockRejectedValueOnce(new ApiError("Auth tidak tersedia", 503, 503));
     await act(() =>
-      create.result.current.mutateAsync({ org_id: ORG, slug: "toko", name: "Toko" }).catch(() => {})
+      create.result.current
+        .mutateAsync({ org_id: ORG, slug: "toko", name: "Toko", plan_code: "mulai" })
+        .catch(() => {})
     );
     expect(onOwnerFailed).toHaveBeenCalledTimes(1);
     expect(toastError).toHaveBeenCalledWith("Auth tidak tersedia");

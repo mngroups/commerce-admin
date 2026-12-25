@@ -176,10 +176,16 @@ describe("AppShell", () => {
     expect(group("Pemasaran").getByText("Voucher")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Paket")).toBeInTheDocument();
-    expect(group("Pengaturan").getByText("Daftar toko")).toBeInTheDocument();
-    expect(group("Pengaturan").getByText("Tagihan toko")).toBeInTheDocument();
-    expect(group("Pengaturan").getByText("Tema toko")).toBeInTheDocument();
-    expect(group("Pengaturan").getByText("Add-ons toko")).toBeInTheDocument();
+    for (const label of [
+      "Dashboard Platform",
+      "Daftar toko",
+      "Tagihan toko",
+      "Tema toko",
+      "Add-ons toko",
+    ]) {
+      expect(group("Platform").getByText(label)).toBeInTheDocument();
+      expect(group("Pengaturan").queryByText(label)).not.toBeInTheDocument();
+    }
     expect(group("Pengaturan").getByText("Tampilan toko")).toBeInTheDocument();
     expect(group("Pengaturan").getByText("Tagihan")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Menu" }).parentElement).toHaveAttribute(
@@ -272,12 +278,27 @@ describe("AppShell", () => {
 
   it("menu item only with platform.addon:manage", () => {
     renderShell(ALL.filter((p) => p !== "platform.addon:manage"));
-    expect(group("Pengaturan").getByText("Tema toko")).toBeInTheDocument();
+    expect(group("Platform").getByText("Tema toko")).toBeInTheDocument();
     expect(screen.queryByText("Add-ons toko")).not.toBeInTheDocument();
+  });
+
+  it("puts the Platform group first, with only the screens the operator may open", () => {
+    renderShell(["platform.billing:manage"]);
+    const entries = within(screen.getByRole("navigation", { name: "Menu" }))
+      .getAllByText(/./)
+      .map((el) => el.textContent);
+    expect(entries[0]).toBe("Tagihan toko");
+    expect(group("Platform").queryByText("Dashboard Platform")).not.toBeInTheDocument();
+  });
+
+  it("shows no Platform group to a seller", () => {
+    renderShell(["shop.order:view", "shop.settings:manage"]);
+    expect(screen.queryByRole("group", { name: "Platform" })).not.toBeInTheDocument();
   });
 
   it("drops the platform shop list in a single-shop deployment", () => {
     renderShell(ALL, true);
+    expect(screen.queryByRole("group", { name: "Platform" })).not.toBeInTheDocument();
     expect(screen.queryByText("Daftar toko")).not.toBeInTheDocument();
     expect(screen.queryByText("Tampilan toko")).not.toBeInTheDocument();
     expect(screen.queryByText("Paket")).not.toBeInTheDocument();
