@@ -87,18 +87,6 @@ describe("display helpers", () => {
       adjustment: "Penyesuaian",
     });
   });
-
-  it("canPay needs an issued invoice with a link", () => {
-    expect(canPay({ status: "issued", payment_url: "https://pay.example/x" })).toBe(true);
-    expect(canPay({ status: "issued", payment_url: null })).toBe(false);
-    expect(canPay({ status: "paid", payment_url: "https://pay.example/x" })).toBe(false);
-  });
-
-  it("canPay only trusts an https link", () => {
-    expect(canPay({ status: "issued", payment_url: "" })).toBe(false);
-    expect(canPay({ status: "issued", payment_url: "http://pay.example/x" })).toBe(false);
-    expect(canPay({ status: "issued", payment_url: "data:text/html,hi" })).toBe(false);
-  });
 });
 
 describe("subjectText", () => {
@@ -106,5 +94,18 @@ describe("subjectText", () => {
     expect(subjectText(INVOICE)).toBe("Des 2026");
     expect(subjectText(ADDON_INVOICE)).toBe("Setup Iklan Meta");
     expect(LINE_KIND_LABELS.addon).toBe("Add-on");
+  });
+});
+
+describe("canPay", () => {
+  it("any issued invoice can be paid: the API renews its link", () => {
+    expect(canPay({ status: "issued" })).toBe(true);
+    expect(canPay({ status: "paid" })).toBe(false);
+    expect(canPay({ status: "void" })).toBe(false);
+  });
+
+  it("an invoice without popup parses with popup null", () => {
+    const { popup: _drop, ...rest } = INVOICE;
+    expect(invoiceSchema.parse(rest).popup).toBeNull();
   });
 });

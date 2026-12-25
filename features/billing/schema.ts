@@ -1,6 +1,8 @@
 import type { StatusTone } from "@mono/ui";
 import { z } from "zod";
 
+import { snapPopupSchema } from "@/lib/payments/snap";
+
 export const INVOICE_STATUSES = ["draft", "issued", "paid", "void"] as const;
 export const LINE_KINDS = ["subscription", "setup", "mall_fee", "adjustment", "addon"] as const;
 /** `monthly`: the period bill; `addon`: one add-on purchase, paid up front. */
@@ -33,6 +35,8 @@ export const invoiceSchema = z.object({
   issued_at: z.string().nullable(),
   paid_at: z.string().nullable(),
   payment_url: z.string().nullable(),
+  /** Opens Midtrans Snap in a popup; null keeps the hosted page. */
+  popup: snapPopupSchema,
   lines: z.array(invoiceLineSchema),
 });
 export const invoiceListSchema = z.object({ items: z.array(invoiceSchema), total: z.number() });
@@ -87,7 +91,7 @@ export function invoiceStatus(
   }
 }
 
-/** Only an issued invoice with an https payment link can be paid from the admin. */
-export function canPay(inv: Pick<Invoice, "status" | "payment_url">): boolean {
-  return inv.status === "issued" && /^https:\/\//.test(inv.payment_url ?? "");
+/** Any issued invoice can be paid: "Bayar" asks the API for a live link first. */
+export function canPay(inv: Pick<Invoice, "status">): boolean {
+  return inv.status === "issued";
 }
