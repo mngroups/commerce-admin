@@ -65,6 +65,11 @@ async function editPreset() {
 
 describe("StorefrontPage", () => {
   beforeEach(() => {
+    // The preview checks that the shop's address opens.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response())
+    );
     vi.clearAllMocks();
     actions.getStorefrontAction.mockResolvedValue(DATA);
     actions.saveDraftAction.mockImplementation(async (config) => ok({ ...VIEW, draft: config }));

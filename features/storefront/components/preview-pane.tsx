@@ -33,6 +33,27 @@ const MIN_LIFE_MS = 60_000;
 /** Mobile refreshes its held token this long before it expires. */
 const REFRESH_BEFORE_MS = 90_000;
 
+/** How often a shop address that does not open yet is tried again. */
+const RETRY_MS = 15_000;
+
+/**
+ * Whether the shop's address opens at all. A new shop's has no certificate for a few minutes, and
+ * a frame that cannot connect shows the browser's own error page without telling us. The answer
+ * itself is opaque (`no-cors`): only connecting matters.
+ */
+async function opens(origin: string): Promise<boolean> {
+  try {
+    await fetch(`${origin}/robots.txt`, {
+      mode: "no-cors",
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const fresh = (t: PreviewToken | null): t is PreviewToken =>
   t !== null && Date.parse(t.expires_at) - Date.now() > MIN_LIFE_MS;
 
@@ -48,6 +69,8 @@ export function PreviewPane({ origin, reloadKey, requestToken }: PreviewPaneProp
   const inflight = useRef<Promise<PreviewToken> | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  /** Whether the shop's address opens; null until checked. The frame waits for true. */
+  const [open, setOpen] = useState<boolean | null>(null);
   const [mount, setMount] = useState(0);
   const [width, setWidth] = useState<Width>("desktop");
   const [boxWidth, setBoxWidth] = useState(0);
@@ -98,6 +121,23 @@ export function PreviewPane({ origin, reloadKey, requestToken }: PreviewPaneProp
     return () => window.removeEventListener("message", onMessage);
   }, [origin]);
 
+  useEffect(() => {
+    if (!origin) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      const ok = await opens(origin);
+      if (!live) return;
+      setOpen(ok);
+      if (!ok) timer = setTimeout(check, RETRY_MS);
+    };
+    check();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [origin]);
+
   // `reloadKey` changes after each save.
   useEffect(() => {
     if (!origin) return;
@@ -138,6 +178,22 @@ export function PreviewPane({ origin, reloadKey, requestToken }: PreviewPaneProp
       () => setFailed(true)
     );
   };
+
+  if (open === false) {
+    return (
+      <div
+        role="status"
+        className="min-w-0 space-y-1 self-start rounded-lg border p-4 text-sm max-xl:order-first"
+      >
+        <p className="font-medium">Alamat toko sedang disiapkan</p>
+        <p className="text-muted-foreground">
+          <span className="break-all">{new URL(origin).host}</span> belum bisa dibuka. Untuk toko
+          baru, ini biasanya selesai dalam beberapa menit. Pratinjau muncul sendiri setelah siap,
+          dan Anda tetap bisa mengatur tampilan toko.
+        </p>
+      </div>
+    );
+  }
 
   if (isMobile) {
     return (
@@ -188,7 +244,7 @@ export function PreviewPane({ origin, reloadKey, requestToken }: PreviewPaneProp
           maxWidth: `min(${size.w}px, calc((100dvh - 8rem) * ${size.w / size.h}))`,
         }}
       >
-        {token && (
+        {token && open && (
           <iframe
             key={`${token}-${mount}`}
             ref={frame}

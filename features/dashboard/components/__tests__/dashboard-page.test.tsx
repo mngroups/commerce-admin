@@ -9,7 +9,11 @@ const refetch = vi.fn();
 const useDashboard = vi.fn((_enabled: boolean) => ({ ...state, refetch }));
 vi.mock("../../hooks/use-dashboard", () => ({ useDashboard }));
 let timezone = "Asia/Makassar";
-vi.mock("@/features/shop/hooks/use-shop-settings", () => ({ useShopTimezone: () => timezone }));
+let shop: { name: string; timezone: string } | undefined;
+vi.mock("@/features/shop/hooks/use-shop-settings", () => ({
+  useShopTimezone: () => timezone,
+  useShopSettings: () => ({ data: shop }),
+}));
 
 vi.mock("@/features/shop/components/refund-consent-notice", () => ({
   RefundConsentNotice: () => <p>refund consent notice</p>,
@@ -63,6 +67,25 @@ describe("DashboardPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state = { data: DATA, isLoading: false, isError: false };
+    shop = { name: "Kopi Senja", timezone: "Asia/Jakarta" };
+  });
+
+  it("greets the shop by name, by its own clock", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-25T01:00:00Z") });
+    try {
+      renderPage();
+      expect(
+        screen.getByRole("heading", { name: "Selamat pagi, Kopi Senja!", level: 1 })
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("greets without a name until the shop's settings load", () => {
+    shop = undefined;
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Selamat datang!" })).toBeInTheDocument();
   });
 
   it("puts what needs doing first, each linked to its list", () => {
