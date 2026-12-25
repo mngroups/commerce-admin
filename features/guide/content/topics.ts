@@ -336,7 +336,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     linkLabel: "Daftar toko",
     steps: [
       {
-        text: "Buka “Pengaturan” → “Daftar toko”, tekan “Toko baru”, lalu isi ID organisasi (satu organisasi boleh punya banyak toko) dan nama toko.",
+        text: "Buka “Pengaturan” → “Daftar toko”, tekan “Toko baru”, lalu pilih “Organisasi” (satu organisasi boleh punya banyak toko) dan “Paket”, dan isi nama toko.",
       },
       {
         text: "Isi “Email pemilik (opsional)” dan “Nama pemilik” jika klien perlu masuk sendiri. Password sementaranya tampil sekali: salin dan berikan ke klien.",

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { PLAN_CODES, type PlanCode } from "@/features/plan/schema";
 import { domainField, shopSettingsSchema } from "@/features/shop/schema";
 
 /** GET /v1/platform/shops item: the same shape as a shop's settings. */
@@ -16,8 +17,14 @@ export const createdShopSchema = platformShopSchema.extend({
   owner_temporary_password: z.string().optional(),
 });
 export type CreatedShop = z.infer<typeof createdShopSchema>;
+/** GET /v1/platform/orgs: the organizations a new shop can belong to. */
+export const platformOrgListSchema = z.object({
+  items: z.array(z.object({ id: z.string(), name: z.string(), slug: z.string() })),
+});
+export type PlatformOrg = z.infer<typeof platformOrgListSchema>["items"][number];
 export type CreateShopBody = {
   org_id: string;
+  plan_code: PlanCode;
   slug: string;
   name: string;
   domain?: string;
@@ -35,6 +42,7 @@ export const createShopFormSchema = z
     slug: z.string().trim().regex(SLUG, "Slug 3–40 huruf kecil, angka, dan tanda -"),
     name: z.string().trim().min(1, "Nama toko wajib diisi").max(120, "Maksimal 120 karakter"),
     domain: domainField,
+    plan_code: z.enum(PLAN_CODES).default("mulai"),
     owner_email: z.union([
       z.literal(""),
       z.string().trim().max(254).pipe(z.email("Email tidak valid")),
