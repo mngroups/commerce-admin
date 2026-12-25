@@ -88,3 +88,15 @@ describe("display helpers", () => {
     expect(waLink("+6281234567890")).toBe("https://wa.me/6281234567890");
   });
 });
+
+describe("addonSchema showcase fields", () => {
+  it("an unknown icon or colour falls back", () => {
+    const parsed = addonSchema.parse({ ...ADDON, icon: "rocket", color: "green" });
+    expect(parsed).toMatchObject({ icon: "sparkles", color: "teal" });
+  });
+
+  it("missing tagline or highlights become empty", () => {
+    const { tagline: _t, highlights: _h, ...older } = ADDON;
+    expect(addonSchema.parse(older)).toMatchObject({ tagline: "", highlights: [] });
+  });
+});

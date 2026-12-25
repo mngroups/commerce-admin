@@ -57,6 +57,8 @@ describe("PlatformAddonsPage", () => {
     ]);
     expect(screen.getAllByText("Rp 750.000")).toHaveLength(2);
     expect(screen.getByText("Tidak aktif")).toBeInTheDocument();
+    const name = screen.getAllByText("Setup Iklan Meta")[0]!.closest("td") as HTMLElement;
+    expect(name.querySelector('[data-color="blue"]')).not.toBeNull();
     expect(screen.getByRole("link", { name: /tambah add-on/i })).toHaveAttribute(
       "href",
       "/platform/add-ons/katalog/baru"

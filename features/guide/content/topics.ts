@@ -316,8 +316,8 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     linkLabel: "Add-ons",
     steps: [
       { text: "Buka “Add-ons”." },
-      { text: "Pilih jasa, lalu tekan “Lihat detail”." },
-      { text: "Isi data yang diminta, lalu tekan “Beli & bayar”." },
+      { text: "Pilih jasa, lalu tekan “Pesan sekarang”." },
+      { text: "Isi data yang diminta, lalu tekan “Pesan & bayar”." },
       { text: "Selesaikan pembayaran di halaman yang terbuka." },
       { text: "Pantau statusnya di “Riwayat pembelian”." },
     ],

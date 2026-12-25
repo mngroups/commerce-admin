@@ -18,6 +18,16 @@ export const ADDON: Addon = {
   ],
   active: true,
   position: 1,
+  tagline: "Facebook & Instagram",
+  highlights: [
+    "Business Manager dan akun iklan",
+    "Pixel dan Conversions API",
+    "Katalog produk tersambung",
+    "Kampanye pertama tayang",
+    "Template UTM",
+  ],
+  icon: "megaphone",
+  color: "blue",
 };
 
 export const CATALOG: Catalog = { items: [ADDON], buyable: true, blocked_reason: null };

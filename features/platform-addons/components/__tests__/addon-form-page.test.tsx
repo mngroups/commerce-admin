@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,6 +56,10 @@ describe("AddonFormPage", () => {
         form_fields: ["contact_whatsapp"],
         active: true,
         position: 0,
+        tagline: "",
+        highlights: [],
+        icon: "sparkles",
+        color: "teal",
       })
     );
     expect(push()).toHaveBeenCalledWith("/platform/add-ons?tab=katalog");
@@ -75,6 +79,42 @@ describe("AddonFormPage", () => {
         expect.objectContaining({ name: "Setup Iklan Meta Pro", price: 750_000 })
       )
     );
+  });
+
+  it("edits tagline, icon, colour and points", async () => {
+    actions.listCatalogAction.mockResolvedValue([{ ...ADDON, highlights: ["Satu"], tagline: "" }]);
+    renderShop(<AddonFormPage id="a1" />);
+    const u = user();
+    await screen.findByDisplayValue("Setup Iklan Meta");
+    await u.type(screen.getByLabelText("Subjudul"), "Iklan FB");
+    fireEvent.click(screen.getByRole("combobox", { name: "Ikon" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Musik" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Warna" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Ungu" }));
+    await u.click(screen.getByRole("button", { name: "Tambah poin" }));
+    await u.type(screen.getByLabelText("Poin 2"), "Dua");
+    await u.click(screen.getByRole("button", { name: "Tambah poin" }));
+    await u.type(screen.getByLabelText("Poin 3"), "Tiga");
+    await u.click(screen.getByRole("button", { name: "Hapus poin 2" }));
+    await u.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.updateAddonAction).toHaveBeenCalledWith(
+        "a1",
+        expect.objectContaining({
+          tagline: "Iklan FB",
+          icon: "music",
+          color: "violet",
+          highlights: ["Satu", "Tiga"],
+        })
+      )
+    );
+  });
+
+  it("Tambah poin stops at five", async () => {
+    renderShop(<AddonFormPage id="a1" />);
+    await screen.findByDisplayValue("Setup Iklan Meta");
+    expect(screen.getAllByLabelText(/^Poin \d$/)).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Tambah poin" })).toBeDisabled();
   });
 
   it("an unknown id says so", async () => {

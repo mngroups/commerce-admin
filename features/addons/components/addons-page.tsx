@@ -2,6 +2,7 @@
 
 import { useIsMobile } from "@mono/hooks";
 import {
+  Button,
   DataTable,
   InfoNote,
   MobileCardList,
@@ -10,6 +11,7 @@ import {
   type TableColumn,
   TableSkeleton,
 } from "@mono/ui";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -21,21 +23,49 @@ import { readPage, writeParams } from "@/lib/url-params";
 
 import { useCatalog, usePurchases } from "../hooks/use-addons";
 import type { Addon, Purchase } from "../schema";
+import { AddonBadge } from "./addon-badge";
 import { PurchaseStatusLabel } from "./purchase-status";
 
 const PAGE_SIZE = 20;
 const purchaseHref = (p: Purchase) => `/add-ons/pembelian/${p.id}`;
 
 function AddonCard({ addon }: { addon: Addon }) {
+  const points = addon.highlights.slice(0, 4);
   return (
-    <article className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
-      <div className="min-w-0 space-y-2">
-        <h2 className="text-base font-semibold">{addon.name}</h2>
-        <p className="text-sm text-muted-foreground">{addon.summary}</p>
+    <article className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-4 shadow-xs md:p-5">
+      <div className="flex min-w-0 items-start gap-3">
+        <AddonBadge icon={addon.icon} color={addon.color} />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold break-words">{addon.name}</h2>
+          {addon.tagline && (
+            <p className="text-sm break-words text-muted-foreground">{addon.tagline}</p>
+          )}
+        </div>
+        <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+          Sekali bayar
+        </span>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-lg font-semibold">{formatRupiah(addon.price)}</p>
-        <DetailButton href={`/add-ons/${addon.code}`} label={addon.name} />
+      {points.length > 0 ? (
+        <ul className="flex-1 space-y-1.5">
+          {points.map((point, i) => (
+            // Points are free text and may repeat; position keeps keys unique.
+            <li key={`${i}-${point}`} className="flex gap-2 text-sm break-words">
+              <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+              {point}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="flex-1 text-sm break-words text-muted-foreground">{addon.summary}</p>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-3 border-t pt-4">
+        <div>
+          <p className="text-lg font-semibold">{formatRupiah(addon.price)}</p>
+          <p className="text-xs text-muted-foreground">Dibayar sekali</p>
+        </div>
+        <Button asChild className="min-h-10">
+          <Link href={`/add-ons/${addon.code}`}>Pesan sekarang</Link>
+        </Button>
       </div>
     </article>
   );
@@ -99,7 +129,7 @@ function Catalog() {
       {data.items.length === 0 ? (
         <ListEmpty message="Belum ada add-on yang dijual" />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.items.map((a) => (
             <AddonCard key={a.id} addon={a} />
           ))}

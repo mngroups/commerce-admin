@@ -13,6 +13,7 @@ import { Pencil } from "lucide-react";
 import Link from "next/link";
 
 import { ListEmpty, ListError } from "@/components/list-states";
+import { AddonBadge } from "@/features/addons/components/addon-badge";
 import type { Addon } from "@/features/addons/schema";
 import { formatRupiah } from "@/lib/money";
 
@@ -45,9 +46,12 @@ const COLUMNS: TableColumn<Addon>[] = [
     header: "Nama",
     minWidth: 200,
     cell: (a) => (
-      <div className="min-w-0">
-        <p className="font-medium break-words text-foreground">{a.name}</p>
-        <p className="text-xs text-muted-foreground">{a.code}</p>
+      <div className="flex min-w-0 items-center gap-3">
+        <AddonBadge icon={a.icon} color={a.color} size="sm" />
+        <div className="min-w-0">
+          <p className="font-medium break-words text-foreground">{a.name}</p>
+          <p className="text-xs text-muted-foreground">{a.code}</p>
+        </div>
       </div>
     ),
   },
@@ -67,7 +71,10 @@ function CatalogCard({ addon: a }: { addon: Addon }) {
     <article className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-xs">
       <div className="min-w-0 space-y-2 p-4">
         <div className="flex min-w-0 items-start justify-between gap-2">
-          <p className="min-w-0 font-semibold break-words">{a.name}</p>
+          <div className="flex min-w-0 items-center gap-2">
+            <AddonBadge icon={a.icon} color={a.color} size="sm" />
+            <p className="min-w-0 font-semibold break-words">{a.name}</p>
+          </div>
           <ActiveLabel active={a.active} />
         </div>
         <p className="text-sm font-medium">{formatRupiah(a.price)}</p>
