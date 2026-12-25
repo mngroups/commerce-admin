@@ -20,7 +20,7 @@ function OrderButton({
 }) {
   return (
     <Button type="submit" form={formId} className={className} disabled={disabled || busy}>
-      Pesan &amp; bayar
+      Pesan & bayar
     </Button>
   );
 }

@@ -47,8 +47,9 @@ function AddonCard({ addon }: { addon: Addon }) {
       </div>
       {points.length > 0 ? (
         <ul className="flex-1 space-y-1.5">
-          {points.map((point) => (
-            <li key={point} className="flex gap-2 text-sm break-words">
+          {points.map((point, i) => (
+            // Points are free text and may repeat; position keeps keys unique.
+            <li key={`${i}-${point}`} className="flex gap-2 text-sm break-words">
               <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
               {point}
             </li>

@@ -67,15 +67,15 @@ export function AddonDetailPage({ code }: { code: string }) {
             <section className={CARD}>
               <h2 className="text-base font-semibold">Yang Anda dapat</h2>
               <ul className="space-y-2">
-                {addon.highlights.map((point) => (
-                  <li key={point} className="flex gap-2 text-sm break-words">
+                {addon.highlights.map((point, i) => (
+                  <li key={`${i}-${point}`} className="flex gap-2 text-sm break-words">
                     <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
                     {point}
                   </li>
                 ))}
               </ul>
-              {paragraphs(addon.description).map((p) => (
-                <p key={p} className="text-sm whitespace-pre-line text-muted-foreground">
+              {paragraphs(addon.description).map((p, i) => (
+                <p key={`${i}-${p}`} className="text-sm whitespace-pre-line text-muted-foreground">
                   {p}
                 </p>
               ))}
@@ -83,8 +83,8 @@ export function AddonDetailPage({ code }: { code: string }) {
           )}
           {addon.highlights.length === 0 && (
             <section className={CARD}>
-              {paragraphs(addon.description).map((p) => (
-                <p key={p} className="text-sm whitespace-pre-line">
+              {paragraphs(addon.description).map((p, i) => (
+                <p key={`${i}-${p}`} className="text-sm whitespace-pre-line">
                   {p}
                 </p>
               ))}

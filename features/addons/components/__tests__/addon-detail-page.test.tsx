@@ -64,6 +64,20 @@ describe("AddonDetailPage", () => {
     expect(screen.getAllByText("Bisa dibatalkan selama belum dibayar").length).toBeGreaterThan(0);
   });
 
+  it("repeated points and paragraphs render without a duplicate-key warning", async () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    actions.getAddonAction.mockResolvedValue({
+      ...ADDON,
+      highlights: ["Sama", "Sama"],
+      description: "Ulang.\n\nUlang.",
+    });
+    renderShop(<AddonDetailPage code="ads-setup-meta" />);
+    expect(await screen.findAllByText("Sama")).toHaveLength(2);
+    expect(screen.getAllByText("Ulang.")).toHaveLength(2);
+    expect(warn.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    warn.mockRestore();
+  });
+
   it("an add-on without points has no Yang Anda dapat section", async () => {
     actions.getAddonAction.mockResolvedValue({ ...ADDON, highlights: [] });
     renderShop(<AddonDetailPage code="ads-setup-meta" />);

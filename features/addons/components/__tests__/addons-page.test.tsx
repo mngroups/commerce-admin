@@ -53,6 +53,18 @@ describe("AddonsPage", () => {
     expect(card.querySelector('[data-color="blue"]')).not.toBeNull();
   });
 
+  it("repeated points are all shown without a duplicate-key warning", async () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    actions.getCatalogAction.mockResolvedValue({
+      ...CATALOG,
+      items: [{ ...CATALOG.items[0], highlights: ["Sama", "Sama"] }],
+    });
+    renderShop(<AddonsPage />);
+    expect(await screen.findAllByText("Sama")).toHaveLength(2);
+    expect(warn.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    warn.mockRestore();
+  });
+
   it("a card without points shows the summary", async () => {
     actions.getCatalogAction.mockResolvedValue({
       ...CATALOG,
