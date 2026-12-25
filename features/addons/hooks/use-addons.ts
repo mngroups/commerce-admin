@@ -5,6 +5,7 @@ import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { shopKey, useShopId } from "@/features/shop/shop-context";
+import { payWithSnap } from "@/lib/payments/snap";
 import { toast } from "@/lib/toast";
 
 import {
@@ -16,7 +17,7 @@ import {
   listPurchasesAction,
   payPurchaseAction,
 } from "../actions/addons.actions";
-import type { PageParams } from "../schema";
+import type { PageParams, Purchase } from "../schema";
 
 export const ADDONS_KEY = "addons";
 
@@ -71,3 +72,16 @@ export const usePayPurchase = () =>
 
 export const useCancelPurchase = () =>
   usePurchaseMutation(async (id: string) => unwrapServerAction(await cancelPurchaseAction(id)));
+
+/**
+ * Pays a purchase's invoice in the Snap popup (or on the gateway's page), then refetches: the
+ * webhook, not the popup, marks it paid.
+ */
+export function usePayInSnap() {
+  const shopId = useShopId();
+  const qc = useQueryClient();
+  return (invoice: Purchase["invoice"]) =>
+    payWithSnap(invoice.popup, invoice.payment_url, {
+      onDone: () => void qc.invalidateQueries({ queryKey: shopKey(shopId, ADDONS_KEY) }),
+    });
+}

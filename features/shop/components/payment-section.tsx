@@ -130,12 +130,12 @@ function ConnectForm({
               key="client_key"
               control={form.control}
               name="client_key"
-              label="Client Key (opsional)"
+              label="Client Key"
               autoComplete="off"
             />
             <p className="text-xs text-muted-foreground">
-              Isi Client Key supaya pembeli membayar lewat popup di halaman toko, tanpa pindah ke
-              halaman Midtrans.
+              Client Key ada di Settings → Access Keys. Dengan kunci ini pembeli membayar lewat
+              popup di halaman toko, tanpa pindah ke halaman Midtrans.
             </p>
           </>
         ) : (

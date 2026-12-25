@@ -12,6 +12,7 @@ import { useShopSettings } from "../hooks/use-shop-settings";
 import type { ShopSettings } from "../schema";
 import { SETTINGS_PAGES } from "../settings-links";
 import { useSingleShop } from "../shop-context";
+import { ClientKeyNote } from "./client-key-note";
 import { ProtectionNotice } from "./protection-notice";
 import { SandboxNote } from "./sandbox-note";
 
@@ -148,6 +149,7 @@ export function SettingsPage() {
         linkComponent={Link}
       />
       <SettingsNotices settings={settings} />
+      <ClientKeyNote linkToPayment />
       {groups.map((group) => (
         <section
           key={group.id}

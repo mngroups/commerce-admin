@@ -1,11 +1,13 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SETTINGS } from "@/test-utils/fixtures/shop";
+import { PAYMENT_ACCOUNT, SETTINGS } from "@/test-utils/fixtures/shop";
 import { OWNER, renderShop } from "@/test-utils/render-shop";
 
 const getShopSettingsAction = vi.fn();
 vi.mock("../../actions/shop.actions", () => ({ getShopSettingsAction }));
+const getPaymentAccountAction = vi.fn();
+vi.mock("../../actions/payment-account.actions", () => ({ getPaymentAccountAction }));
 
 const { SettingsPage } = await import("../settings-page");
 
@@ -21,6 +23,22 @@ describe("SettingsPage (overview)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getShopSettingsAction.mockResolvedValue(SETTINGS);
+    getPaymentAccountAction.mockResolvedValue({ available: true, account: null });
+  });
+
+  it("flags a Midtrans account without a Client Key, linking to Pembayaran", async () => {
+    getPaymentAccountAction.mockResolvedValue({
+      available: true,
+      account: { ...PAYMENT_ACCOUNT, provider: "midtrans" },
+    });
+    renderShop(<SettingsPage />, { permissions: ALL });
+    expect(
+      await screen.findByText("Pembeli masih membayar di halaman Midtrans")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Buka Pembayaran" })).toHaveAttribute(
+      "href",
+      "/pengaturan/pembayaran"
+    );
   });
 
   it("lists one row per topic, each linking to its sub-page", () => {

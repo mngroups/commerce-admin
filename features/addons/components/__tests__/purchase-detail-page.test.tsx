@@ -6,6 +6,7 @@ import { PURCHASE } from "@/test-utils/fixtures/addon";
 import { ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
 
+const assign = vi.fn();
 const actions = {
   getPurchaseAction: vi.fn(),
   payPurchaseAction: vi.fn(),
@@ -24,7 +25,8 @@ describe("PurchaseDetailPage", () => {
       ok({ ...PURCHASE, invoice: { ...PURCHASE.invoice, payment_url: "https://pay.test/inv_2" } })
     );
     actions.cancelPurchaseAction.mockResolvedValue(ok({ ...PURCHASE, status: "cancelled" }));
-    vi.spyOn(window, "open").mockImplementation(() => null);
+    assign.mockReset();
+    vi.stubGlobal("location", { ...window.location, assign });
   });
 
   it("while awaiting payment: Bayar opens a fresh link; Batalkan asks first", async () => {
@@ -32,19 +34,37 @@ describe("PurchaseDetailPage", () => {
     const u = user();
     expect(await screen.findByText("Menunggu pembayaran")).toBeInTheDocument();
     expect(screen.getByText("OMZ/2612/0007")).toBeInTheDocument();
-    // A popup blocker may stop window.open after the await: the link is always there too.
+    // The hosted page opens in this tab; the link is always there too.
     expect(screen.getByRole("link", { name: "Buka halaman pembayaran" })).toHaveAttribute(
       "href",
       "https://pay.test/inv_1"
     );
     await u.click(screen.getByRole("button", { name: "Bayar" }));
     await waitFor(() => expect(actions.payPurchaseAction).toHaveBeenCalledWith("p1"));
-    await waitFor(() =>
-      expect(window.open).toHaveBeenCalledWith("https://pay.test/inv_2", "_blank", "noopener")
-    );
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.test/inv_2"));
     await u.click(screen.getByRole("button", { name: "Batalkan" }));
     await u.click(await screen.findByRole("button", { name: "Batalkan pembelian" }));
     await waitFor(() => expect(actions.cancelPurchaseAction).toHaveBeenCalledWith("p1"));
+  });
+
+  it("Bayar opens the Snap popup when the invoice has one, then refetches", async () => {
+    const pay = vi.fn((_t: string, cb: { onClose?: () => void }) => cb.onClose?.());
+    window.snap = { pay };
+    const popup = {
+      provider: "midtrans" as const,
+      token: "tok",
+      client_key: "SB-k",
+      sandbox: true,
+    };
+    actions.payPurchaseAction.mockResolvedValue(
+      ok({ ...PURCHASE, invoice: { ...PURCHASE.invoice, popup } })
+    );
+    renderShop(<PurchaseDetailPage id="p1" />);
+    await user().click(await screen.findByRole("button", { name: "Bayar" }));
+    await waitFor(() => expect(pay).toHaveBeenCalledWith("tok", expect.any(Object)));
+    await waitFor(() => expect(actions.getPurchaseAction.mock.calls.length).toBeGreaterThan(1));
+    expect(assign).not.toHaveBeenCalled();
+    delete window.snap;
   });
 
   it("once paid: no Bayar or Batalkan; shows the team's note and the answers", async () => {

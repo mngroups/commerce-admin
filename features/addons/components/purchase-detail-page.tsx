@@ -9,9 +9,8 @@ import { ListError } from "@/components/list-states";
 import { LocalDate, LocalDateTime } from "@/components/local-time";
 import { formatRupiah } from "@/lib/money";
 
-import { useCancelPurchase, usePayPurchase, usePurchase } from "../hooks/use-addons";
+import { useCancelPurchase, usePayInSnap, usePayPurchase, usePurchase } from "../hooks/use-addons";
 import type { Purchase } from "../schema";
-import { openPayment } from "./purchase-form";
 import { PurchaseStatusLabel } from "./purchase-status";
 
 const BACK = { href: "/add-ons", label: "Kembali ke Add-ons" };
@@ -61,6 +60,7 @@ function Answers({ purchase: p }: { purchase: Purchase }) {
 export function PurchaseDetailPage({ id }: { id: string }) {
   const { data: p, isLoading, isError, refetch } = usePurchase(id);
   const pay = usePayPurchase();
+  const payInSnap = usePayInSnap();
   const cancel = useCancelPurchase();
   const [confirming, setConfirming] = useState(false);
 
@@ -93,7 +93,7 @@ export function PurchaseDetailPage({ id }: { id: string }) {
               className="min-h-11"
               disabled={pay.isPending}
               onClick={() =>
-                pay.mutate(p.id, { onSuccess: (next) => openPayment(next.invoice.payment_url) })
+                pay.mutate(p.id, { onSuccess: (next) => void payInSnap(next.invoice) })
               }
             >
               <CreditCard />

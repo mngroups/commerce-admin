@@ -1,7 +1,7 @@
 import type { StatusTone } from "@mono/ui";
 import { z } from "zod";
-
 import { parseRupiah } from "@/lib/money";
+import { snapPopupSchema } from "@/lib/payments/snap";
 
 export const ADDON_FORM_FIELDS = [
   "contact_whatsapp",
@@ -73,6 +73,8 @@ export const purchaseSchema = z.object({
     total: z.number(),
     due_at: z.string().nullable(),
     payment_url: z.string().nullable(),
+    /** Opens Midtrans Snap in a popup; null keeps the hosted page. */
+    popup: snapPopupSchema,
   }),
   created_at: z.string(),
   paid_at: z.string().nullable(),

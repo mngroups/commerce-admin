@@ -14,6 +14,7 @@ export const INVOICE: Invoice = {
   issued_at: "2026-12-14T04:00:00.000Z",
   paid_at: null,
   payment_url: null,
+  popup: null,
   lines: [
     {
       id: "line1",

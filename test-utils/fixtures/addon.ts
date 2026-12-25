@@ -46,6 +46,7 @@ export const PURCHASE: Purchase = {
     total: 750_000,
     due_at: "2026-12-30T04:00:00Z",
     payment_url: "https://pay.test/inv_1",
+    popup: null,
   },
   created_at: "2026-12-23T04:00:00Z",
   paid_at: null,

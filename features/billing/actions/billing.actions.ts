@@ -19,3 +19,8 @@ export async function listInvoicesAction(params: InvoiceListParams): Promise<Inv
 export async function getInvoiceAction(id: string): Promise<Invoice> {
   return apiData(`${INVOICES}/${encodeURIComponent(id)}`, { method: "GET" }, invoiceSchema);
 }
+
+/** A live payment link for an issued invoice; the API renews an expired one. */
+export async function payInvoiceAction(id: string): Promise<Invoice> {
+  return apiData(`${INVOICES}/${encodeURIComponent(id)}/pay`, { method: "POST" }, invoiceSchema);
+}

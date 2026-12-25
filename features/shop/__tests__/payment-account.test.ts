@@ -54,12 +54,13 @@ describe("payment account data", () => {
       provider: "midtrans",
       server_key: "SB-Mid-server-1",
       signature_key: "sig-1",
+      client_key: "SB-Mid-client-1",
     });
     expect(apiData.mock.calls[0].slice(0, 2)).toEqual([
       "/v1/shop/payment-account",
       {
         method: "PUT",
-        body: '{"provider":"midtrans","server_key":"SB-Mid-server-1","signature_key":"sig-1"}',
+        body: '{"provider":"midtrans","server_key":"SB-Mid-server-1","signature_key":"sig-1","client_key":"SB-Mid-client-1"}',
       },
     ]);
   });
