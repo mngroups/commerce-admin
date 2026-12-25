@@ -49,7 +49,7 @@ export function AddonDetailPage({ code }: { code: string }) {
   const disabled = Boolean(blocked) || !catalog.data;
 
   return (
-    <div className="max-w-6xl min-w-0 space-y-6 pb-24 md:space-y-8 lg:pb-0">
+    <div className="max-w-6xl min-w-0 space-y-6 md:space-y-8">
       <div className="flex min-w-0 items-start gap-3">
         <div className="min-w-0 flex-1">
           <PageHeader

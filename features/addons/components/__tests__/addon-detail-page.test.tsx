@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,6 +76,30 @@ describe("AddonDetailPage", () => {
     expect(screen.getAllByText("Ulang.")).toHaveLength(2);
     expect(warn.mock.calls.flat().join(" ")).not.toMatch(/same key/);
     warn.mockRestore();
+  });
+
+  it("a fast double click places one order", async () => {
+    renderShop(<AddonDetailPage code="ads-setup-meta" />);
+    const u = user();
+    await u.type(await screen.findByLabelText("Nomor WhatsApp"), "081234567890");
+    await u.type(screen.getByLabelText("Budget iklan harian"), "100000");
+    await u.click(screen.getByText("Pilih produk"));
+    const form = screen.getByRole("form", { name: "Data untuk tim kami" });
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(actions.buyAddonAction).toHaveBeenCalled());
+    await waitFor(() => expect(push()).toHaveBeenCalled());
+    expect(actions.buyAddonAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("the bottom bar sticks inside the content column, so the sidebar never covers the price", async () => {
+    renderShop(<AddonDetailPage code="ads-setup-meta" />);
+    await screen.findByRole("heading", { name: "Cara kerjanya" });
+    const bar = screen.getByTestId("order-bar");
+    expect(bar.className).toMatch(/\bsticky\b/);
+    expect(bar.className).toMatch(/\bbottom-0\b/);
+    expect(bar.className).not.toMatch(/\b(fixed|inset-x-0)\b/);
+    expect(within(bar).getByText("Rp 750.000")).toBeInTheDocument();
   });
 
   it("an add-on without points has no Yang Anda dapat section", async () => {

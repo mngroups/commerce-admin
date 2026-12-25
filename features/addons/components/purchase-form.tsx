@@ -6,7 +6,7 @@ import { useUploadQueue } from "@mono/hooks/upload";
 import { FloatingInput, FloatingTextarea, Form } from "@mono/ui";
 import { FileUploadDropzone } from "@mono/ui/file-upload";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { ProductPicker } from "@/features/storefront/components/product-picker";
@@ -59,12 +59,19 @@ export function PurchaseForm({
     },
   });
   // Enter in a field submits too: a blocked shop or a running order must not get through.
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    if (disabled || busy) {
+  // A ref, not state: a second submit in the same tick (double click, Enter twice) must see it.
+  const placing = useRef(false);
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    if (disabled || busy || placing.current) {
       e.preventDefault();
       return;
     }
-    return handle(e);
+    placing.current = true;
+    try {
+      await handle(e);
+    } finally {
+      placing.current = false;
+    }
   };
   const working = busy || queue.isUploading;
   useEffect(() => onBusyChange(working), [working, onBusyChange]);

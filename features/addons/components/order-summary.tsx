@@ -27,7 +27,7 @@ function OrderButton({
 
 /**
  * The price and the order button. From `lg` a card that stays in view beside the form; below
- * it a bar fixed to the bottom of the screen. Both submit the form on the left by its id.
+ * it a bar that sticks to the bottom of the content column. Both submit the form by its id.
  */
 export function OrderSummary({
   price,
@@ -57,8 +57,12 @@ export function OrderSummary({
         </ul>
         <OrderButton formId={formId} busy={busy} disabled={disabled} className="min-h-11 w-full" />
       </aside>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+      {/* Sticky in the content column, not fixed to the viewport: the sidebar (md+) never covers it. */}
+      <div
+        data-testid="order-bar"
+        className="sticky bottom-0 z-30 -mx-4 mt-6 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:-mx-0 md:rounded-t-2xl md:border-x lg:hidden"
+      >
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-lg font-semibold">{formatRupiah(price)}</p>
             <p className="text-xs text-muted-foreground">Sekali bayar</p>
