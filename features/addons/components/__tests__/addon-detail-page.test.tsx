@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,14 +36,56 @@ describe("AddonDetailPage", () => {
     vi.spyOn(window, "open").mockImplementation(() => null);
   });
 
-  it("shows what is included, the price and that the ad budget is separate", async () => {
-    renderShop(<AddonDetailPage code="ads-setup-meta" />);
+  it("shows header badge, Yang Anda dapat, the description as paragraphs and Cara kerjanya", async () => {
+    actions.getAddonAction.mockResolvedValue({
+      ...ADDON,
+      description: "Sekali setup, lalu selesai.\n\nBudget iklan dibayar langsung ke Meta.",
+    });
+    const { container } = renderShop(<AddonDetailPage code="ads-setup-meta" />);
     expect(await screen.findByRole("heading", { name: "Setup Iklan Meta" })).toBeInTheDocument();
-    expect(screen.getByText(/Pixel dan CAPI/)).toBeInTheDocument();
-    expect(screen.getByText("Rp 750.000")).toBeInTheDocument();
-    expect(
-      screen.getByText("Budget iklan dibayar langsung ke Meta/TikTok, tidak termasuk harga ini.")
-    ).toBeInTheDocument();
+    expect(container.querySelector('[data-color="blue"]')).not.toBeNull();
+    expect(screen.getByText("Facebook & Instagram")).toBeInTheDocument();
+    const got = screen.getByRole("heading", { name: "Yang Anda dapat" })
+      .parentElement as HTMLElement;
+    expect(within(got).getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getByText("Sekali setup, lalu selesai.").tagName).toBe("P");
+    expect(screen.getByText("Budget iklan dibayar langsung ke Meta.").tagName).toBe("P");
+    expect(screen.getByRole("heading", { name: "Cara kerjanya" })).toBeInTheDocument();
+    for (const step of [
+      "Isi data di bawah, lalu bayar",
+      "Tim kami menghubungi lewat WhatsApp",
+      "Pesanan selesai dan statusnya jadi Selesai",
+    ]) {
+      expect(screen.getByText(step)).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/Meta\/TikTok, tidak termasuk/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("Rp 750.000").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Dikerjakan setelah lunas").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Bisa dibatalkan selama belum dibayar").length).toBeGreaterThan(0);
+  });
+
+  it("an add-on without points has no Yang Anda dapat section", async () => {
+    actions.getAddonAction.mockResolvedValue({ ...ADDON, highlights: [] });
+    renderShop(<AddonDetailPage code="ads-setup-meta" />);
+    expect(await screen.findByRole("heading", { name: "Cara kerjanya" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Yang Anda dapat" })).not.toBeInTheDocument();
+  });
+
+  it("both order buttons are disabled while the purchase is being placed", async () => {
+    actions.buyAddonAction.mockReturnValue(new Promise(() => {}));
+    renderShop(<AddonDetailPage code="ads-setup-meta" />);
+    const u = user();
+    await u.type(await screen.findByLabelText("Nomor WhatsApp"), "081234567890");
+    await u.type(screen.getByLabelText("Budget iklan harian"), "100000");
+    await u.click(screen.getByText("Pilih produk"));
+    const buttons = screen.getAllByRole("button", { name: "Pesan & bayar" });
+    expect(buttons).toHaveLength(2);
+    await u.click(buttons[0]!);
+    await waitFor(() => {
+      for (const b of screen.getAllByRole("button", { name: "Pesan & bayar" })) {
+        expect(b).toBeDisabled();
+      }
+    });
   });
 
   it("renders only the add-on's own fields", async () => {
@@ -61,7 +103,7 @@ describe("AddonDetailPage", () => {
     await u.type(await screen.findByLabelText("Nomor WhatsApp"), "123");
     await u.type(screen.getByLabelText("Budget iklan harian"), "100000");
     await u.click(screen.getByText("Pilih produk"));
-    await u.click(screen.getByRole("button", { name: "Beli & bayar" }));
+    await u.click(screen.getAllByRole("button", { name: "Pesan & bayar" })[0]!);
     expect(await screen.findByText("Nomor WhatsApp tidak valid")).toBeInTheDocument();
     expect(actions.buyAddonAction).not.toHaveBeenCalled();
   });
@@ -72,7 +114,7 @@ describe("AddonDetailPage", () => {
     await u.type(await screen.findByLabelText("Nomor WhatsApp"), "081234567890");
     await u.type(screen.getByLabelText("Budget iklan harian"), "100000");
     await u.click(screen.getByText("Pilih produk"));
-    await u.click(screen.getByRole("button", { name: "Beli & bayar" }));
+    await u.click(screen.getAllByRole("button", { name: "Pesan & bayar" })[0]!);
     await waitFor(() =>
       expect(actions.buyAddonAction).toHaveBeenCalledWith("ads-setup-meta", {
         contact_whatsapp: "081234567890",
@@ -97,6 +139,8 @@ describe("AddonDetailPage", () => {
     });
     renderShop(<AddonDetailPage code="ads-setup-meta" />);
     expect(await screen.findByText("Toko ini tidak bisa membeli add-on")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Beli & bayar" })).toBeDisabled();
+    const buttons = screen.getAllByRole("button", { name: "Pesan & bayar" });
+    expect(buttons).toHaveLength(2);
+    for (const b of buttons) expect(b).toBeDisabled();
   });
 });

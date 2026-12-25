@@ -157,9 +157,6 @@ export function purchaseTone(status: PurchaseStatus): StatusTone {
   }
 }
 
-/** Ads-setup add-ons say the ad budget is paid to the platform, not to MN. */
-export const isAdsSetup = (code: string) => code.startsWith("ads-setup");
-
 /** `+6281234567890` → `https://wa.me/6281234567890`. */
 export const waLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
 

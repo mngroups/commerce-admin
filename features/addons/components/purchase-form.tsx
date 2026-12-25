@@ -3,10 +3,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { unwrapServerAction } from "@mono/auth";
 import { useUploadQueue } from "@mono/hooks/upload";
-import { Button, FloatingInput, FloatingTextarea, Form } from "@mono/ui";
+import { FloatingInput, FloatingTextarea, Form } from "@mono/ui";
 import { FileUploadDropzone } from "@mono/ui/file-upload";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { ProductPicker } from "@/features/storefront/components/product-picker";
@@ -26,10 +26,21 @@ export const openPayment = (url: string | null) => {
 };
 
 /**
- * What the team needs to start, only the add-on's own fields. "Beli & bayar" uploads the
+ * What the team needs to start, only the add-on's own fields. "Pesan & bayar" uploads the
  * material, buys, opens the payment page and shows the purchase.
  */
-export function PurchaseForm({ addon, disabled }: { addon: Addon; disabled: boolean }) {
+export function PurchaseForm({
+  addon,
+  disabled,
+  formId,
+  onBusyChange,
+}: {
+  addon: Addon;
+  disabled: boolean;
+  /** The order button lives outside the form (OrderSummary) and submits it by this id. */
+  formId: string;
+  onBusyChange: (busy: boolean) => void;
+}) {
   const fields = addon.form_fields;
   const has = (f: (typeof fields)[number]) => fields.includes(f);
   const router = useRouter();
@@ -47,10 +58,20 @@ export function PurchaseForm({ addon, disabled }: { addon: Addon; disabled: bool
       notes: "",
     },
   });
+  // Enter in a field submits too: a blocked shop or a running order must not get through.
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (disabled || busy) {
+      e.preventDefault();
+      return;
+    }
+    return handle(e);
+  };
+  const working = busy || queue.isUploading;
+  useEffect(() => onBusyChange(working), [working, onBusyChange]);
   const productIds = form.watch("product_ids") ?? [];
   const productError = form.formState.errors.product_ids?.message;
 
-  const submit = form.handleSubmit(async (values) => {
+  const handle = form.handleSubmit(async (values) => {
     setBusy(true);
     try {
       const uploaded = files.length ? await queue.uploadAll() : [];
@@ -73,7 +94,13 @@ export function PurchaseForm({ addon, disabled }: { addon: Addon; disabled: bool
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <form
+        id={formId}
+        aria-label="Data untuk tim kami"
+        onSubmit={submit}
+        className="space-y-4"
+        noValidate
+      >
         {has("contact_whatsapp") && (
           <FloatingInput
             control={form.control}
@@ -135,13 +162,6 @@ export function PurchaseForm({ addon, disabled }: { addon: Addon; disabled: bool
         {has("notes") && (
           <FloatingTextarea control={form.control} name="notes" label="Catatan" maxChars={1000} />
         )}
-        <Button
-          type="submit"
-          className="min-h-11 w-full sm:w-auto"
-          disabled={disabled || busy || queue.isUploading}
-        >
-          Beli & bayar
-        </Button>
       </form>
     </Form>
   );
