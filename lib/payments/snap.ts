@@ -62,15 +62,20 @@ export function loadSnap(clientKey: string, sandbox: boolean): Promise<Snap> {
   });
 }
 
-/** Opens the gateway's own page in a new tab; only an https link is trusted. */
-function openHostedPage(url: string | null): void {
-  if (url && /^https:\/\//.test(url)) window.open(url, "_blank", "noopener");
+/**
+ * Goes to the gateway's own page in this tab: a new tab opened after an await is blocked
+ * silently by Safari and iOS. Only an https link is followed.
+ */
+function openHostedPage(url: string | null): boolean {
+  if (!url || !/^https:\/\//.test(url)) return false;
+  window.location.assign(url);
+  return true;
 }
 
 /**
- * Pays in the Snap popup when there is one, else (or when Snap.js cannot load) on the hosted
- * page. `onDone` runs once the popup closes or the page opened; the status still comes from
- * the gateway's webhook, so the caller refetches.
+ * Pays in the Snap popup when there is one, else (or when Snap.js cannot load or the popup
+ * errors) on the hosted page. `onDone` runs once the popup closes, or when there is nowhere to
+ * go; the status still comes from the gateway's webhook, so the caller refetches.
  */
 export async function payWithSnap(
   popup: SnapPopup | null,
@@ -81,12 +86,19 @@ export async function payWithSnap(
     try {
       const snap = await loadSnap(popup.client_key, popup.sandbox);
       const done = () => callbacks.onDone();
-      snap.pay(popup.token, { onSuccess: done, onPending: done, onError: done, onClose: done });
+      snap.pay(popup.token, {
+        onSuccess: done,
+        onPending: done,
+        onClose: done,
+        // The popup failed: the hosted page still takes the payment.
+        onError: () => {
+          if (!openHostedPage(fallbackUrl)) done();
+        },
+      });
       return;
     } catch {
       // Snap.js blocked or down: the hosted page still takes the payment.
     }
   }
-  openHostedPage(fallbackUrl);
-  callbacks.onDone();
+  if (!openHostedPage(fallbackUrl)) callbacks.onDone();
 }

@@ -7,6 +7,7 @@ import { ADDON, CATALOG, PURCHASE } from "@/test-utils/fixtures/addon";
 import { ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
 
+const assign = vi.fn();
 const actions = {
   getCatalogAction: vi.fn(),
   getAddonAction: vi.fn(),
@@ -33,7 +34,8 @@ describe("AddonDetailPage", () => {
     actions.getCatalogAction.mockResolvedValue(CATALOG);
     actions.getAddonAction.mockResolvedValue(ADDON);
     actions.buyAddonAction.mockResolvedValue(ok(PURCHASE));
-    vi.spyOn(window, "open").mockImplementation(() => null);
+    assign.mockReset();
+    vi.stubGlobal("location", { ...window.location, assign });
   });
 
   it("shows what is included, the price and that the ad budget is separate", async () => {
@@ -83,9 +85,7 @@ describe("AddonDetailPage", () => {
         notes: null,
       })
     );
-    await waitFor(() =>
-      expect(window.open).toHaveBeenCalledWith("https://pay.test/inv_1", "_blank", "noopener")
-    );
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.test/inv_1"));
     expect(push()).toHaveBeenCalledWith("/add-ons/pembelian/p1");
   });
 

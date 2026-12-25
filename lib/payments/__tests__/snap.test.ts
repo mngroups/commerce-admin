@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { loadSnap, payWithSnap, type SnapPopup, snapPopupSchema, snapScriptUrl } from "../snap";
 
@@ -11,10 +11,16 @@ const POPUP: SnapPopup = {
 };
 
 describe("Snap.js", () => {
+  const assign = vi.fn();
+  beforeEach(() => {
+    assign.mockReset();
+    vi.stubGlobal("location", { ...window.location, assign });
+  });
   afterEach(() => {
     delete window.snap;
     script()?.remove();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("picks the sandbox or production script", () => {
@@ -48,38 +54,42 @@ describe("Snap.js", () => {
     const pay = vi.fn((_t: string, cb: { onClose?: () => void }) => cb.onClose?.());
     window.snap = { pay };
     const onDone = vi.fn();
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
     await payWithSnap(POPUP, "https://pay.test/x", { onDone });
     expect(pay).toHaveBeenCalledWith("tok", expect.any(Object));
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(open).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
   });
 
-  it("payWithSnap falls back to the hosted page when Snap.js fails", async () => {
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
+  // Same tab: a new tab opened after an await is blocked silently by Safari and iOS.
+  it("payWithSnap falls back to the hosted page in this tab when Snap.js fails", async () => {
     const onDone = vi.fn();
     const paying = payWithSnap(POPUP, "https://pay.test/x", { onDone });
     script()?.onerror?.(new Event("error"));
     await paying;
-    expect(open).toHaveBeenCalledWith("https://pay.test/x", "_blank", "noopener");
-    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith("https://pay.test/x");
   });
 
-  it("payWithSnap without a popup opens the hosted page", async () => {
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
+  it("payWithSnap without a popup goes to the hosted page", async () => {
+    await payWithSnap(null, "https://pay.test/x", { onDone: vi.fn() });
+    expect(assign).toHaveBeenCalledWith("https://pay.test/x");
+  });
+
+  it("payWithSnap goes to the hosted page when the popup errors", async () => {
+    window.snap = {
+      pay: (_t: string, cb: { onError?: (r: Record<string, unknown>) => void }) => cb.onError?.({}),
+    };
     const onDone = vi.fn();
-    await payWithSnap(null, "https://pay.test/x", { onDone });
-    expect(open).toHaveBeenCalledWith("https://pay.test/x", "_blank", "noopener");
-    expect(onDone).toHaveBeenCalledTimes(1);
+    await payWithSnap(POPUP, "https://pay.test/x", { onDone });
+    expect(assign).toHaveBeenCalledWith("https://pay.test/x");
+    expect(onDone).not.toHaveBeenCalled();
   });
 
-  it("payWithSnap never opens a non-https fallback", async () => {
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
+  it("payWithSnap never follows a non-https fallback, and reports done", async () => {
     const onDone = vi.fn();
     await payWithSnap(null, "data:text/html,hi", { onDone });
     await payWithSnap(null, "http://pay.test/x", { onDone });
     await payWithSnap(null, null, { onDone });
-    expect(open).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledTimes(3);
   });
 
