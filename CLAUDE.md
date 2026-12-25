@@ -27,7 +27,7 @@ The seller back-office of the Monexa commerce platform, shown to sellers as **Om
 - **Tables** open a record through an "Aksi" column "Lihat detail" button (desktop table and mobile card alike), not a name link.
 - **Content column:** the shell bounds pages to `max-w-7xl`; check new screens at 390, 1440 and 1920 px.
 - **Downloads** (customer CSV) stream through a route handler with `proxyDownload` (`lib/api-download.ts`).
-- `SINGLE_SHOP=true` (jual putus) hides SaaS-only UI: the domain field, Lokasi toko in Pengaturan, the product's "Kategori mall", and the platform screens (Daftar toko, Tagihan toko, Tema toko). "Tampilan toko" and Paket answer 404. The menu's single-shop hide list is `SAAS_ONLY_HREFS` in `features/app-shell/constants/menu-items.ts`.
+- `SINGLE_SHOP=true` (jual putus) hides SaaS-only UI: the domain field, Lokasi toko in Pengaturan, the product's "Kategori mall", and the platform screens (Dashboard Platform, Daftar toko, Tagihan toko, Tema toko, Add-ons toko; the menu's "Platform" group). "Tampilan toko" and Paket answer 404. The menu's single-shop hide list is `SAAS_ONLY_HREFS` in `features/app-shell/constants/menu-items.ts`.
 - **Plan locks:** `features/plan/lock.ts` (`productLock`, `domainLock`, `voucherLock`, `exportLock`, `staffLock`, `seoLock`, `aiLock`) reads `GET /v1/shop/plan`. A locked action stays visible but disabled, with copy naming the plan that unlocks it (`unlocks` in the response). The API enforces the same limits.
 - **Panduan** (`features/guide/content/topics.ts`) quotes screen labels in “…” and links each guide to a menu route. When a screen's label or flow changes, update its guide: the label test fails until you do. A guide is visible exactly when its route is in the user's menu (`useCanOpen`).
 - `STOREFRONT_HOST_SUFFIX` (e.g. `.omza.mngroup.id`) builds the shop's Omza address `<slug><suffix>` for "Lihat toko", the Domain tab and the preview iframe. It must start with "."; unset, the page says "Alamat toko belum dikonfigurasi" and shows no preview.
@@ -64,6 +64,7 @@ features/
 ├── orders/                  # List with status tabs, detail, confirm/ship/complete/cancel (/pesanan)
 ├── vouchers/                # List + URL modal form with draft (/voucher)
 ├── customers/               # List, detail + note, CSV export via useDownload (/pelanggan)
+├── platform-overview/       # MN operator Dashboard Platform, where operators land (/platform)
 ├── platform-shops/          # MN operator shop list + create; shop detail: plan, fee override, location (/platform/toko[/id])
 ├── platform-billing/        # MN operator invoices: attention, draft build, adjust/issue/void (/platform/tagihan)
 ├── guide/                   # Panduan: per-job guides, shown like the menu via useCanOpen (/panduan)

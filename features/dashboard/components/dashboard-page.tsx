@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { ChannelBadge } from "@/components/channel-badge";
+import { KpiTile } from "@/components/kpi-tile";
 import { LocalDateTime } from "@/components/local-time";
 import { OrderStatusLabel } from "@/components/order-status-label";
 import { RefundConsentNotice } from "@/features/shop/components/refund-consent-notice";
@@ -185,41 +186,10 @@ function Change({ current, previous }: { current: number; previous: number }) {
   );
 }
 
-function Kpi({
-  id,
-  label,
-  value,
-  icon: Icon,
-  tone,
-  children,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  icon: LucideIcon;
-  tone: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div data-testid={`tile-${id}`} className={cn(CARD, "space-y-2 p-4 md:p-5")}>
-      <div className="flex items-center gap-2">
-        <span className={cn("inline-flex size-8 items-center justify-center rounded-lg", tone)}>
-          <Icon className="size-4" aria-hidden />
-        </span>
-        <p className="text-sm text-muted-foreground">{label}</p>
-      </div>
-      <p className="text-2xl font-semibold tracking-tight break-words tabular-nums md:text-3xl">
-        {value}
-      </p>
-      {children}
-    </div>
-  );
-}
-
 function Kpis({ data }: { data: Dashboard }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
-      <Kpi
+      <KpiTile
         id="revenue_month"
         label="Pendapatan bulan ini"
         value={formatRupiah(data.revenue_month)}
@@ -227,8 +197,8 @@ function Kpis({ data }: { data: Dashboard }) {
         tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
       >
         <Change current={data.revenue_month} previous={data.revenue_prev_month} />
-      </Kpi>
-      <Kpi
+      </KpiTile>
+      <KpiTile
         id="orders_month"
         label="Pesanan bulan ini"
         value={formatCount(data.orders_month)}
@@ -236,8 +206,8 @@ function Kpis({ data }: { data: Dashboard }) {
         tone="bg-primary/10 text-primary"
       >
         <Change current={data.orders_month} previous={data.orders_prev_month} />
-      </Kpi>
-      <Kpi
+      </KpiTile>
+      <KpiTile
         id="orders_today"
         label="Pesanan hari ini"
         value={formatCount(data.orders_today)}
