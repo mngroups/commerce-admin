@@ -8,7 +8,7 @@ import { useState } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import { ListError } from "@/components/list-states";
 import { Facts, Lines } from "@/features/billing/components/invoice-detail-modal";
-import { canPay, type Invoice } from "@/features/billing/schema";
+import { hasPayLink, type Invoice } from "@/features/billing/schema";
 import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 import { toast } from "@/lib/toast";
 
@@ -66,7 +66,7 @@ function MissingLink({ change }: { change: Change }) {
       {
         // The API still answers 200 when the gateway fails again; only the link tells.
         onSuccess: (invoice) =>
-          canPay(invoice)
+          hasPayLink(invoice)
             ? toast.success("Link pembayaran dibuat")
             : toast.error("Link pembayaran masih belum bisa dibuat"),
       }
@@ -197,7 +197,7 @@ function Body({ invoice }: { invoice: Invoice }) {
             Tambah penyesuaian
           </Button>
         ))}
-      {invoice.status === "issued" && !canPay(invoice) && <MissingLink change={change} />}
+      {invoice.status === "issued" && !hasPayLink(invoice) && <MissingLink change={change} />}
       {/* Keyed by status: a confirm step never outlives the state it was asked about. */}
       <Actions key={invoice.status} invoice={invoice} change={change} />
     </div>

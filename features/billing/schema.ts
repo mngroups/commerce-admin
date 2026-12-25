@@ -91,7 +91,12 @@ export function invoiceStatus(
   }
 }
 
-/** Any issued invoice can be paid: "Bayar" asks the API for a live link first. */
+/** Operators: an issued invoice has a usable (https) payment link. */
+export function hasPayLink(inv: Pick<Invoice, "status" | "payment_url">): boolean {
+  return inv.status === "issued" && /^https:\/\//.test(inv.payment_url ?? "");
+}
+
+/** Sellers: any issued invoice can be paid, since "Bayar" asks the API for a live link first. */
 export function canPay(inv: Pick<Invoice, "status">): boolean {
   return inv.status === "issued";
 }

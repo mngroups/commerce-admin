@@ -143,8 +143,8 @@ export const paymentAccountFormSchema = z.discriminatedUnion("provider", [
     provider: z.literal("midtrans"),
     server_key: keyField,
     signature_key: keyField,
-    /** Optional: empty keeps Midtrans' own page (the API reads "" as none). */
-    client_key: z.string().trim().max(200).optional(),
+    /** Required: buyers pay in the Snap popup on the storefront. */
+    client_key: z.string().trim().min(1, "Client Key wajib diisi").max(200),
   }),
 ]);
 export type PaymentAccountForm = z.infer<typeof paymentAccountFormSchema>;

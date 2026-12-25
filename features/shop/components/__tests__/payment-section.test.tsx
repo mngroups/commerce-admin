@@ -126,13 +126,15 @@ describe("PaymentSection", () => {
       "password"
     );
     await userEvent.type(within(region).getByLabelText("Signature Secret Key"), "sig-1");
+    expect(connect).toBeDisabled();
+    await userEvent.type(within(region).getByLabelText("Client Key"), "SB-Mid-client-1");
     await userEvent.click(connect);
     await waitFor(() =>
       expect(actions.connectPaymentAccountAction).toHaveBeenCalledWith({
         provider: "midtrans",
         server_key: "SB-Mid-server-1",
         signature_key: "sig-1",
-        client_key: "",
+        client_key: "SB-Mid-client-1",
       })
     );
     expect(await screen.findByText("Midtrans terhubung")).toBeInTheDocument();
@@ -154,7 +156,7 @@ describe("PaymentSection", () => {
     await userEvent.click(within(region).getByRole("radio", { name: "Midtrans" }));
     await userEvent.type(within(region).getByLabelText("Server Key"), "SB-Mid-server-1");
     await userEvent.type(within(region).getByLabelText("Signature Secret Key"), "sig-1");
-    await userEvent.type(within(region).getByLabelText("Client Key (opsional)"), "SB-Mid-client-1");
+    await userEvent.type(within(region).getByLabelText("Client Key"), "SB-Mid-client-1");
     await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Midtrans" }));
     await waitFor(() =>
       expect(actions.connectPaymentAccountAction).toHaveBeenCalledWith(
@@ -164,6 +166,18 @@ describe("PaymentSection", () => {
     expect(
       await within(region).findByText("Pembeli membayar lewat popup di halaman toko.")
     ).toBeInTheDocument();
+  });
+
+  it("requires the Client Key for Midtrans", async () => {
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await userEvent.click(within(region).getByRole("radio", { name: "Midtrans" }));
+    const clientKey = within(region).getByLabelText("Client Key");
+    await userEvent.type(clientKey, "x");
+    await userEvent.clear(clientKey);
+    expect(await within(region).findByText("Client Key wajib diisi")).toBeInTheDocument();
+    expect(within(region).getByRole("button", { name: "Hubungkan Midtrans" })).toBeDisabled();
+    expect(actions.connectPaymentAccountAction).not.toHaveBeenCalled();
   });
 
   it("goes back to the Xendit fields when switching back", async () => {

@@ -5,6 +5,7 @@ import { ADDON_INVOICE, INVOICE } from "@/test-utils/fixtures/invoice";
 
 import {
   canPay,
+  hasPayLink,
   invoiceLineSchema,
   invoiceListSchema,
   invoiceSchema,
@@ -107,5 +108,14 @@ describe("canPay", () => {
   it("an invoice without popup parses with popup null", () => {
     const { popup: _drop, ...rest } = INVOICE;
     expect(invoiceSchema.parse(rest).popup).toBeNull();
+  });
+});
+
+describe("hasPayLink", () => {
+  it("needs an issued invoice with an https link", () => {
+    expect(hasPayLink({ status: "issued", payment_url: "https://pay.example/x" })).toBe(true);
+    expect(hasPayLink({ status: "issued", payment_url: null })).toBe(false);
+    expect(hasPayLink({ status: "issued", payment_url: "http://pay.example/x" })).toBe(false);
+    expect(hasPayLink({ status: "paid", payment_url: "https://pay.example/x" })).toBe(false);
   });
 });
