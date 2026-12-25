@@ -45,7 +45,9 @@ export const DEFAULT_QUEUE_FILTER = QUEUE_FILTERS[0].value;
 // ── Catalog ────────────────────────────────────────────────────────────────
 
 export const addonListSchema = z.object({ items: z.array(addonSchema) });
-export type AddonBody = Omit<Addon, "id">;
+type ShowcaseKey = "tagline" | "highlights" | "icon" | "color";
+/** Showcase fields stay optional until the operator form edits them: the API keeps what is omitted. */
+export type AddonBody = Omit<Addon, "id" | ShowcaseKey> & Partial<Pick<Addon, ShowcaseKey>>;
 
 /** What the purchase form asks, by the label the seller sees. */
 export const FORM_FIELD_LABELS: Record<AddonFormField, string> = {

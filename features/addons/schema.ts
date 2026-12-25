@@ -22,7 +22,51 @@ export const PURCHASE_STATUSES = [
 ] as const;
 export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
 
-/** GET /v1/shop/addons/{code} and each catalog item. */
+/** Badge icons; mirrors the API's ADDON_ICONS. */
+export const ADDON_ICONS = [
+  "sparkles",
+  "megaphone",
+  "music",
+  "search",
+  "camera",
+  "palette",
+  "store",
+  "mail",
+  "message-circle",
+  "chart-line",
+] as const;
+export type AddonIcon = (typeof ADDON_ICONS)[number];
+
+/** Badge colours; mirrors the API's ADDON_COLORS. */
+export const ADDON_COLORS = ["teal", "blue", "rose", "violet", "amber", "slate"] as const;
+export type AddonColor = (typeof ADDON_COLORS)[number];
+
+export const ADDON_ICON_LABELS: Record<AddonIcon, string> = {
+  sparkles: "Kilau",
+  megaphone: "Megafon",
+  music: "Musik",
+  search: "Pencarian",
+  camera: "Kamera",
+  palette: "Palet",
+  store: "Toko",
+  mail: "Surat",
+  "message-circle": "Chat",
+  "chart-line": "Grafik",
+};
+
+export const ADDON_COLOR_LABELS: Record<AddonColor, string> = {
+  teal: "Toska",
+  blue: "Biru",
+  rose: "Merah muda",
+  violet: "Ungu",
+  amber: "Kuning",
+  slate: "Abu",
+};
+
+/**
+ * GET /v1/shop/addons/{code} and each catalog item. The showcase fields fall back instead of
+ * failing, so an API deployed ahead of (or behind) the admin never blanks the catalog.
+ */
 export const addonSchema = z.object({
   id: z.string(),
   code: z.string(),
@@ -33,6 +77,10 @@ export const addonSchema = z.object({
   form_fields: z.array(z.enum(ADDON_FORM_FIELDS)),
   active: z.boolean(),
   position: z.number(),
+  tagline: z.string().catch(""),
+  highlights: z.array(z.string()).catch([]),
+  icon: z.enum(ADDON_ICONS).catch("sparkles"),
+  color: z.enum(ADDON_COLORS).catch("teal"),
 });
 export type Addon = z.infer<typeof addonSchema>;
 
