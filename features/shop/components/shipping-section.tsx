@@ -40,7 +40,9 @@ import {
   type ShippingDetailsForm,
   type ShippingSettings,
   shippingDetailsFormSchema,
+  shippingPickupSchema,
 } from "../schema";
+import { AdvancedDisclosure } from "./advanced-disclosure";
 import { BiteshipQuotaPanel } from "./biteship-quota";
 import { CodOnlyWarning } from "./cod-only-warning";
 import { SettingsCard } from "./settings-card";
@@ -177,25 +179,28 @@ function WebhookValues({ webhook }: { webhook: ShippingAccount["webhook"] }) {
   );
 }
 
-function Webhook({ account }: { account: ShippingAccount }) {
-  if (account.last_webhook_at)
-    return (
-      <details className="min-w-0">
-        <summary className="min-h-10 cursor-pointer py-2 text-sm">
-          Webhook aktif · terakhir <LocalDateTime iso={account.last_webhook_at} />
-        </summary>
-        <WebhookValues webhook={account.webhook} />
-      </details>
-    );
+/** No webhook yet: status updates do not reach orders, so this stays in sight. */
+function NoWebhookWarning() {
   return (
-    <div className="min-w-0 space-y-3">
-      <InfoNote
-        type="warning"
-        title="Belum ada webhook masuk"
-        description="Tambahkan webhook di dasbor Biteship dengan isian ini, supaya status paket masuk sendiri ke pesanan."
-      />
+    <InfoNote
+      type="warning"
+      title="Belum ada webhook masuk"
+      description="Tambahkan webhook di dasbor Biteship dengan isian di Lanjutan, supaya status paket masuk sendiri ke pesanan."
+    />
+  );
+}
+
+/** Biteship webhook values: set up once, so folded under Lanjutan until none has arrived. */
+function Webhook({ account }: { account: ShippingAccount }) {
+  return (
+    <AdvancedDisclosure hint="Webhook Biteship" defaultOpen={!account.last_webhook_at}>
+      {account.last_webhook_at && (
+        <p className="text-sm text-muted-foreground">
+          Webhook aktif · terakhir <LocalDateTime iso={account.last_webhook_at} />
+        </p>
+      )}
       <WebhookValues webhook={account.webhook} />
-    </div>
+    </AdvancedDisclosure>
   );
 }
 
@@ -265,7 +270,15 @@ function DetailsForm({
   return (
     <form onSubmit={submit} className="min-w-0 space-y-5">
       <Form {...form}>
-        <ShippingFields control={form.control} couriers={couriers} />
+        <ShippingFields
+          control={form.control}
+          couriers={couriers}
+          pickupFolded={{
+            hint: account.pickup.address || "Belum diisi",
+            // A saved address the form would refuse must be in sight to be fixed.
+            defaultOpen: !shippingPickupSchema.safeParse(account.pickup).success,
+          }}
+        />
       </Form>
       <div className="flex justify-end">
         <Button
@@ -304,10 +317,8 @@ function CodForm({ account }: { account: ShippingAccount }) {
       <div className="space-y-1">
         <h3 className="text-sm font-semibold">Bayar di tempat (COD)</h3>
         <p className="text-xs text-muted-foreground">
-          Pembeli membayar tunai ke kurir. Toko mengonfirmasi tiap pesanan COD dalam 24 jam.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Biaya COD ditanggung toko dan dipotong Biteship.
+          Pembeli membayar tunai ke kurir. Konfirmasi tiap pesanan COD dalam 24 jam.{" "}
+          <span>Biaya COD ditanggung toko dan dipotong Biteship.</span>
         </p>
       </div>
       <CodOnlyWarning />
@@ -391,9 +402,10 @@ function Connected({
       )}
       {account.problem && <PriceProblem problem={account.problem} />}
       {account.quota && <BiteshipQuotaPanel quota={account.quota} />}
-      <Webhook account={account} />
+      {!account.last_webhook_at && <NoWebhookWarning />}
       <DetailsForm account={account} couriers={couriers} />
       <CodForm account={account} />
+      <Webhook account={account} />
       <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
         <Button
           type="button"
@@ -459,7 +471,7 @@ function ShippingCard() {
     <SettingsCard
       id="settings-shipping"
       title="Pengiriman"
-      description="Ongkir asli dari kurir di halaman checkout, dan kurir dipesan langsung dari pesanan. Biaya dipotong dari saldo Biteship toko Anda."
+      description="Ongkir asli kurir di checkout, dan kurir dipesan langsung dari pesanan. Biaya dipotong dari saldo Biteship toko."
     >
       {required && (
         <div className="mb-4">

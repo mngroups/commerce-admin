@@ -8,19 +8,60 @@ import { RegionSelect } from "@/features/regions/components/region-select";
 import { savedSummary } from "@/features/regions/schema";
 
 import type { ShippingSettings } from "../schema";
+import { AdvancedDisclosure } from "./advanced-disclosure";
 
 /** Biteship's Starter plan, read 2026-12-16: https://biteship.com/id/pricing */
 const STARTER_COURIERS = 3;
 
-/** Which couriers the shop offers and where they collect; shared by connect and edit. */
+/**
+ * Which couriers the shop offers and where they collect; shared by connect and edit.
+ * With `pickupFolded`, the pickup address (set once, rarely changed) sits in a closed
+ * disclosure; its fields keep their values while folded.
+ */
 export function ShippingFields<T extends FieldValues>({
   control,
   couriers,
+  pickupFolded,
 }: {
   control: Control<T>;
   couriers: ShippingSettings["available_couriers"];
+  pickupFolded?: { hint: string; defaultOpen: boolean };
 }) {
   const at = (path: string) => path as FieldPath<T>;
+  const pickup = (
+    <fieldset className="min-w-0 space-y-4">
+      <legend className="mb-3 text-sm font-medium">Kurir menjemput di</legend>
+      <FloatingInput control={control} name={at("pickup.name")} label="Nama pengirim" />
+      <FloatingInput
+        control={control}
+        name={at("pickup.phone")}
+        label="Nomor HP"
+        type="tel"
+        inputMode="tel"
+      />
+      <FloatingTextarea
+        control={control}
+        name={at("pickup.address")}
+        label="Alamat penjemputan"
+        maxChars={255}
+      />
+      <Controller
+        control={control}
+        name={at("pickup.postal_code")}
+        render={({ field, fieldState }) => {
+          const code = (field.value as string) ?? "";
+          return (
+            <RegionSelect
+              summary={savedSummary({ postal_code: code })}
+              postalCode={code}
+              error={fieldState.error?.message}
+              onPick={(region) => field.onChange(region.postal_code)}
+            />
+          );
+        }}
+      />
+    </fieldset>
+  );
   return (
     <>
       <Controller
@@ -64,38 +105,17 @@ export function ShippingFields<T extends FieldValues>({
           );
         }}
       />
-      <fieldset className="min-w-0 space-y-4">
-        <legend className="mb-3 text-sm font-medium">Kurir menjemput di</legend>
-        <FloatingInput control={control} name={at("pickup.name")} label="Nama pengirim" />
-        <FloatingInput
-          control={control}
-          name={at("pickup.phone")}
-          label="Nomor HP"
-          type="tel"
-          inputMode="tel"
-        />
-        <FloatingTextarea
-          control={control}
-          name={at("pickup.address")}
-          label="Alamat penjemputan"
-          maxChars={255}
-        />
-        <Controller
-          control={control}
-          name={at("pickup.postal_code")}
-          render={({ field, fieldState }) => {
-            const code = (field.value as string) ?? "";
-            return (
-              <RegionSelect
-                summary={savedSummary({ postal_code: code })}
-                postalCode={code}
-                error={fieldState.error?.message}
-                onPick={(region) => field.onChange(region.postal_code)}
-              />
-            );
-          }}
-        />
-      </fieldset>
+      {pickupFolded ? (
+        <AdvancedDisclosure
+          label="Tempat penjemputan"
+          hint={pickupFolded.hint}
+          defaultOpen={pickupFolded.defaultOpen}
+        >
+          {pickup}
+        </AdvancedDisclosure>
+      ) : (
+        pickup
+      )}
     </>
   );
 }

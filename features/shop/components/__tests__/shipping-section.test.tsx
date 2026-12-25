@@ -90,6 +90,11 @@ describe("ShippingSection", () => {
       })
     );
     expect(await region.findByText("Belum ada webhook masuk")).toBeInTheDocument();
+    // No webhook yet: Lanjutan opens by itself with the values to copy.
+    expect(region.getByRole("button", { name: /^Lanjutan/ })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
     expect(region.getByText(SHIPPING_ACCOUNT.webhook.url)).toBeInTheDocument();
     expect(region.getByText(SHIPPING_ACCOUNT.webhook.header)).toBeInTheDocument();
     expect(region.getByText(SHIPPING_ACCOUNT.webhook.secret)).toBeInTheDocument();
@@ -147,12 +152,16 @@ describe("ShippingSection", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderShop(<ShippingSection />);
     const region = await card();
+    expect(region.queryByText("Belum ada webhook masuk")).not.toBeInTheDocument();
+    expect(region.queryByText(/Webhook aktif/)).not.toBeInTheDocument();
+    await user.click(region.getByRole("button", { name: /^Lanjutan/ }));
     expect(region.getByText(/Webhook aktif/)).toBeInTheDocument();
     expect(region.queryByText("Mode uji coba")).not.toBeInTheDocument();
     await user.click(region.getByRole("button", { name: "Salin Secret" }));
     expect(writeText).toHaveBeenCalledWith("rahasia-webhook");
     const save = region.getByRole("button", { name: "Simpan" });
     expect(save).toBeDisabled();
+    await user.click(region.getByRole("button", { name: /^Tempat penjemputan/ }));
     await user.click(region.getByRole("button", { name: "Ganti" }));
     await user.type(region.getByLabelText("Kecamatan atau kelurahan"), "sesetan");
     await user.click(await region.findByRole("button", { name: /Sesetan, Denpasar Selatan/ }));
@@ -165,6 +174,58 @@ describe("ShippingSection", () => {
         couriers: ["jne", "sicepat"],
         pickup: { ...SHIPPING_ACCOUNT.pickup, postal_code: "80223" },
       })
+    );
+  });
+
+  it("folds a saved pickup address, and keeps it when couriers are saved", async () => {
+    answer(CONNECTED);
+    renderShop(<ShippingSection />);
+    const region = await card();
+    const pickup = region.getByRole("button", { name: /^Tempat penjemputan/ });
+    expect(pickup).toHaveAttribute("aria-expanded", "false");
+    expect(pickup).toHaveTextContent("Jl. Gudang 5, Makassar");
+    expect(region.queryByLabelText("Nama pengirim")).not.toBeInTheDocument();
+    expect(region.getByRole("switch", { name: "Terima COD" })).toBeInTheDocument();
+    expect(region.getByLabelText("Batas nilai COD")).toBeInTheDocument();
+    await user.click(region.getByRole("checkbox", { name: "AnterAja" }));
+    await user.click(region.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.updateShippingAction).toHaveBeenCalledWith({
+        couriers: ["jne", "sicepat", "anteraja"],
+        pickup: SHIPPING_ACCOUNT.pickup,
+      })
+    );
+    // A value edited, then folded away, is still the one saved.
+    await user.click(pickup);
+    await user.clear(region.getByLabelText("Nama pengirim"));
+    await user.type(region.getByLabelText("Nama pengirim"), "Gudang Baru");
+    await user.click(pickup);
+    expect(region.queryByLabelText("Nama pengirim")).not.toBeInTheDocument();
+    await user.click(region.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.updateShippingAction).toHaveBeenLastCalledWith({
+        couriers: ["jne", "sicepat", "anteraja"],
+        pickup: { ...SHIPPING_ACCOUNT.pickup, name: "Gudang Baru" },
+      })
+    );
+  });
+
+  it("opens the pickup address by itself when the saved one is incomplete", async () => {
+    answer({
+      ...CONNECTED,
+      account: { ...SHIPPING_ACCOUNT, pickup: { ...SHIPPING_ACCOUNT.pickup, phone: "" } },
+    });
+    renderShop(<ShippingSection />);
+    const region = await card();
+    expect(region.getByRole("button", { name: /^Tempat penjemputan/ })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    expect(region.getByLabelText("Nomor HP")).toHaveValue("");
+    // The webhook has arrived, so Lanjutan stays closed.
+    expect(region.getByRole("button", { name: /^Lanjutan/ })).toHaveAttribute(
+      "aria-expanded",
+      "false"
     );
   });
 

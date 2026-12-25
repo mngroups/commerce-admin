@@ -100,7 +100,12 @@ describe("PaymentSection", () => {
       })
     );
     expect(await screen.findByText("Xendit terhubung")).toBeInTheDocument();
-    expect(await within(region).findByText(PAYMENT_ACCOUNT.webhook_url)).toBeInTheDocument();
+    // A webhook has already arrived: its URL waits under Lanjutan.
+    const advanced = await within(region).findByRole("button", { name: /^Lanjutan/ });
+    expect(advanced).toHaveAttribute("aria-expanded", "false");
+    expect(within(region).queryByText(PAYMENT_ACCOUNT.webhook_url)).not.toBeInTheDocument();
+    await userEvent.click(advanced);
+    expect(within(region).getByText(PAYMENT_ACCOUNT.webhook_url)).toBeInTheDocument();
     expect(within(region).queryByLabelText("Secret API Key")).not.toBeInTheDocument();
   });
 
@@ -210,9 +215,12 @@ describe("PaymentSection", () => {
     renderShop(<PaymentSection />);
     const region = await card();
     expect(within(region).getByText(/Terhubung sejak 11 Des 2026/)).toBeInTheDocument();
+    expect(within(region).queryByText("Belum ada webhook masuk")).not.toBeInTheDocument();
+    expect(within(region).queryByRole("button", { name: "Salin URL" })).not.toBeInTheDocument();
     expect(
-      within(region).getByText(/Webhook terakhir diterima: 11 Des 2026, 11.30/)
+      await within(region).findByText(/Webhook terakhir diterima: 11 Des 2026, 11.30/)
     ).toBeInTheDocument();
+    await userEvent.click(within(region).getByRole("button", { name: /^Lanjutan/ }));
     expect(within(region).getByText(/Invoices paid/)).toBeInTheDocument();
     await userEvent.click(within(region).getByRole("button", { name: "Salin URL" }));
     expect(writeText).toHaveBeenCalledWith(PAYMENT_ACCOUNT.webhook_url);
@@ -227,6 +235,13 @@ describe("PaymentSection", () => {
     renderShop(<PaymentSection />);
     const region = await card();
     expect(within(region).getByText("Belum ada webhook masuk")).toBeInTheDocument();
+    // Lanjutan opens by itself, so the URL to paste is in sight.
+    expect(within(region).getByRole("button", { name: /^Lanjutan/ })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    expect(within(region).getByText(PAYMENT_ACCOUNT.webhook_url)).toBeInTheDocument();
+    expect(within(region).getByRole("button", { name: "Salin URL" })).toBeInTheDocument();
   });
 
   it("replaces a Midtrans key starting on the Midtrans fields, and names Midtrans on disconnect", async () => {
