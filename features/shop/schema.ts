@@ -224,21 +224,23 @@ export type ShippingSettings = z.infer<typeof shippingSettingsSchema>;
 /** Couriers are off when the API has no `PAYMENT_CREDENTIALS_KEY`. */
 export type ShippingState = { available: false } | { available: true; settings: ShippingSettings };
 
+/** Where couriers collect: required in full by the connect and edit forms. */
+export const shippingPickupSchema = z.object({
+  name: z.string().trim().min(1, "Wajib diisi").max(100, "Maksimal 100 karakter"),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?\d{8,15}$/, "Nomor HP tidak valid"),
+  address: z.string().trim().min(1, "Wajib diisi").max(255, "Maksimal 255 karakter"),
+  postal_code: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, "Kode pos harus 5 angka"),
+});
 /** The limits mirror the API's. */
 export const shippingDetailsFormSchema = z.object({
   couriers: z.array(z.string()).min(1, "Pilih minimal satu kurir"),
-  pickup: z.object({
-    name: z.string().trim().min(1, "Wajib diisi").max(100, "Maksimal 100 karakter"),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+?\d{8,15}$/, "Nomor HP tidak valid"),
-    address: z.string().trim().min(1, "Wajib diisi").max(255, "Maksimal 255 karakter"),
-    postal_code: z
-      .string()
-      .trim()
-      .regex(/^\d{5}$/, "Kode pos harus 5 angka"),
-  }),
+  pickup: shippingPickupSchema,
 });
 export const connectShippingFormSchema = shippingDetailsFormSchema.extend({
   api_key: z.string().trim().min(1, "Wajib diisi").max(500),

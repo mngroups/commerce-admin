@@ -7,6 +7,7 @@ import {
   DynamicModal,
   FloatingInput,
   Form,
+  InfoNote,
   Label,
   RadioGroup,
   RadioGroupItem,
@@ -32,6 +33,7 @@ import {
   PROVIDER_NAMES,
   paymentAccountFormSchema,
 } from "../schema";
+import { AdvancedDisclosure } from "./advanced-disclosure";
 import { REFUND_CONSENT_ANCHOR, RefundConsentCard } from "./refund-consent-card";
 import { SettingsCard } from "./settings-card";
 
@@ -48,7 +50,7 @@ const GUIDE: Record<PaymentProvider, { keys: string; webhook: string; test: stri
     test: "Kirim test callback dari dasbor Xendit untuk memastikan URL sudah benar.",
   },
   midtrans: {
-    keys: "Ambil keduanya dari dasbor Midtrans: Settings → Access Keys. Server key sandbox diawali SB-.",
+    keys: "Ambil ketiganya dari dasbor Midtrans: Settings → Access Keys. Server key sandbox diawali SB-.",
     webhook: "Tempel URL ini di Midtrans → Settings → Payment → Notification URL.",
     test: "Kirim test notifikasi dari dasbor Midtrans untuk memastikan URL sudah benar.",
   },
@@ -134,8 +136,7 @@ function ConnectForm({
               autoComplete="off"
             />
             <p className="text-xs text-muted-foreground">
-              Client Key ada di Settings → Access Keys. Dengan kunci ini pembeli membayar lewat
-              popup di halaman toko, tanpa pindah ke halaman Midtrans.
+              Dengan Client Key, pembeli membayar lewat popup di halaman toko.
             </p>
           </>
         ) : (
@@ -204,31 +205,32 @@ function Connected({ account, onReplace }: { account: PaymentAccount; onReplace:
             : "Pembeli membayar di halaman Midtrans. Hubungkan ulang dengan Client Key untuk memakai popup."}
         </p>
       )}
-      <div className="min-w-0 space-y-2">
-        <p className="text-sm font-medium">URL webhook</p>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <code className="min-w-0 flex-1 rounded-md bg-muted px-3 py-2 text-xs break-all">
-            {account.webhook_url}
-          </code>
-          <Button type="button" variant="outline" className="min-h-10" onClick={copy}>
-            Salin URL
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">{guide.webhook}</p>
-      </div>
       {account.last_webhook_at ? (
         <p className="text-sm text-muted-foreground">
           Webhook terakhir diterima: <LocalDateTime iso={account.last_webhook_at} />
         </p>
       ) : (
-        <div
-          role="status"
-          className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
-        >
-          <p className="font-medium">Belum ada webhook masuk</p>
-          <p>{guide.test}</p>
-        </div>
+        <InfoNote
+          type="warning"
+          title="Belum ada webhook masuk"
+          description={`Pasang URL webhook dari Lanjutan di bawah. ${guide.test}`}
+        />
       )}
+      {/* Set up once in the gateway's dashboard: open by itself until a webhook arrives. */}
+      <AdvancedDisclosure hint={`URL webhook ${name}`} defaultOpen={!account.last_webhook_at}>
+        <div className="min-w-0 space-y-2">
+          <p className="text-sm font-medium">URL webhook</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <code className="min-w-0 flex-1 rounded-md bg-muted px-3 py-2 text-xs break-all">
+              {account.webhook_url}
+            </code>
+            <Button type="button" variant="outline" className="min-h-10" onClick={copy}>
+              Salin URL
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">{guide.webhook}</p>
+        </div>
+      </AdvancedDisclosure>
       <div className="flex flex-wrap justify-end gap-2">
         <Button
           type="button"
@@ -288,7 +290,7 @@ function PaymentCard({ onConnected }: { onConnected: () => void }) {
     <SettingsCard
       id="settings-payment"
       title="Pembayaran online"
-      description="Pembeli membayar lewat QRIS, virtual account, atau e-wallet di halaman Xendit atau Midtrans. Dana masuk ke akun gateway toko Anda sendiri."
+      description="Pembeli membayar lewat QRIS, virtual account, atau e-wallet. Dana masuk ke akun Xendit atau Midtrans milik toko."
     >
       {body}
     </SettingsCard>
