@@ -213,7 +213,7 @@ describe("ShopDetailPage — subscription", () => {
     await user().click(dialog.getByRole("combobox", { name: /^paket/i }));
     const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
     expect(options).toEqual([
-      expect.stringMatching(/^Omza Mulai .* tidak dijual$/),
+      expect.stringMatching(/^Omza Mulai \(tidak dijual\) · /),
       expect.stringMatching(/^Omza Tumbuh(?!.*tidak dijual)/),
     ]);
   });

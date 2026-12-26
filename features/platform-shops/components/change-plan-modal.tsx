@@ -135,7 +135,7 @@ export function ChangePlanModal({
               .filter((p) => p.active || p.code === current?.plan_code)
               .map((p) => ({
                 value: p.code,
-                label: `${p.name} · ${formatRupiah(p.monthly_price)}/bln · fee ${formatFeeBps(p.mall_fee_bps)}${p.active ? "" : " · tidak dijual"}`,
+                label: `${p.name}${p.active ? "" : " (tidak dijual)"} · ${formatRupiah(p.monthly_price)}/bln · fee ${formatFeeBps(p.mall_fee_bps)}`,
               }))}
           />
           <FloatingInput
