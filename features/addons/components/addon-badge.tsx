@@ -38,6 +38,8 @@ const COLORS: Record<AddonColor, string> = {
 };
 
 const SIZES = {
+  /** For a field's `prefix`: @mono/ui leaves 28px there, so `sm` would touch the text. */
+  xs: { box: "size-5 rounded-md", icon: "size-3" },
   sm: { box: "size-7 rounded-lg", icon: "size-4" },
   md: { box: "size-10 rounded-xl", icon: "size-5" },
   lg: { box: "size-12 rounded-xl", icon: "size-6" },
