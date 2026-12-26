@@ -64,7 +64,7 @@ describe("SubscriptionCard — setup", () => {
     const sub = await show({ setup_state: "unpaid" });
     expect(sub.getByRole("link", { name: "Lihat di Tagihan toko" })).toHaveAttribute(
       "href",
-      "/platform/tagihan?kind=upfront"
+      "/platform/tagihan"
     );
   });
 
@@ -117,7 +117,25 @@ describe("SubscriptionCard — setup", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog).not.toHaveTextContent("dimulai hari ini");
     expect(dialog).not.toHaveTextContent("bulan aktivasi");
-    expect(dialog).toHaveTextContent("batalkan lalu buat lagi");
+  });
+
+  const UNBILLED = "Ditagih di muka lewat “Buat tagihan setup”.";
+  const PARTS =
+    "Tagihan setup yang sudah ada tidak ikut berubah: batalkan semua bagiannya, lalu buat lagi.";
+  const SETTLED =
+    "Tagihan setup yang sudah ada tidak ikut berubah. Kalau ada selisih, tambahkan penyesuaian di tagihan bulanan setelah toko buka.";
+
+  it.each([
+    ["none", UNBILLED],
+    ["waived", UNBILLED],
+    ["unpaid", PARTS],
+    ["partial", SETTLED],
+    ["paid", SETTLED],
+  ])("says what a plan change does to setup that is %s", async (state, hint) => {
+    const sub = await show({ setup_state: state });
+    await user().click(sub.getByRole("button", { name: "Ganti paket" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(hint)).toBeInTheDocument();
   });
 
   it("says setup is billed once for a shop that was activated", async () => {

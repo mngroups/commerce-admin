@@ -69,7 +69,7 @@ function SubscriptionLines({
           {SETUP_LABELS[sub.setup_state]}
           {canBill && (sub.setup_state === "unpaid" || sub.setup_state === "partial") && (
             <Link
-              href="/platform/tagihan?kind=upfront"
+              href="/platform/tagihan"
               className="flex min-h-10 items-center underline sm:ml-3 sm:inline-flex sm:min-h-0"
             >
               Lihat di Tagihan toko
@@ -202,11 +202,12 @@ export function SubscriptionCard({ shop }: { shop: PlatformShop }) {
           plan={plan}
         />
       )}
-      {live && canOpenShop && (
+      {/* Stays mounted when the subscription goes away, to say why the dialog did. */}
+      {canOpenShop && (
         <OpenShopModal
           shop={shop}
-          sub={sub}
-          open={modal?.mode === "open" && sub.status === "setup"}
+          sub={sub ?? null}
+          requested={modal?.mode === "open"}
           onClose={closeModal}
         />
       )}

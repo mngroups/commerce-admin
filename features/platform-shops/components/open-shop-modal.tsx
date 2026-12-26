@@ -1,6 +1,7 @@
 "use client";
 
 import { Checkbox, DynamicModal, InfoNote, Label } from "@mono/ui";
+import { getErrorMessage } from "@mono/utils";
 import { useEffect, useState } from "react";
 
 import { toast } from "@/lib/toast";
@@ -21,25 +22,38 @@ const blocked = (shop: PlatformShop) => {
 export function OpenShopModal({
   shop,
   sub,
-  open,
+  requested,
   onClose,
 }: {
   shop: PlatformShop;
-  sub: Subscription;
-  open: boolean;
+  sub: Subscription | null;
+  /** The URL asks for this dialog; it shows only while the shop is in setup. */
+  requested: boolean;
   onClose: () => void;
 }) {
   const openShop = useOpenShop(shop.id);
   const [accepted, setAccepted] = useState(false);
-  const { reset } = openShop;
+  const { reset, error } = openShop;
+  const preparing = sub?.status === "setup";
+  const open = requested && preparing;
   useEffect(() => {
     if (!open) return;
     setAccepted(false);
     reset();
   }, [open, reset]);
+  // Refused, and the shop read again is no longer in setup (someone else opened or cancelled it):
+  // the dialog is gone, so the reason moves to a toast and the URL stops asking for the dialog.
+  useEffect(() => {
+    if (!requested || preparing || !error) return;
+    toast.error(getErrorMessage(error));
+    reset();
+    onClose();
+  }, [requested, preparing, error, reset, onClose]);
 
   const stop = blocked(shop);
-  const unpaid = sub.setup_state !== "paid" && sub.setup_state !== "waived";
+  const unpaid = sub?.setup_state !== "paid" && sub?.setup_state !== "waived";
+  // Not said twice when the shop read again now shows the same reason.
+  const refusal = error && getErrorMessage(error) !== stop ? error : null;
   return (
     <DynamicModal
       open={open}
@@ -78,7 +92,7 @@ export function OpenShopModal({
             </div>
           )
         )}
-        <MutationError error={openShop.error} />
+        <MutationError error={refusal} />
       </div>
     </DynamicModal>
   );

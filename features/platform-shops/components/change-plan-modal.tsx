@@ -75,13 +75,18 @@ function description(current: Subscription | null, last: Subscription | null) {
   return `${status} Harga yang disepakati tidak ikut berubah kalau harga paket diubah. Draf tagihan bulanan yang belum diterbitkan ikut memakai harga baru, jadi terbitkan dulu.`;
 }
 
+const VOID_AND_REBILL =
+  "Tagihan setup yang sudah ada tidak ikut berubah: batalkan semua bagiannya, lalu buat lagi.";
+/** A paid invoice cannot be voided, and the API refuses a second setup bill. */
+const ADJUST_LATER =
+  "Tagihan setup yang sudah ada tidak ikut berubah. Kalau ada selisih, tambahkan penyesuaian di tagihan bulanan setelah toko buka.";
+
 /** Setup is billed once, before the work; a later plan change does not rewrite that bill. */
 function setupHint(last: Subscription | null) {
   if (last?.status === "setup") {
-    const billed = ["unpaid", "partial", "paid"].includes(last.setup_state ?? "");
-    return billed
-      ? "Tagihan setup yang sudah ada tidak ikut berubah: batalkan lalu buat lagi."
-      : "Ditagih di muka lewat “Buat tagihan setup”.";
+    if (last.setup_state === "unpaid") return VOID_AND_REBILL;
+    if (last.setup_state === "partial" || last.setup_state === "paid") return ADJUST_LATER;
+    return "Ditagih di muka lewat “Buat tagihan setup”.";
   }
   if (!last?.activated_at) return null;
   return "Setup ditagih sekali. Untuk upgrade, tambahkan penyesuaian di tagihan.";
