@@ -20,11 +20,11 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         href: "/pengaturan/toko",
       },
       {
-        text: "Di “Pembayaran”, isi “Rekening transfer” agar pembeli bisa membayar lewat transfer bank.",
+        text: "Di “Pembayaran” → “Pembayaran online”, hubungkan Midtrans (disarankan) atau Xendit agar pembeli bisa membayar; dananya bisa dikembalikan otomatis. Transfer bank menyusul: toko di masa awal belum bisa memakainya.",
         href: "/pengaturan/pembayaran",
       },
       {
-        text: "Opsional: hubungkan “Pembayaran online” (Midtrans atau Xendit; toko baru pakai Midtrans dulu karena dananya bisa dikembalikan otomatis) dan Biteship di “Pengiriman & pesanan”. Caranya ada di panduan Pengaturan toko di bawah.",
+        text: "Opsional: hubungkan Biteship di “Pengiriman & pesanan”. Caranya ada di panduan Pengaturan toko di bawah.",
       },
       { text: "Tambahkan produk pertama di “Katalog & Stok” → “Produk”.", href: "/produk" },
       {

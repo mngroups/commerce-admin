@@ -186,6 +186,14 @@ describe("guide content", () => {
     ).not.toContain("“Akhiri”");
   });
 
+  it("starts a new shop on online payment, with bank transfer later", () => {
+    const steps = topic("mulai").steps.map((s) => s.text);
+    const payment = steps.find((s) => s.includes("“Pembayaran”"));
+    expect(payment).toMatch(/“Pembayaran online”.*Midtrans \(disarankan\)/);
+    expect(payment).toMatch(/Transfer bank menyusul/);
+    expect(steps.join(" ")).not.toContain("“Rekening transfer”");
+  });
+
   it("uploads product photos after the product is saved", () => {
     const steps = topic("produk").steps.map((s) => s.text);
     const saved = steps.findIndex((s) => s.includes("“Simpan”"));
