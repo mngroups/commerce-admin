@@ -30,7 +30,16 @@ describe("platform billing schemas mirror the API", () => {
       ["plan_code", "shop_id", "shop_name", "trial_ended_at"].sort()
     );
     expect(Object.keys(attentionSchema.shape.overdue.element.shape).sort()).toEqual(
-      ["days_overdue", "due_at", "invoice_id", "number", "shop_id", "shop_name", "total"].sort()
+      [
+        "days_overdue",
+        "due_at",
+        "invoice_id",
+        "kind",
+        "number",
+        "shop_id",
+        "shop_name",
+        "total",
+      ].sort()
     );
     expect(attentionSchema.parse(ATTENTION)).toEqual(ATTENTION);
     expect(Object.keys(draftResultSchema.shape).sort()).toEqual(

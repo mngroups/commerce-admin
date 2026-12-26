@@ -1,10 +1,6 @@
 import { z } from "zod";
 
-import {
-  type INVOICE_KINDS,
-  type INVOICE_STATUSES,
-  invoiceSchema,
-} from "@/features/billing/schema";
+import { INVOICE_KINDS, type INVOICE_STATUSES, invoiceSchema } from "@/features/billing/schema";
 
 /** The operator's invoice has the seller's shape (shop name included). */
 export const platformInvoiceSchema = invoiceSchema;
@@ -36,6 +32,8 @@ export const attentionSchema = z.object({
     z.object({
       invoice_id: z.string(),
       number: z.string(),
+      /** Missing from an older API. */
+      kind: z.enum(INVOICE_KINDS).optional(),
       shop_id: z.string(),
       shop_name: z.string(),
       total: z.number(),

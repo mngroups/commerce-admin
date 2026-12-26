@@ -61,6 +61,32 @@ const initial = (current: Subscription | null, plans: Plan[]): Input => ({
   ...agreedPrices(current?.plan_code ?? "", current, plans),
 });
 
+const NEW_PERIOD = "Langganan baru dimulai hari ini; langganan lama dibatalkan.";
+const IN_SETUP = "Toko tetap di Penyiapan; uji coba mulai saat toko dibuka.";
+const NEVER_OPENED =
+  "Kalau toko belum pernah dibuka, statusnya kembali ke Penyiapan sampai tombol “Buka toko” ditekan.";
+
+/** What happens to the shop, then what happens to the agreed prices. */
+function description(current: Subscription | null, last: Subscription | null) {
+  let status = NEW_PERIOD;
+  if (current?.status === "setup") status = IN_SETUP;
+  else if (!current && last?.setup_state && !last.opened_at && !last.activated_at)
+    status = NEVER_OPENED;
+  return `${status} Harga yang disepakati tidak ikut berubah kalau harga paket diubah. Draf tagihan bulanan yang belum diterbitkan ikut memakai harga baru, jadi terbitkan dulu.`;
+}
+
+/** Setup is billed once, before the work; a later plan change does not rewrite that bill. */
+function setupHint(last: Subscription | null) {
+  if (last?.status === "setup") {
+    const billed = ["unpaid", "partial", "paid"].includes(last.setup_state ?? "");
+    return billed
+      ? "Tagihan setup yang sudah ada tidak ikut berubah: batalkan lalu buat lagi."
+      : "Ditagih di muka lewat “Buat tagihan setup”.";
+  }
+  if (!last?.activated_at) return null;
+  return "Setup ditagih sekali. Untuk upgrade, tambahkan penyesuaian di tagihan.";
+}
+
 /**
  * Puts the shop on a plan. The API cancels the current subscription and starts a new period,
  * so this is also how an operator re-starts a cancelled shop.
@@ -71,15 +97,15 @@ export function ChangePlanModal({
   onClose,
   current,
   plans,
-  activated,
+  last,
 }: {
   shopId: string;
   open: boolean;
   onClose: () => void;
   current: Subscription | null;
   plans: Plan[];
-  /** The shop's setup was billed in the month it was first activated. */
-  activated: boolean;
+  /** The newest subscription, cancelled or not. */
+  last: Subscription | null;
 }) {
   const start = useStartSubscription(shopId);
   const form = useForm<Input, unknown, Output>({
@@ -88,6 +114,7 @@ export function ChangePlanModal({
     defaultValues: initial(current, plans),
   });
   const plain = form as unknown as UseFormReturn<Input>;
+  const hint = setupHint(last);
   const { isValid, isDirty } = form.formState;
   // Prices are filled on opening and when a plan is chosen. A refetch may only fill a form
   // nobody has touched (data that arrived late), never change what is being agreed.
@@ -105,8 +132,13 @@ export function ChangePlanModal({
       agreed_setup_price: v.agreed_setup,
     };
     start.mutate(body, {
-      onSuccess: () => {
-        toast.success("Paket disimpan");
+      // The answer says where the shop landed: a shop never opened goes back to "Penyiapan".
+      onSuccess: (saved) => {
+        toast.success(
+          saved.status === "setup" && current?.status !== "setup"
+            ? "Paket disimpan. Toko masuk Penyiapan sampai dibuka."
+            : "Paket disimpan"
+        );
         onClose();
       },
     });
@@ -117,7 +149,7 @@ export function ChangePlanModal({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={current ? "Ganti paket" : "Mulai langganan"}
-      description="Langganan baru dimulai hari ini; langganan lama dibatalkan. Harga yang disepakati tidak ikut berubah kalau harga paket diubah. Draf tagihan yang belum diterbitkan ikut memakai harga baru, jadi terbitkan dulu."
+      description={description(current, last)}
       confirmLabel="Simpan"
       cancelLabel="Batal"
       onConfirm={submit}
@@ -174,12 +206,7 @@ export function ChangePlanModal({
               prefix="Rp"
               thousands
             />
-            {activated && (
-              <p className="text-xs text-muted-foreground">
-                Setup hanya ditagih di bulan aktivasi pertama. Untuk upgrade, tambahkan penyesuaian
-                di tagihan.
-              </p>
-            )}
+            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
           </div>
           <FloatingSelect
             control={plain.control}

@@ -111,7 +111,7 @@ export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () 
       // Closing mid-save would lose the one-time password that comes back.
       onOpenChange={() => !create.isPending && close()}
       title="Toko baru"
-      description="Satu organisasi boleh punya beberapa toko."
+      description="Satu organisasi boleh punya beberapa toko. Toko baru disiapkan dulu; gratis 1 bulan dimulai saat toko dibuka."
       confirmLabel="Simpan"
       cancelLabel="Batal"
       onConfirm={submit}

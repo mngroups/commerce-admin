@@ -218,7 +218,7 @@ describe("ShopDetailPage — subscription", () => {
     ]);
   });
 
-  const SETUP_NOTE = /Setup hanya ditagih di bulan aktivasi pertama/;
+  const SETUP_NOTE = /Setup ditagih sekali/;
 
   it("says the setup price is not billed again once the shop was activated", async () => {
     actions.getSubscriptionAction.mockResolvedValue({
@@ -237,7 +237,7 @@ describe("ShopDetailPage — subscription", () => {
     const dialog = await openPlanModal();
     expect(dialog.queryByText(SETUP_NOTE)).not.toBeInTheDocument();
     expect(
-      dialog.getByText(/Draf tagihan yang belum diterbitkan.*terbitkan dulu/)
+      dialog.getByText(/Draf tagihan bulanan yang belum diterbitkan.*terbitkan dulu/)
     ).toBeInTheDocument();
   });
 

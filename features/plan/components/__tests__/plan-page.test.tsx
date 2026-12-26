@@ -42,6 +42,15 @@ describe("PlanPage", () => {
     expect(within(plan).getByText("Penyiapan")).toBeInTheDocument();
     expect(within(plan).queryByText("Periode berakhir")).not.toBeInTheDocument();
     expect(within(plan).queryByText("15 Jan 2027")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Toko sedang disiapkan. Gratis 1 bulan dimulai saat toko dibuka.")
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about preparing for a shop that is open", async () => {
+    renderShop(<PlanPage />);
+    await section("Paket kamu");
+    expect(screen.queryByText(/Toko sedang disiapkan/)).not.toBeInTheDocument();
   });
 
   it("lists the count limits and every catalog feature with the plan that unlocks it", async () => {

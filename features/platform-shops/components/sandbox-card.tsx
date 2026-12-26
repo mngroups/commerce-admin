@@ -35,7 +35,8 @@ export function SandboxCard({ shop }: { shop: PlatformShop }) {
             <code>xnd_development_…</code>, Biteship <code>biteship_test.…</code>.
           </li>
           <li>Transfer bank dan COD tidak ditawarkan; storefront menampilkan banner uji coba.</li>
-          <li>Tidak tampil di mall, laporan, dan tagihan.</li>
+          <li>Tidak tampil di mall dan tidak ditagih bulanan.</li>
+          <li>Tagihan setup tetap bisa dibuat, dan pembayarannya masuk laporan.</li>
           <li>
             Key yang tidak cocok dengan mode toko berhenti dipakai saat checkout sampai seller
             menyambungkan key yang cocok.

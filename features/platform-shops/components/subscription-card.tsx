@@ -1,7 +1,9 @@
 "use client";
 
+import { useCan } from "@mono/auth/react";
 import { useModalParam } from "@mono/hooks/next";
 import { Button, DynamicModal, Skeleton, StatusLabel } from "@mono/ui";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { SettingsCard } from "@/features/shop/components/settings-card";
 import { formatFeeBps, SUBSCRIPTION_STATUS_LABELS } from "@/lib/fee";
@@ -11,11 +13,22 @@ import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 import { toast } from "@/lib/toast";
 
 import { useChangeSubscription, usePlans, useSubscription } from "../hooks/use-platform-shop";
-import type { Plan, Subscription } from "../subscription-schema";
+import type { PlatformShop } from "../schema";
+import type { Plan, SetupState, Subscription } from "../subscription-schema";
 import { ChangePlanModal } from "./change-plan-modal";
 import { FeeOverrideModal } from "./fee-override-modal";
+import { OpenShopModal } from "./open-shop-modal";
+import { SetupInvoiceModal } from "./setup-invoice-modal";
 
-const MODES = ["plan", "fee", "cancel"] as const;
+const MODES = ["plan", "fee", "cancel", "setup", "open"] as const;
+
+const SETUP_LABELS: Record<SetupState, string> = {
+  none: "Belum ditagih",
+  unpaid: "Belum dibayar",
+  partial: "Sebagian",
+  paid: "Lunas",
+  waived: "Tanpa biaya",
+};
 /** Stable while the plans load, so the change modal is not reset on each render. */
 const NO_PLANS: Plan[] = [];
 
@@ -35,7 +48,15 @@ export function feeText(sub: Subscription, plan: Plan | undefined): string {
   return plan ? `${fee} (khusus; paket ${formatFeeBps(plan.mall_fee_bps)})` : `${fee} (khusus)`;
 }
 
-function SubscriptionLines({ sub, plan }: { sub: Subscription; plan: Plan | undefined }) {
+function SubscriptionLines({
+  sub,
+  plan,
+  canBill,
+}: {
+  sub: Subscription;
+  plan: Plan | undefined;
+  canBill: boolean;
+}) {
   const state = SUBSCRIPTION_STATUS_LABELS[sub.status];
   return (
     <dl className="divide-y">
@@ -43,6 +64,22 @@ function SubscriptionLines({ sub, plan }: { sub: Subscription; plan: Plan | unde
       <Row label="Status">
         <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
       </Row>
+      {sub.setup_state && sub.status !== "cancelled" && (
+        <Row label="Setup">
+          {SETUP_LABELS[sub.setup_state]}
+          {canBill && (sub.setup_state === "unpaid" || sub.setup_state === "partial") && (
+            <Link
+              href="/platform/tagihan?kind=upfront"
+              className="flex min-h-10 items-center underline sm:ml-3 sm:inline-flex sm:min-h-0"
+            >
+              Lihat di Tagihan toko
+            </Link>
+          )}
+        </Row>
+      )}
+      {sub.opened_at && sub.opened_unpaid && (
+        <Row label="Dibuka">{`${formatDate(sub.opened_at, PLATFORM_TIMEZONE)}, sebelum setup lunas`}</Row>
+      )}
       {/* A shop being prepared has no period yet. */}
       {sub.status !== "setup" && (
         <Row label="Periode berakhir">{formatDate(sub.current_period_end, PLATFORM_TIMEZONE)}</Row>
@@ -61,8 +98,23 @@ function SubscriptionLines({ sub, plan }: { sub: Subscription; plan: Plan | unde
   );
 }
 
-/** The operator's view of a shop's plan: change it, activate a trial, cancel, set the fee override. */
-export function SubscriptionCard({ shopId }: { shopId: string }) {
+/** The setup actions the API would take now: none for an API without setup. */
+function setupActions(sub: Subscription | null | undefined) {
+  const state = sub?.setup_state;
+  if (!state || sub.status === "cancelled") return { bill: false, open: false };
+  const preparing = sub.status === "setup";
+  // Free setup can still have extras to bill, but only while the shop is being prepared.
+  return { bill: state === "none" || (state === "waived" && preparing), open: preparing };
+}
+
+/**
+ * The operator's view of a shop's plan: bill its setup and open it, change the plan, activate a
+ * trial, cancel, set the fee override.
+ */
+export function SubscriptionCard({ shop }: { shop: PlatformShop }) {
+  const shopId = shop.id;
+  const canBill = useCan("platform.billing:manage");
+  const canOpenShop = useCan("platform.shop:manage");
   const { data: sub, isLoading, isError: failed } = useSubscription(shopId);
   // A failed background reload keeps what is on screen (null data = no subscription).
   const isError = failed && sub === undefined;
@@ -71,6 +123,7 @@ export function SubscriptionCard({ shopId }: { shopId: string }) {
   const { modal, openModal, closeModal } = useModalParam(MODES);
   const plan = plans.data?.find((p) => p.code === sub?.plan_code);
   const live = sub && sub.status !== "cancelled";
+  const setup = setupActions(sub);
 
   const run = (body: Parameters<typeof change.mutate>[0], done: string) =>
     change.mutate(body, {
@@ -84,7 +137,7 @@ export function SubscriptionCard({ shopId }: { shopId: string }) {
   if (isLoading) body = <Skeleton className="h-32 rounded-xl" />;
   else if (isError) body = <p className="text-sm text-destructive">Gagal memuat langganan</p>;
   else if (!sub) body = <p className="text-sm text-muted-foreground">Belum ada langganan</p>;
-  else body = <SubscriptionLines sub={sub} plan={plan} />;
+  else body = <SubscriptionLines sub={sub} plan={plan} canBill={canBill} />;
 
   return (
     <SettingsCard id="shop-subscription" title="Langganan">
@@ -92,7 +145,21 @@ export function SubscriptionCard({ shopId }: { shopId: string }) {
         {body}
         {!isLoading && !isError && (
           <div className="flex flex-wrap gap-2">
-            <Button className="min-h-10" onClick={() => openModal("plan")}>
+            {setup.open && canOpenShop && (
+              <Button className="min-h-10" onClick={() => openModal("open")}>
+                Buka toko
+              </Button>
+            )}
+            {setup.bill && canBill && (
+              <Button variant="outline" className="min-h-10" onClick={() => openModal("setup")}>
+                Buat tagihan setup
+              </Button>
+            )}
+            <Button
+              variant={sub?.status === "setup" ? "outline" : "default"}
+              className="min-h-10"
+              onClick={() => openModal("plan")}
+            >
               {live ? "Ganti paket" : "Mulai langganan"}
             </Button>
             {sub && (sub.status === "trial" || sub.status === "past_due") && (
@@ -124,8 +191,25 @@ export function SubscriptionCard({ shopId }: { shopId: string }) {
         onClose={closeModal}
         current={live ? sub : null}
         plans={plans.data ?? NO_PLANS}
-        activated={Boolean(sub?.activated_at)}
+        last={sub ?? null}
       />
+      {live && canBill && (
+        <SetupInvoiceModal
+          shopId={shopId}
+          open={modal?.mode === "setup"}
+          onClose={closeModal}
+          sub={sub}
+          plan={plan}
+        />
+      )}
+      {live && canOpenShop && (
+        <OpenShopModal
+          shop={shop}
+          sub={sub}
+          open={modal?.mode === "open" && sub.status === "setup"}
+          onClose={closeModal}
+        />
+      )}
       {live && (
         <FeeOverrideModal
           open={modal?.mode === "fee"}
