@@ -85,14 +85,14 @@ function AddonForm({ addon }: { addon?: Addon }) {
               name="icon"
               label="Ikon"
               options={ICON_OPTIONS}
-              prefix={<AddonBadge icon={icon} color={color} size="sm" />}
+              prefix={<AddonBadge icon={icon} color={color} size="xs" />}
             />
             <FloatingSelect
               control={form.control}
               name="color"
               label="Warna"
               options={COLOR_OPTIONS}
-              prefix={<AddonBadge icon={icon} color={color} size="sm" />}
+              prefix={<AddonBadge icon={icon} color={color} size="xs" />}
             />
           </div>
           <FloatingTextarea
