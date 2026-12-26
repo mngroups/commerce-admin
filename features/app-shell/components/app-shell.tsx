@@ -9,6 +9,7 @@ import type { Org } from "@/features/auth/schema";
 import { appVersion } from "@/features/brand/app-version";
 import { AppLogo } from "@/features/brand/components/app-logo";
 import { MonexaEgg } from "@/features/brand/components/brand";
+import { EndedBanner } from "@/features/shop/components/ended-banner";
 import { FrozenBanner } from "@/features/shop/components/frozen-banner";
 import { useActiveShopId, useSingleShop } from "@/features/shop/shop-context";
 import { ShopSwitcher } from "@/features/shop-switch/components/shop-switcher";
@@ -111,7 +112,12 @@ export function AppShell({
         <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-[calc(1rem+var(--safe-bottom))] md:px-8 md:py-8 xl:px-12">
           {/* Shop data is keyed by the active shop: not while "Pilih toko" is up, nor on the
               operator screens, which are keyed by the org. */}
-          {activeShopId && (singleShop || shop?.id === activeShopId) && <FrozenBanner />}
+          {activeShopId && (singleShop || shop?.id === activeShopId) && (
+            <>
+              <EndedBanner />
+              <FrozenBanner />
+            </>
+          )}
           {children}
         </div>
         <MonexaEgg />

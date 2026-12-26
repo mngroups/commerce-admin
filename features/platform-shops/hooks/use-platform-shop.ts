@@ -73,8 +73,15 @@ export function usePlans(enabled = true) {
 function useSubscriptionMutation<B>(id: string, call: (body: B) => Promise<Subscription>) {
   const orgId = useShopId();
   const qc = useQueryClient();
-  const refresh = () =>
-    qc.invalidateQueries({ queryKey: platformShopKey(orgId, id, "subscription") });
+  const refresh = () => {
+    // A new subscription may reopen a shop closed as `ended`: its status is read again too.
+    void qc.invalidateQueries({ queryKey: platformShopKey(orgId, id), exact: true });
+    void qc.invalidateQueries({
+      queryKey: shopKey(orgId, PLATFORM_SHOPS_KEY),
+      refetchType: "none",
+    });
+    return qc.invalidateQueries({ queryKey: platformShopKey(orgId, id, "subscription") });
+  };
   return useMutation({
     mutationFn: (body: B) => call(body),
     onSuccess: refresh,

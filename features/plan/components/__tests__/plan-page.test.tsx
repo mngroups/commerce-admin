@@ -47,6 +47,18 @@ describe("PlanPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows an active subscription without a period end", async () => {
+    getShopPlanAction.mockResolvedValue({
+      ...SHOP_PLAN,
+      status: "active",
+      current_period_end: null,
+    });
+    renderShop(<PlanPage />);
+    const plan = await section("Paket kamu");
+    expect(within(plan).getByText("Omza Mulai")).toBeInTheDocument();
+    expect(within(plan).queryByText("Periode berakhir")).not.toBeInTheDocument();
+  });
+
   it("says nothing about preparing for a shop that is open", async () => {
     renderShop(<PlanPage />);
     await section("Paket kamu");

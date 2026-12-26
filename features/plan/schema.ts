@@ -3,6 +3,7 @@ import { z } from "zod";
 
 export const PLAN_CODES = ["mulai", "tumbuh", "multichannel"] as const;
 export const SUBSCRIPTION_STATUSES = ["setup", "trial", "active", "past_due", "cancelled"] as const;
+export const BILLING_CYCLES = ["monthly", "annual"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 
@@ -38,6 +39,11 @@ export const shopPlanSchema = z.object({
     .nullable(),
   status: z.enum(SUBSCRIPTION_STATUSES).nullable(),
   current_period_end: z.string().nullable(),
+  /** Yearly billing and ending; defaults for an API without them. */
+  billing_cycle: z.enum(BILLING_CYCLES).default("monthly"),
+  agreed_annual_price: z.number().nullable().default(null),
+  prepaid_until: z.string().nullable().default(null),
+  ends_at: z.string().nullable().default(null),
   mall_fee_bps: z.number().nullable(),
   /** Null only when nothing limits the shop; without a plan they are the cheapest plan's. */
   limits: planLimitsSchema.nullable(),

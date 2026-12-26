@@ -70,6 +70,9 @@ vi.mock("@/features/shop-switch/components/shop-switcher", () => ({
     </span>
   ),
 }));
+vi.mock("@/features/shop/components/ended-banner", () => ({
+  EndedBanner: () => <p>banner berakhir</p>,
+}));
 vi.mock("@/features/shop/components/frozen-banner", () => ({
   FrozenBanner: () => <p>banner toko</p>,
 }));
@@ -225,12 +228,14 @@ describe("AppShell", () => {
     renderShops(null, [SHOP_A, SHOP_B]);
     expect(screen.queryByTestId("shop-switcher")).not.toBeInTheDocument();
     expect(screen.queryByText("banner toko")).not.toBeInTheDocument();
+    expect(screen.queryByText("banner berakhir")).not.toBeInTheDocument();
     expect(screen.getByText("page")).toBeInTheDocument();
   });
 
   it("shows the shop banner once a shop is active", () => {
     renderShops(SHOP_A, [SHOP_A]);
     expect(screen.getByText("banner toko")).toBeInTheDocument();
+    expect(screen.getByText("banner berakhir")).toBeInTheDocument();
   });
 
   it("shows Staf only to who may manage staff", () => {

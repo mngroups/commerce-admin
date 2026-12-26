@@ -49,6 +49,12 @@ describe("SubscriptionCard — setup", () => {
     expect(button(sub, "Aktifkan")).not.toBeInTheDocument();
   });
 
+  it("shows no period row for an active subscription without a period end", async () => {
+    const sub = await show({ status: "active", current_period_end: null });
+    expect(sub.getByText("Paket")).toBeInTheDocument();
+    expect(sub.queryByText("Periode berakhir")).not.toBeInTheDocument();
+  });
+
   it.each([
     ["unpaid", "Belum dibayar"],
     ["partial", "Sebagian"],

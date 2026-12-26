@@ -30,6 +30,8 @@ export function DangerZoneCard({ shop }: { shop: PlatformShop }) {
     setConfirming(true);
   };
   const open = shop.status === "active";
+  // Only a new subscription opens a shop whose subscription ended: no reopen button.
+  const ended = !open && shop.suspended_reason === "ended";
   const blocked = deleteBlock(shop);
 
   return (
@@ -39,11 +41,12 @@ export function DangerZoneCard({ shop }: { shop: PlatformShop }) {
       description="Menutup toko, membukanya kembali, atau menghapusnya."
     >
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap">
-        {open ? (
+        {open && (
           <Button variant="outline" className="min-h-10" onClick={() => ask("suspended")}>
             Nonaktifkan toko
           </Button>
-        ) : (
+        )}
+        {!open && !ended && (
           <Button
             variant="outline"
             className="min-h-10"
@@ -71,6 +74,11 @@ export function DangerZoneCard({ shop }: { shop: PlatformShop }) {
           Hapus toko
         </Button>
       </div>
+      {ended && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Mulai langganan baru untuk membuka toko ini.
+        </p>
+      )}
       {blocked && (
         <p id="delete-shop-blocked" className="mt-3 text-sm text-muted-foreground">
           {blocked}

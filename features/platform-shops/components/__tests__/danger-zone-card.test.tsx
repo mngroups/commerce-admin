@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SUBSCRIPTION } from "@/test-utils/fixtures/plan";
 import { PLATFORM_SHOP } from "@/test-utils/fixtures/shop";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { fail, ok } from "@/test-utils/query";
@@ -13,14 +14,17 @@ const actions = {
   getPlatformShopAction: vi.fn(),
   getSubscriptionAction: vi.fn(),
   setPlatformShopStatusAction: vi.fn(),
+  startSubscriptionAction: vi.fn(),
 };
 vi.mock("../../actions/platform-shops.actions", () => actions);
 
 const { DangerZoneCard } = await import("../danger-zone-card");
-const { usePlatformShop, useSubscription } = await import("../../hooks/use-platform-shop");
+const { usePlatformShop, useStartSubscription, useSubscription } = await import(
+  "../../hooks/use-platform-shop"
+);
 
 const user = () => userEvent.setup({ pointerEventsCheck: 0 });
-const closed = (reason: "operator" | "overdue"): PlatformShop => ({
+const closed = (reason: "operator" | "overdue" | "ended"): PlatformShop => ({
   ...PLATFORM_SHOP,
   status: "suspended",
   suspended_reason: reason,
@@ -63,6 +67,42 @@ describe("DangerZoneCard", () => {
     expect(names(await card())).toEqual(buttons);
     expect(screen.getByRole("button", { name: "Hapus toko" })).toBeEnabled();
     expect(screen.queryByText(HAS_TRANSACTIONS)).not.toBeInTheDocument();
+  });
+
+  it("offers no reopen for a shop whose subscription ended, and says what opens it", async () => {
+    renderShop(<DangerZoneCard shop={closed("ended")} />);
+    const region = await card();
+    expect(names(region)).toEqual(["Hapus toko"]);
+    expect(
+      within(region).getByText("Mulai langganan baru untuk membuka toko ini.")
+    ).toBeInTheDocument();
+  });
+
+  it("reads the shop again after a new subscription, which may reopen it", async () => {
+    actions.getPlatformShopAction
+      .mockResolvedValueOnce(closed("ended"))
+      .mockResolvedValue(PLATFORM_SHOP);
+    actions.startSubscriptionAction.mockResolvedValue(ok(SUBSCRIPTION));
+    function Starting() {
+      const start = useStartSubscription("s1");
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              start.mutate({ plan_code: "mulai", status: "active", mall_fee_bps_override: null })
+            }
+          >
+            mulai
+          </button>
+          <Harness />
+        </>
+      );
+    }
+    renderShop(<Starting />);
+    await screen.findByText("Mulai langganan baru untuk membuka toko ini.");
+    await user().click(screen.getByRole("button", { name: "mulai" }));
+    expect(await screen.findByRole("button", { name: "Nonaktifkan toko" })).toBeInTheDocument();
   });
 
   it("does not let a shop with transactions be deleted, and says why", async () => {

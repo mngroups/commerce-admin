@@ -81,7 +81,7 @@ function SubscriptionLines({
         <Row label="Dibuka">{`${formatDate(sub.opened_at, PLATFORM_TIMEZONE)}, sebelum setup lunas`}</Row>
       )}
       {/* A shop being prepared has no period yet. */}
-      {sub.status !== "setup" && (
+      {sub.status !== "setup" && sub.current_period_end && (
         <Row label="Periode berakhir">{formatDate(sub.current_period_end, PLATFORM_TIMEZONE)}</Row>
       )}
       {sub.agreed_monthly_price !== undefined && (
