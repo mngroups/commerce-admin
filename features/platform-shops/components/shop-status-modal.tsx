@@ -11,41 +11,52 @@ const COPY = {
   suspended: {
     title: "Nonaktifkan toko?",
     confirmLabel: "Nonaktifkan",
-    description:
-      "Etalase toko langsung tidak bisa dibuka pembeli. MN berhenti menagih mulai hari ini; hari yang sudah berjalan tetap ditagih. Penjual masih bisa masuk dan melihat riwayat.",
+    description: (shop: string) =>
+      `Etalase ${shop} langsung tidak bisa dibuka pembeli. MN berhenti menagih mulai hari ini; hari yang sudah berjalan tetap ditagih. Penjual masih bisa masuk dan melihat riwayat. Pembeli yang pesanannya masih berjalan juga tidak bisa membuka halaman pesanannya.`,
   },
   active: {
     title: "Aktifkan kembali toko?",
     confirmLabel: "Aktifkan",
-    description: "Etalase toko bisa dibuka lagi dan tagihan berjalan lagi mulai hari ini.",
+    description: (shop: string) =>
+      `Etalase ${shop} bisa dibuka lagi dan tagihan berjalan lagi mulai hari ini.`,
+  },
+  /** Closed for not paying: billing never stopped, and the debt and `past_due` stay. */
+  overdue: {
+    title: "Aktifkan kembali toko?",
+    confirmLabel: "Aktifkan",
+    description: (shop: string) =>
+      `Etalase ${shop} bisa dibuka pembeli lagi. Tagihan yang belum dibayar tetap berlaku, dan toko belum tampil di mall selama langganannya masih menunggak.`,
   },
 };
 
-/** Confirms closing the shop, or opening it again: `target` is the status asked for. */
+export type StatusChange = keyof typeof COPY;
+
+/** Confirms closing the shop, or opening it again. */
 export function ShopStatusModal({
-  shopId,
-  target,
+  shop,
+  change,
   open,
   onClose,
 }: {
-  shopId: string;
-  target: PlatformShop["status"];
+  shop: PlatformShop;
+  change: StatusChange;
   open: boolean;
   onClose: () => void;
 }) {
-  const set = useSetPlatformShopStatus(shopId);
+  const set = useSetPlatformShopStatus(shop.id);
   const { reset } = set;
   useEffect(() => {
     if (open) reset();
   }, [open, reset]);
 
-  const { title, confirmLabel, description } = COPY[target];
+  const { title, confirmLabel, description } = COPY[change];
+  const target = change === "suspended" ? "suspended" : "active";
   return (
     <DynamicModal
       open={open}
       onOpenChange={() => !set.isPending && onClose()}
       title={title}
-      description={description}
+      description={<span className="wrap-anywhere">{description(`toko “${shop.name}”`)}</span>}
       confirmLabel={confirmLabel}
       cancelLabel="Batal"
       variant={target === "suspended" ? "danger" : "default"}

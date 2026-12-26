@@ -31,8 +31,8 @@ export const shopSettingsSchema = z.object({
   domain: z.string().nullable(),
   status: z.enum(["active", "suspended"]),
   /** Why the shop is closed (unpaid invoice or an Omza operator); null while active. */
-  suspended_reason: z.enum(["overdue", "operator"]).nullable(),
-  suspended_at: z.string().nullable(),
+  suspended_reason: z.enum(["overdue", "operator"]).nullable().default(null),
+  suspended_at: z.string().nullable().default(null),
   order_expiry_hours: z.number(),
   bank_transfer: bankTransferSchema.nullable(),
   flat_shipping_cost: z.number(),

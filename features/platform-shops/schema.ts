@@ -9,7 +9,7 @@ export const platformShopSchema = shopSettingsSchema;
 export const platformShopDetailSchema = platformShopSchema.extend({
   has_transactions: z.boolean(),
   /** The showcase shop, which is never deleted. */
-  is_demo: z.boolean(),
+  is_demo: z.boolean().default(false),
 });
 export const platformShopListSchema = z.object({
   items: z.array(platformShopSchema),

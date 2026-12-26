@@ -7,7 +7,7 @@ import { SettingsCard } from "@/features/shop/components/settings-card";
 
 import type { PlatformShop } from "../schema";
 import { DeleteShopModal } from "./delete-shop-modal";
-import { ShopStatusModal } from "./shop-status-modal";
+import { ShopStatusModal, type StatusChange } from "./shop-status-modal";
 
 const HAS_TRANSACTIONS =
   "Toko ini sudah punya transaksi, jadi tidak bisa dihapus. Nonaktifkan saja.";
@@ -21,11 +21,12 @@ function deleteBlock(shop: PlatformShop): string | null {
 
 /** Closing, reopening and deleting a shop. The API refuses what must not happen. */
 export function DangerZoneCard({ shop }: { shop: PlatformShop }) {
-  const [target, setTarget] = useState<PlatformShop["status"]>("suspended");
+  // Kept from the click: the dialog's words must not change as it closes on the new status.
+  const [change, setChange] = useState<StatusChange>("suspended");
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const ask = (status: PlatformShop["status"]) => {
-    setTarget(status);
+  const ask = (next: StatusChange) => {
+    setChange(next);
     setConfirming(true);
   };
   const open = shop.status === "active";
@@ -43,7 +44,11 @@ export function DangerZoneCard({ shop }: { shop: PlatformShop }) {
             Nonaktifkan toko
           </Button>
         ) : (
-          <Button variant="outline" className="min-h-10" onClick={() => ask("active")}>
+          <Button
+            variant="outline"
+            className="min-h-10"
+            onClick={() => ask(shop.suspended_reason === "overdue" ? "overdue" : "active")}
+          >
             Aktifkan kembali
           </Button>
         )}
@@ -72,8 +77,8 @@ export function DangerZoneCard({ shop }: { shop: PlatformShop }) {
         </p>
       )}
       <ShopStatusModal
-        shopId={shop.id}
-        target={target}
+        shop={shop}
+        change={change}
         open={confirming}
         onClose={() => setConfirming(false)}
       />

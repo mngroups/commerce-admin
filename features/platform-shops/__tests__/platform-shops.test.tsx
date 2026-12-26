@@ -38,6 +38,15 @@ describe("platform shops data", () => {
     expect(keys).toEqual(contractKeys("/v1/platform/shops/{id}/status", "put"));
   });
 
+  it("reads a shop detail from an API without the closing and showcase fields", () => {
+    const { suspended_reason, suspended_at, ...older } = SETTINGS;
+    expect(platformShopDetailSchema.parse({ ...older, has_transactions: false })).toMatchObject({
+      suspended_reason: null,
+      suspended_at: null,
+      is_demo: false,
+    });
+  });
+
   it("mirrors the answer of deleting a shop", () => {
     const path = "/v1/platform/shops/{id}";
     expect(Object.keys(deletedShopSchema.shape).sort()).toEqual(contractKeys(path, "delete"));

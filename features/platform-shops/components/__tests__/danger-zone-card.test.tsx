@@ -29,8 +29,11 @@ const closed = (reason: "operator" | "overdue"): PlatformShop => ({
 const HAS_TRANSACTIONS =
   "Toko ini sudah punya transaksi, jadi tidak bisa dihapus. Nonaktifkan saja.";
 const DEACTIVATE_COPY =
-  "Etalase toko langsung tidak bisa dibuka pembeli. MN berhenti menagih mulai hari ini; hari yang sudah berjalan tetap ditagih. Penjual masih bisa masuk dan melihat riwayat.";
-const ACTIVATE_COPY = "Etalase toko bisa dibuka lagi dan tagihan berjalan lagi mulai hari ini.";
+  "Etalase toko “Toko Contoh” langsung tidak bisa dibuka pembeli. MN berhenti menagih mulai hari ini; hari yang sudah berjalan tetap ditagih. Penjual masih bisa masuk dan melihat riwayat. Pembeli yang pesanannya masih berjalan juga tidak bisa membuka halaman pesanannya.";
+const ACTIVATE_COPY =
+  "Etalase toko “Toko Contoh” bisa dibuka lagi dan tagihan berjalan lagi mulai hari ini.";
+const ACTIVATE_OVERDUE_COPY =
+  "Etalase toko “Toko Contoh” bisa dibuka pembeli lagi. Tagihan yang belum dibayar tetap berlaku, dan toko belum tampil di mall selama langganannya masih menunggak.";
 
 const card = () => screen.findByRole("region", { name: "Zona berbahaya" });
 const names = (region: HTMLElement) =>
@@ -127,12 +130,15 @@ describe("DangerZoneCard", () => {
     ).toBeInTheDocument();
   });
 
-  it("reopens a closed shop", async () => {
+  it.each([
+    ["an operator", "operator", ACTIVATE_COPY],
+    ["the overdue rules", "overdue", ACTIVATE_OVERDUE_COPY],
+  ] as const)("reopens a shop closed by %s, saying what follows", async (_by, reason, copy) => {
     actions.setPlatformShopStatusAction.mockResolvedValue(ok(PLATFORM_SHOP));
-    renderShop(<DangerZoneCard shop={closed("overdue")} />);
+    renderShop(<DangerZoneCard shop={closed(reason)} />);
     await user().click(await screen.findByRole("button", { name: "Aktifkan kembali" }));
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByText(ACTIVATE_COPY)).toBeInTheDocument();
+    expect(dialog.getByText(copy)).toBeInTheDocument();
     await user().click(dialog.getByRole("button", { name: "Aktifkan" }));
     await waitFor(() =>
       expect(actions.setPlatformShopStatusAction).toHaveBeenCalledWith("s1", "active")

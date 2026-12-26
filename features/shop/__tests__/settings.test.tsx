@@ -22,6 +22,14 @@ describe("shop settings data", () => {
     expect(shopSettingsSchema.parse(SETTINGS)).toEqual(SETTINGS);
   });
 
+  it("reads an answer from an API that does not say why a shop is closed", () => {
+    const { suspended_reason, suspended_at, ...older } = SETTINGS;
+    expect(shopSettingsSchema.parse(older)).toMatchObject({
+      suspended_reason: null,
+      suspended_at: null,
+    });
+  });
+
   it("reads and patches the settings", async () => {
     apiData.mockResolvedValue(SETTINGS);
     await getShopSettingsAction();
