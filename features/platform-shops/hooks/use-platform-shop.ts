@@ -4,16 +4,19 @@ import { ApiError, unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { PLATFORM_INVOICES_KEY } from "@/features/platform-billing/hooks/use-platform-invoices";
 import type { ShopLocation } from "@/features/shop/location-schema";
 import { shopKey, useShopId } from "@/features/shop/shop-context";
 import { toast } from "@/lib/toast";
 import {
   changeSubscriptionAction,
+  createSetupInvoiceAction,
   deletePlatformShopAction,
   getPlatformLocationAction,
   getPlatformShopAction,
   getSubscriptionAction,
   listPlansAction,
+  openShopAction,
   setPlatformLocationAction,
   setPlatformSandboxAction,
   setPlatformShopStatusAction,
@@ -21,7 +24,13 @@ import {
 } from "../actions/platform-shops.actions";
 
 import type { PlatformShop } from "../schema";
-import type { ChangeSubscriptionBody, StartSubscriptionBody } from "../subscription-schema";
+import type {
+  ChangeSubscriptionBody,
+  OpenShopBody,
+  SetupInvoiceBody,
+  StartSubscriptionBody,
+  Subscription,
+} from "../subscription-schema";
 import { PLATFORM_SHOPS_KEY } from "./use-platform-shops";
 
 /** A refusal that means the shop is not what the page shows: changed (409) or gone (404). */
@@ -61,7 +70,7 @@ export function usePlans(enabled = true) {
   });
 }
 
-function useSubscriptionMutation<B>(id: string, call: (body: B) => Promise<unknown>) {
+function useSubscriptionMutation<B>(id: string, call: (body: B) => Promise<Subscription>) {
   const orgId = useShopId();
   const qc = useQueryClient();
   const refresh = () =>
@@ -87,6 +96,34 @@ export function useStartSubscription(id: string) {
 export function useChangeSubscription(id: string) {
   return useSubscriptionMutation(id, async (body: ChangeSubscriptionBody) =>
     unwrapServerAction(await changeSubscriptionAction(id, body))
+  );
+}
+
+/**
+ * Setup billing and opening. A refusal is left to the dialog to show (`error`); either way the
+ * shop and its subscription are read again, since they are what the API judged.
+ */
+function useSetupMutation<B, R>(id: string, call: (body: B) => Promise<R>) {
+  const orgId = useShopId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: B) => call(body),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: platformShopKey(orgId, id) });
+      void qc.invalidateQueries({ queryKey: shopKey(orgId, PLATFORM_INVOICES_KEY) });
+    },
+  });
+}
+
+export function useCreateSetupInvoice(id: string) {
+  return useSetupMutation(id, async (body: SetupInvoiceBody) =>
+    unwrapServerAction(await createSetupInvoiceAction(id, body))
+  );
+}
+
+export function useOpenShop(id: string) {
+  return useSetupMutation(id, async (body: OpenShopBody) =>
+    unwrapServerAction(await openShopAction(id, body))
   );
 }
 

@@ -59,7 +59,7 @@ export function ShopDetailPage({ id }: { id: string }) {
         back={BACK}
         linkComponent={Link}
       />
-      <SubscriptionCard shopId={shop.id} />
+      <SubscriptionCard shop={shop} />
       <OwnersCard shopId={shop.id} />
       <LocationCard shopId={shop.id} />
       <ProtectionCard shopId={shop.id} />

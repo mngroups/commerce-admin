@@ -346,16 +346,20 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       {
         text: "Isi “Email pemilik (opsional)” dan “Nama pemilik” jika klien perlu masuk sendiri. Password sementaranya tampil sekali: salin dan berikan ke klien.",
       },
-      { text: "Buka toko lewat “Lihat detail”." },
       {
-        text: "Di kartu langganan, tekan “Mulai langganan”, pilih paket, lalu uji coba atau aktif.",
+        text: "Buka halaman toko lewat “Lihat detail”. Toko baru masih disiapkan: di kartu langganan, tekan “Buat tagihan setup”, lalu terbitkan drafnya di “Tagihan toko”.",
       },
-      { text: "Untuk mengganti paket nanti, tekan “Ganti paket”." },
+      {
+        text: "Setelah toko siap, tekan “Buka toko”. Kalau setup belum lunas, centang “Buka walau setup belum lunas”.",
+      },
+      {
+        text: "Untuk toko yang belum punya paket, tekan “Mulai langganan”. Untuk mengganti paket nanti, tekan “Ganti paket”.",
+      },
       { text: "Untuk fee mall khusus toko itu, tekan “Ubah fee mall”." },
       { text: "Atur lokasi layanan toko dengan “Ubah lokasi”." },
     ],
     notes: [
-      "Uji coba berlaku satu bulan.",
+      "Uji coba berlaku satu bulan, dihitung sejak toko dibuka. Toko dalam Mode uji tidak bisa dibuka.",
       "Di halaman toko, kartu “Pemilik” dipakai untuk “Tambah pemilik” atau “Cabut” aksesnya.",
     ],
   },

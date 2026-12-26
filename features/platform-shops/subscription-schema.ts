@@ -1,13 +1,25 @@
 import { z } from "zod";
 
+import { invoiceSchema } from "@/features/billing/schema";
+
 import { PLAN_CODES, SUBSCRIPTION_STATUSES } from "@/features/plan/schema";
 import { planListSchema, planViewSchema } from "@/features/platform-plans/schema";
+
+/** Where a shop's setup bill stands; `none` = not billed yet, `waived` = nothing to pay. */
+export const SETUP_STATES = ["none", "unpaid", "partial", "paid", "waived"] as const;
+export type SetupState = (typeof SETUP_STATES)[number];
 
 /** GET/POST/PATCH /v1/platform/shops/{id}/subscription (GET answers null without one). */
 export const subscriptionSchema = z.object({
   id: z.string(),
   plan_code: z.enum(PLAN_CODES),
   status: z.enum(SUBSCRIPTION_STATUSES),
+  /** Missing from an API without setup: the screens then say and offer nothing about it. */
+  setup_state: z.enum(SETUP_STATES).optional(),
+  /** When the shop was opened: by "Buka toko", or a direct start or restart. */
+  opened_at: z.string().nullable().default(null),
+  /** "Buka toko" was pressed before setup was paid; `false` does not mean it is paid now. */
+  opened_unpaid: z.boolean().nullable().default(null),
   current_period_start: z.string(),
   current_period_end: z.string(),
   activated_at: z.string().nullable(),
@@ -41,3 +53,16 @@ export type ChangeSubscriptionBody = {
   status?: "active" | "cancelled";
   mall_fee_bps_override?: number | null;
 };
+
+/** POST /v1/platform/shops/{id}/setup-invoice: the lines beyond the agreed setup price. */
+export type SetupExtra = { description: string; amount: number };
+export type SetupInvoiceBody = { split: boolean; extras: SetupExtra[] };
+/** The new drafts (one, or two halves); none when there was nothing to bill. */
+export const setupInvoiceResultSchema = z.object({
+  items: z.array(invoiceSchema),
+  setup_state: z.enum(SETUP_STATES),
+});
+export type SetupInvoiceResult = z.infer<typeof setupInvoiceResultSchema>;
+
+/** POST /v1/platform/shops/{id}/open. */
+export type OpenShopBody = { accept_unpaid?: true };

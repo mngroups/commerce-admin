@@ -59,6 +59,26 @@ describe("platform shop detail actions", () => {
     ]);
   });
 
+  it("bills setup and opens a shop, keeping the API's refusal", async () => {
+    apiData.mockResolvedValue({ items: [], setup_state: "waived" });
+    const body = { split: false, extras: [{ description: "Foto", amount: 1000 }] };
+    expect(await actions.createSetupInvoiceAction(ID, body)).toMatchObject({ ok: true });
+    expect(apiData.mock.calls[0].slice(0, 2)).toEqual([
+      "/v1/platform/shops/s1/setup-invoice",
+      { method: "POST", body: JSON.stringify(body) },
+    ]);
+    apiData.mockClear();
+    apiData.mockRejectedValue(new ApiError("Setup belum lunas", 409, 409));
+    expect(await actions.openShopAction(ID, {})).toMatchObject({
+      ok: false,
+      error: { message: "Setup belum lunas", status: 409 },
+    });
+    expect(apiData.mock.calls[0].slice(0, 2)).toEqual([
+      "/v1/platform/shops/s1/open",
+      { method: "POST", body: "{}" },
+    ]);
+  });
+
   it("closes and reopens a shop", async () => {
     const shop = { ...SETTINGS, status: "suspended", has_transactions: false };
     apiData.mockResolvedValue(shop);

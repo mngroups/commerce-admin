@@ -27,10 +27,13 @@ import {
 } from "../schema";
 import {
   type ChangeSubscriptionBody,
+  type OpenShopBody,
   type Plan,
   planListSchema,
+  type SetupInvoiceBody,
   type StartSubscriptionBody,
   type Subscription,
+  setupInvoiceResultSchema,
   subscriptionSchema,
 } from "../subscription-schema";
 
@@ -86,6 +89,28 @@ export async function changeSubscriptionAction(id: string, body: ChangeSubscript
     apiData(
       `${shopPath(id)}/subscription`,
       { method: "PATCH", body: JSON.stringify(body) },
+      subscriptionSchema
+    )
+  );
+}
+
+/** Drafts the setup invoice (two when split), to be issued from "Tagihan toko". */
+export async function createSetupInvoiceAction(id: string, body: SetupInvoiceBody) {
+  return wrapServerAction(() =>
+    apiData(
+      `${shopPath(id)}/setup-invoice`,
+      { method: "POST", body: JSON.stringify(body) },
+      setupInvoiceResultSchema
+    )
+  );
+}
+
+/** Ends the preparation: the trial month starts now. */
+export async function openShopAction(id: string, body: OpenShopBody) {
+  return wrapServerAction(() =>
+    apiData(
+      `${shopPath(id)}/open`,
+      { method: "POST", body: JSON.stringify(body) },
       subscriptionSchema
     )
   );

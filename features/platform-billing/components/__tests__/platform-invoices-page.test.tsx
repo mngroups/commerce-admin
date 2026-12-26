@@ -164,6 +164,16 @@ describe("PlatformInvoicesPage", () => {
     expect(within(overdue).getByText("14 hari")).toBeInTheDocument();
   });
 
+  it("marks an overdue up-front invoice", async () => {
+    actions.getAttentionAction.mockResolvedValue({
+      trials_ended: [],
+      overdue: [{ ...ATTENTION.overdue[0], kind: "upfront" }],
+    });
+    renderShop(<PlatformInvoicesPage />);
+    const overdue = await screen.findByRole("region", { name: "Lewat jatuh tempo" });
+    expect(within(overdue).getByText("Di muka")).toBeInTheDocument();
+  });
+
   it("hides the attention panel when nothing needs action", async () => {
     renderShop(<PlatformInvoicesPage />);
     await screen.findByText("OMZ/2612/0001");

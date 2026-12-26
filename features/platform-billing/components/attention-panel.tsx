@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { INVOICE_KIND_LABELS } from "@/features/billing/schema";
 import { formatDate } from "@/lib/format";
 import { formatRupiah } from "@/lib/money";
 import { PLATFORM_TIMEZONE } from "@/lib/timezone";
@@ -46,7 +47,14 @@ export function AttentionPanel() {
           {data.overdue.map((o) => (
             <li key={o.invoice_id} className="min-w-0 space-y-0.5">
               <div className="flex min-w-0 flex-wrap justify-between gap-x-3">
-                <span className="font-medium break-all">{o.number}</span>
+                <span className="min-w-0 font-medium break-all">
+                  {o.number}
+                  {o.kind === "upfront" && (
+                    <span className="ml-2 font-normal text-muted-foreground">
+                      {INVOICE_KIND_LABELS.upfront}
+                    </span>
+                  )}
+                </span>
                 <span>{formatRupiah(o.total)}</span>
               </div>
               <div className="flex min-w-0 flex-wrap justify-between gap-x-3">

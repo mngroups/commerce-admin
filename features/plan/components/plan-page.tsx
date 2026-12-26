@@ -1,6 +1,6 @@
 "use client";
 
-import { PageHeader, Skeleton, StatusLabel } from "@mono/ui";
+import { InfoNote, PageHeader, Skeleton, StatusLabel } from "@mono/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ListError } from "@/components/list-states";
@@ -56,6 +56,12 @@ function CurrentPlan({ data }: { data: ShopPlan }) {
   const state = status ? SUBSCRIPTION_STATUS_LABELS[status] : null;
   return (
     <SettingsCard id="plan-current" title="Paket kamu">
+      {status === "setup" && (
+        <InfoNote
+          className="mb-3"
+          description="Toko sedang disiapkan. Gratis 1 bulan dimulai saat toko dibuka."
+        />
+      )}
       <dl className="divide-y">
         <Row label="Paket">{plan.name}</Row>
         {state && (
