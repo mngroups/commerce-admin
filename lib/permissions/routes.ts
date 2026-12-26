@@ -31,5 +31,6 @@ export const ROUTE_PERMISSIONS: RoutePermissions = {
   "/platform/tema": ["platform.shop:manage"],
   "/platform/tagihan": ["platform.billing:manage"],
   "/platform/add-ons": ["platform.addon:manage"],
+  "/platform/paket": ["platform.plan:manage"],
   "/add-ons": ["shop.addon:manage"],
 };

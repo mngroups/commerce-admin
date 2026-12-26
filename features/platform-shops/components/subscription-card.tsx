@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { SettingsCard } from "@/features/shop/components/settings-card";
 import { formatFeeBps, SUBSCRIPTION_STATUS_LABELS } from "@/lib/fee";
 import { formatDate } from "@/lib/format";
+import { formatRupiah } from "@/lib/money";
 import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 import { toast } from "@/lib/toast";
 
@@ -15,6 +16,8 @@ import { ChangePlanModal } from "./change-plan-modal";
 import { FeeOverrideModal } from "./fee-override-modal";
 
 const MODES = ["plan", "fee", "cancel"] as const;
+/** Stable while the plans load, so the change modal is not reset on each render. */
+const NO_PLANS: Plan[] = [];
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -41,6 +44,15 @@ function SubscriptionLines({ sub, plan }: { sub: Subscription; plan: Plan | unde
         <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
       </Row>
       <Row label="Periode berakhir">{formatDate(sub.current_period_end, PLATFORM_TIMEZONE)}</Row>
+      {sub.agreed_monthly_price !== undefined && (
+        <>
+          <Row label="Harga bulanan disepakati">{formatRupiah(sub.agreed_monthly_price)}</Row>
+          <Row label="Harga tahunan disepakati">
+            {sub.agreed_annual_price == null ? "Belum ada" : formatRupiah(sub.agreed_annual_price)}
+          </Row>
+          <Row label="Biaya setup disepakati">{formatRupiah(sub.agreed_setup_price ?? 0)}</Row>
+        </>
+      )}
       <Row label="Fee mall">{feeText(sub, plan)}</Row>
     </dl>
   );
@@ -108,7 +120,8 @@ export function SubscriptionCard({ shopId }: { shopId: string }) {
         open={modal?.mode === "plan"}
         onClose={closeModal}
         current={live ? sub : null}
-        plans={plans.data ?? []}
+        plans={plans.data ?? NO_PLANS}
+        activated={Boolean(sub?.activated_at)}
       />
       {live && (
         <FeeOverrideModal

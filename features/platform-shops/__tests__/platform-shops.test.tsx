@@ -65,9 +65,11 @@ describe("platform shops data", () => {
     expect(apiData.mock.calls[0].slice(0, 2)).toEqual(["/v1/platform/orgs", { method: "GET" }]);
   });
 
-  it("starts a new shop on mulai unless another plan is chosen", () => {
+  it("needs a plan for a new shop", () => {
     const base = { org_id: ORG, slug: "toko-a", name: "Toko", owner_email: "", owner_name: "" };
-    expect(createShopFormSchema.parse({ ...base, domain: "" }).plan_code).toBe("mulai");
+    expect(createShopFormSchema.safeParse({ ...base, domain: "", plan_code: "" }).success).toBe(
+      false
+    );
     expect(
       createShopFormSchema.parse({ ...base, domain: "", plan_code: "multichannel" }).plan_code
     ).toBe("multichannel");
@@ -121,13 +123,21 @@ describe("platform shops data", () => {
       domain: "",
       owner_email: "",
       owner_name: "",
+      plan_code: "mulai",
       ...over,
     });
     expect(r.error?.issues.find((i) => i.path[0] === path)?.message).toBe(message);
   });
 
   it("builds the body, dropping an empty domain and an absent owner", () => {
-    const base = { slug: "toko-a", name: " A ", domain: "", owner_email: "", owner_name: "" };
+    const base = {
+      slug: "toko-a",
+      name: " A ",
+      domain: "",
+      owner_email: "",
+      owner_name: "",
+      plan_code: "mulai",
+    };
     expect(createShopFormSchema.parse({ ...base, org_id: ` ${ORG} ` })).toEqual({
       org_id: ORG,
       slug: "toko-a",

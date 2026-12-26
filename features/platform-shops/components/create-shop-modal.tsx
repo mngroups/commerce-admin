@@ -10,6 +10,7 @@ import { TemporaryPassword } from "@/features/staff/components/temporary-passwor
 import { toast } from "@/lib/toast";
 
 import { usePlatformOrgs } from "../hooks/use-platform-orgs";
+import { usePlans } from "../hooks/use-platform-shop";
 import { type CreatedInfo, useCreatePlatformShop } from "../hooks/use-platform-shops";
 import { type CreateShopBody, type CreateShopFormInput, createShopFormSchema } from "../schema";
 
@@ -20,14 +21,8 @@ const EMPTY: CreateShopFormInput = {
   domain: "",
   owner_email: "",
   owner_name: "",
-  plan_code: "mulai",
+  plan_code: "",
 };
-
-const PLAN_OPTIONS = [
-  { value: "mulai", label: "Mulai" },
-  { value: "tumbuh", label: "Tumbuh" },
-  { value: "multichannel", label: "Multi-channel" },
-];
 
 export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [owner, setOwner] = useState<{ name: string; password: string } | null>(null);
@@ -44,6 +39,14 @@ export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () 
     value: o.id,
     label: `${o.name} (${o.slug})`,
   }));
+  const plans = usePlans(open);
+  // Only a list just read is offered: not one that failed, or an outdated one being re-read.
+  const plansReady = plans.data !== undefined && !plans.isError;
+  const onSale = plansReady
+    ? plans.data
+        .filter((p) => p.active)
+        .sort((a, b) => a.monthly_price - b.monthly_price || a.code.localeCompare(b.code))
+    : [];
   const form = useForm<CreateShopFormInput, unknown, CreateShopBody>({
     resolver: zodResolver(createShopFormSchema),
     mode: "onChange",
@@ -56,6 +59,17 @@ export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () 
     setOwner(null);
     if (open) form.reset(EMPTY);
   }, [open, form]);
+  // The cheapest plan on sale unless the operator's choice is still sold.
+  const chosen = form.watch("plan_code");
+  const cheapest = onSale[0]?.code;
+  const chosenSold = onSale.some((p) => p.code === chosen);
+  useEffect(() => {
+    if (open && plansReady && !chosenSold) {
+      // `reset`, not `setValue`: the draft keeps every named change, and this is not typing.
+      form.reset({ ...form.getValues(), plan_code: cheapest ?? "" }, { keepDefaultValues: true });
+      void form.trigger("plan_code");
+    }
+  }, [open, plansReady, chosenSold, cheapest, form]);
   // The name's rule depends on the email: show it as soon as an email is typed.
   const ownerEmail = form.watch("owner_email");
   useEffect(() => {
@@ -101,7 +115,7 @@ export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () 
       confirmLabel="Simpan"
       cancelLabel="Batal"
       onConfirm={submit}
-      confirmDisabled={!isValid || !isDirty}
+      confirmDisabled={!isValid || !isDirty || !plansReady}
       loading={create.isPending}
     >
       <Form {...plain}>
@@ -125,12 +139,23 @@ export function CreateShopModal({ open, onClose }: { open: boolean; onClose: () 
               </div>
             )}
           </div>
-          <FloatingSelect
-            control={plain.control}
-            name="plan_code"
-            label="Paket"
-            options={PLAN_OPTIONS}
-          />
+          <div className="space-y-1">
+            <FloatingSelect
+              control={plain.control}
+              name="plan_code"
+              label="Paket"
+              options={onSale.map((p) => ({ value: p.code, label: p.name }))}
+              loading={plans.isPending}
+            />
+            {plans.isError && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-destructive">Daftar paket tidak bisa dimuat</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => plans.refetch()}>
+                  Coba lagi
+                </Button>
+              </div>
+            )}
+          </div>
           <FloatingInput
             control={plain.control}
             name="slug"

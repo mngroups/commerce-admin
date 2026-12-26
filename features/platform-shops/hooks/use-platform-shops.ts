@@ -12,6 +12,7 @@ import {
   listPlatformShopsAction,
 } from "../actions/platform-shops.actions";
 import type { CreateShopBody, PlatformShopListParams } from "../schema";
+import { plansKey } from "./use-platform-shop";
 
 /** Keyed under the active org too: the permission to see this list belongs to it. */
 export const PLATFORM_SHOPS_KEY = "platform-shops";
@@ -66,6 +67,8 @@ export function useCreatePlatformShop(
     onSuccess: refresh,
     onError: (error) => {
       toast.error(getErrorMessage(error));
+      // A refused plan may have just gone off sale: offer what is sold now.
+      void qc.invalidateQueries({ queryKey: plansKey(shopId) });
     },
   });
 }

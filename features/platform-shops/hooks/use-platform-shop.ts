@@ -49,10 +49,13 @@ export function useSubscription(id: string) {
   });
 }
 
-export function usePlans() {
+export const plansKey = (orgId: string) => shopKey(orgId, "platform-plans");
+
+export function usePlans(enabled = true) {
   const orgId = useShopId();
   return useQuery({
-    queryKey: shopKey(orgId, "platform-plans"),
+    enabled,
+    queryKey: plansKey(orgId),
     queryFn: () => listPlansAction(),
     staleTime: 60_000,
   });
@@ -68,8 +71,9 @@ function useSubscriptionMutation<B>(id: string, call: (body: B) => Promise<unkno
     onSuccess: refresh,
     onError: (error) => {
       toast.error(getErrorMessage(error));
-      // A refusal usually means the subscription changed meanwhile: show what it is now.
+      // A refusal usually means the subscription or a plan changed meanwhile: show them as now.
       void refresh();
+      void qc.invalidateQueries({ queryKey: plansKey(orgId) });
     },
   });
 }
