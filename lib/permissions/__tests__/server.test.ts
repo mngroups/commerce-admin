@@ -39,7 +39,7 @@ describe("permissions/server", () => {
       permissions: ["platform.shop:manage", "shop.order:view"],
     });
     expect(await canAccessRoute("/platform")).toBe(true);
-    expect(await resolveLandingRoute()).toBe("/platform");
+    expect(await resolveLandingRoute()).toBe("/platform/dashboard");
   });
 
   it("lands a billing-only operator on Tagihan toko", async () => {

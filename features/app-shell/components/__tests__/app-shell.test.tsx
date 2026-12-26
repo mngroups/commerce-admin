@@ -298,12 +298,36 @@ describe("AppShell", () => {
   });
 
   it("puts the Platform group first, with only the screens the operator may open", () => {
-    renderShell(["platform.billing:manage"]);
+    renderShell(["platform.billing:manage", "shop.order:view"]);
     const entries = within(screen.getByRole("navigation", { name: "Menu" }))
       .getAllByText(/./)
       .map((el) => el.textContent);
     expect(entries[0]).toBe("Tagihan toko");
     expect(group("Platform").queryByText("Dashboard Platform")).not.toBeInTheDocument();
+  });
+
+  it("gives an operator without a shop a flat platform menu, no seller Dashboard", () => {
+    renderShell(ALL.filter((p) => p.startsWith("platform.")));
+    const entries = within(screen.getByRole("navigation", { name: "Menu" }))
+      .getAllByText(/./)
+      .map((el) => el.textContent);
+    expect(entries).toEqual([
+      "Dashboard Platform",
+      "Daftar toko",
+      "Tagihan toko",
+      "Paket & harga",
+      "Add-ons toko",
+      "Tema toko",
+      "Panduan",
+    ]);
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(mobileTabs()).toEqual(["Dashboard", "Toko", "Tagihan", "Add-ons"]);
+  });
+
+  it("keeps the seller menu while permissions are unknown", () => {
+    renderShell(null);
+    expect(group("Penjualan").getByText("Pesanan")).toBeInTheDocument();
+    expect(mobileTabs()).toEqual(["Dashboard", "Pesanan", "Produk", "Pelanggan"]);
   });
 
   it("shows no Platform group to a seller", () => {

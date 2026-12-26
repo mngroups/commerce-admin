@@ -275,11 +275,11 @@ describe("protected layout", () => {
     render(await ProtectedLayout({ children: <p>page</p> }));
     expect(screen.getByText("Belum ada toko untuk akun ini")).toHaveAttribute(
       "data-operator",
-      "/platform"
+      "/platform/dashboard"
     );
     cleanup();
     server.canAccessRoute.mockImplementation(
-      async (path: string) => path !== "/platform" && path !== "/platform/toko"
+      async (path: string) => path !== "/platform/dashboard" && path !== "/platform/toko"
     );
     getActiveShop.mockResolvedValue({ shop: null, shops: [], orgWide: false });
     render(await ProtectedLayout({ children: <p>page</p> }));

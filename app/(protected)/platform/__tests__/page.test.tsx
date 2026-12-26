@@ -1,27 +1,11 @@
-import { notFound } from "next/navigation";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { redirect } from "next/navigation";
+import { describe, expect, it } from "vitest";
 
-vi.mock("@/features/platform-overview/components/platform-overview-page", () => ({
-  PlatformOverviewPage: () => null,
-}));
-
-const { default: Page } = await import("../page");
+import Page from "../page";
 
 describe("/platform", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.clearAllMocks();
-  });
-
-  it("is not found in a single-shop deployment", () => {
-    vi.stubEnv("SINGLE_SHOP", "true");
+  it("sends the old address to the Dashboard Platform", () => {
     Page();
-    expect(notFound).toHaveBeenCalled();
-  });
-
-  it("renders the dashboard otherwise", () => {
-    vi.stubEnv("SINGLE_SHOP", "false");
-    expect(Page()).toBeTruthy();
-    expect(notFound).not.toHaveBeenCalled();
+    expect(redirect).toHaveBeenCalledWith("/platform/dashboard");
   });
 });
