@@ -35,6 +35,15 @@ describe("PlanPage", () => {
     expect(within(plan).getByText("3 %")).toBeInTheDocument();
   });
 
+  it("shows a shop being prepared without a period end", async () => {
+    getShopPlanAction.mockResolvedValue({ ...SHOP_PLAN, status: "setup" });
+    renderShop(<PlanPage />);
+    const plan = await section("Paket kamu");
+    expect(within(plan).getByText("Penyiapan")).toBeInTheDocument();
+    expect(within(plan).queryByText("Periode berakhir")).not.toBeInTheDocument();
+    expect(within(plan).queryByText("15 Jan 2027")).not.toBeInTheDocument();
+  });
+
   it("lists the count limits and every catalog feature with the plan that unlocks it", async () => {
     renderShop(<PlanPage />);
     const limits = await section("Batas paket");

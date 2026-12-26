@@ -13,7 +13,14 @@ import { payWithSnap } from "@/lib/payments/snap";
 import type { ShopTimezone } from "@/lib/timezone";
 
 import { INVOICES_KEY, useInvoice, usePayInvoice } from "../hooks/use-invoices";
-import { canPay, type Invoice, invoiceStatus, LINE_KIND_LABELS, subjectText } from "../schema";
+import {
+  canPay,
+  INVOICE_KIND_LABELS,
+  type Invoice,
+  invoiceStatus,
+  LINE_KIND_LABELS,
+  subjectText,
+} from "../schema";
 
 const dateOr = (iso: string | null, tz: ShopTimezone) => (iso ? formatDate(iso, tz) : "–");
 
@@ -30,7 +37,10 @@ function DetailSkeleton() {
 export function Facts({ invoice, timezone }: { invoice: Invoice; timezone: ShopTimezone }) {
   const { label, tone } = invoiceStatus(invoice);
   const facts: [string, string][] = [
-    [invoice.kind === "addon" ? "Add-on" : "Periode", subjectText(invoice)],
+    [
+      invoice.kind === "monthly" ? "Periode" : INVOICE_KIND_LABELS[invoice.kind],
+      subjectText(invoice),
+    ],
     ["Terbit", dateOr(invoice.issued_at, timezone)],
     ["Jatuh tempo", dateOr(invoice.due_at, timezone)],
   ];

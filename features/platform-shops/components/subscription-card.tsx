@@ -43,7 +43,10 @@ function SubscriptionLines({ sub, plan }: { sub: Subscription; plan: Plan | unde
       <Row label="Status">
         <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
       </Row>
-      <Row label="Periode berakhir">{formatDate(sub.current_period_end, PLATFORM_TIMEZONE)}</Row>
+      {/* A shop being prepared has no period yet. */}
+      {sub.status !== "setup" && (
+        <Row label="Periode berakhir">{formatDate(sub.current_period_end, PLATFORM_TIMEZONE)}</Row>
+      )}
       {sub.agreed_monthly_price !== undefined && (
         <>
           <Row label="Harga bulanan disepakati">{formatRupiah(sub.agreed_monthly_price)}</Row>

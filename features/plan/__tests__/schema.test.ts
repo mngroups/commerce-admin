@@ -44,6 +44,11 @@ describe("shop plan schema mirrors the API", () => {
     );
   });
 
+  it("accepts a shop being prepared", () => {
+    const setup = { ...SHOP_PLAN, status: "setup" };
+    expect(shopPlanSchema.parse(setup)).toEqual(setup);
+  });
+
   it("accepts a shop without a plan", () => {
     const none = {
       ...SHOP_PLAN,

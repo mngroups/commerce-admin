@@ -96,6 +96,23 @@ describe("platform overview", () => {
     ]);
   });
 
+  it("adds the shops being prepared only to the plans that have some", async () => {
+    getPlatformOverviewAction.mockResolvedValue({
+      ...OVERVIEW,
+      shops_by_plan: [
+        ...OVERVIEW.shops_by_plan,
+        { plan_code: "tumbuh", status: "setup", count: 4 },
+      ],
+    });
+    render();
+    const rows = within(await tile("plans")).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Mulai7 aktif · 3 trial",
+      "Tumbuh0 aktif · 0 trial · 4 penyiapan",
+      "Multi-channel2 aktif · 0 trial",
+    ]);
+  });
+
   it("does not link the overdue tile without the billing permission", async () => {
     render(["platform.shop:manage"]);
     expect(within(await tile("overdue")).queryByRole("link")).not.toBeInTheDocument();

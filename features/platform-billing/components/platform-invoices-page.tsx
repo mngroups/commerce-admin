@@ -26,6 +26,7 @@ import {
   InvoiceSubject,
 } from "@/features/billing/components/invoices-page";
 import {
+  INVOICE_KIND_LABELS,
   INVOICE_KINDS,
   INVOICE_STATUSES,
   type Invoice,
@@ -177,8 +178,7 @@ function KindFilter({
           label="Jenis"
           options={[
             { value: ALL, label: "Semua jenis" },
-            { value: "monthly", label: "Bulanan" },
-            { value: "addon", label: "Add-on" },
+            ...INVOICE_KINDS.map((k) => ({ value: k, label: INVOICE_KIND_LABELS[k] })),
           ]}
         />
       </div>

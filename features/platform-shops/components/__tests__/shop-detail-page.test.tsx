@@ -308,6 +308,38 @@ describe("ShopDetailPage — subscription", () => {
     expect(within(sub).queryByRole("button", { name: "Aktifkan" })).not.toBeInTheDocument();
   });
 
+  it("shows a shop being prepared without a period end or Aktifkan", async () => {
+    actions.getSubscriptionAction.mockResolvedValue({ ...SUBSCRIPTION, status: "setup" });
+    renderShop(<ShopDetailPage id="s1" />);
+    const sub = await card();
+    expect(await within(sub).findByText("Penyiapan")).toBeInTheDocument();
+    expect(within(sub).queryByText("Periode berakhir")).not.toBeInTheDocument();
+    expect(within(sub).queryByText("15 Jan 2027")).not.toBeInTheDocument();
+    expect(within(sub).queryByRole("button", { name: "Aktifkan" })).not.toBeInTheDocument();
+    expect(within(sub).getByRole("button", { name: "Batalkan langganan" })).toBeInTheDocument();
+  });
+
+  it("changes the plan of a shop being prepared without asking to activate it", async () => {
+    actions.getSubscriptionAction.mockResolvedValue({ ...SUBSCRIPTION, status: "setup" });
+    actions.startSubscriptionAction.mockResolvedValue(ok(SUBSCRIPTION));
+    const dialog = await openPlanModal();
+    await user().click(dialog.getByRole("combobox", { name: /status/i }));
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual([
+      "Penyiapan (uji coba mulai saat toko dibuka)",
+    ]);
+    await user().keyboard("{Escape}");
+    const monthly = dialog.getByRole("textbox", { name: "Harga bulanan disepakati" });
+    await user().clear(monthly);
+    await user().type(monthly, "150000");
+    await user().click(dialog.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.startSubscriptionAction).toHaveBeenCalledWith(
+        "s1",
+        expect.objectContaining({ status: "trial" })
+      )
+    );
+  });
+
   it("cancels after confirming", async () => {
     actions.changeSubscriptionAction.mockResolvedValue(
       ok({ ...SUBSCRIPTION, status: "cancelled" })

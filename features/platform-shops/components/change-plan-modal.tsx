@@ -41,13 +41,22 @@ function agreedPrices(code: string, current: Subscription | null, plans: Plan[])
   };
 }
 
+const STATUS_OPTIONS = [
+  { value: "trial", label: "Uji coba (1 bulan)" },
+  { value: "active", label: "Aktif" },
+];
+/** A shop being prepared stays so on `trial`, and the API refuses `active` until it is opened. */
+const SETUP_STATUS_OPTIONS = [
+  { value: "trial", label: "Penyiapan (uji coba mulai saat toko dibuka)" },
+];
+
 /**
  * Starts from the current subscription: a paying shop stays active and a negotiated fee stays,
  * so changing only the plan never silently restarts a trial or drops the deal rate.
  */
 const initial = (current: Subscription | null, plans: Plan[]): Input => ({
   plan_code: current?.plan_code ?? "",
-  status: current && current.status !== "trial" ? "active" : "trial",
+  status: !current || ["setup", "trial"].includes(current.status) ? "trial" : "active",
   fee: feeBpsToText(current?.mall_fee_bps_override ?? null),
   ...agreedPrices(current?.plan_code ?? "", current, plans),
 });
@@ -176,10 +185,7 @@ export function ChangePlanModal({
             control={plain.control}
             name="status"
             label="Status"
-            options={[
-              { value: "trial", label: "Uji coba (1 bulan)" },
-              { value: "active", label: "Aktif" },
-            ]}
+            options={current?.status === "setup" ? SETUP_STATUS_OPTIONS : STATUS_OPTIONS}
           />
           <div className="space-y-1">
             <FloatingInput
