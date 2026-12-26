@@ -14,7 +14,15 @@ const { CategoryPicker } = await import("../category-picker");
 
 const user = userEvent.setup();
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const item = (n: number) => ({ id: id(n), name: `Produk ${n}` });
+const item = (n: number) => ({
+  id: id(n),
+  name: `Produk ${n}`,
+  price_min: 10_000,
+  price_max: n === 2 ? 15_000 : 10_000,
+  stock_total: n,
+  cover_url: null,
+  media: [],
+});
 
 describe("ProductPicker", () => {
   beforeEach(() => {
@@ -47,10 +55,37 @@ describe("ProductPicker", () => {
     expect(screen.getByText("Maksimal 12 produk")).toBeInTheDocument();
   });
 
-  it("searches by name", async () => {
+  it("shows each product's price and stock", async () => {
     renderShop(<ProductPicker value={[]} onChange={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Pilih produk" }));
-    await user.type(await screen.findByLabelText("Cari produk"), "kopi{Enter}");
+    const row = (await screen.findByRole("checkbox", { name: "Produk 2" })).closest("label");
+    expect(row).toHaveTextContent(/Rp\s?10\.000 – Rp\s?15\.000/);
+    expect(row).toHaveTextContent("Stok 2");
+  });
+
+  it("marks a product that is out of stock", async () => {
+    products.listProductsAction.mockResolvedValue({
+      items: [{ ...item(1), stock_total: 0 }],
+      total: 1,
+    });
+    renderShop(<ProductPicker value={[]} onChange={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Pilih produk" }));
+    expect(await screen.findByText("Stok habis")).toBeInTheDocument();
+  });
+
+  it("counts the pick and clears it", async () => {
+    renderShop(<ProductPicker value={[id(1), id(2)]} onChange={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Pilih produk" }));
+    expect(await screen.findByText("2 dari 12 dipilih")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Kosongkan" }));
+    expect(screen.getByText("0 dari 12 dipilih")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Produk 1" })).not.toBeChecked();
+  });
+
+  it("searches by name as you type", async () => {
+    renderShop(<ProductPicker value={[]} onChange={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Pilih produk" }));
+    await user.type(await screen.findByLabelText("Cari produk"), "kopi");
     await waitFor(() =>
       expect(products.listProductsAction).toHaveBeenLastCalledWith(
         expect.objectContaining({ search: "kopi", status: "active" })
