@@ -7,14 +7,18 @@ import {
   LayoutDashboard,
   Megaphone,
   Package,
+  Palette,
+  ReceiptText,
   Settings,
   ShoppingBag,
   Sparkles,
+  Store,
+  Tags,
   Users,
 } from "lucide-react";
 
 /** MN operators' Dashboard Platform: hidden in a single-shop deployment. */
-export const PLATFORM_HREF = "/platform";
+export const PLATFORM_HREF = "/platform/dashboard";
 
 /** The platform (MN operator) shop list: hidden in a single-shop deployment. */
 export const PLATFORM_SHOPS_HREF = "/platform/toko";
@@ -62,6 +66,18 @@ export const SAAS_ONLY_HREFS: readonly string[] = [
   PLATFORM_PLANS_HREF,
 ];
 
+/** The MN operator screens, daily work first. */
+const PLATFORM_ITEMS: AppShellNavItem[] = [
+  { label: "Dashboard Platform", href: PLATFORM_HREF, icon: LayoutDashboard },
+  { label: "Daftar toko", href: PLATFORM_SHOPS_HREF, icon: Store },
+  { label: "Tagihan toko", href: PLATFORM_BILLING_HREF, icon: ReceiptText },
+  { label: "Paket & harga", href: PLATFORM_PLANS_HREF, icon: Tags },
+  { label: "Add-ons toko", href: PLATFORM_ADDONS_HREF, icon: Sparkles },
+  { label: "Tema toko", href: PLATFORM_THEMES_HREF, icon: Palette },
+];
+
+const GUIDE_ITEM: AppShellNavItem = { label: "Panduan", href: GUIDE_HREF, icon: BookOpen };
+
 /**
  * Sidebar entries, top to bottom, grouped by module so project 5 can add a "Channel" group
  * without reshaping the menu. The order is also the post-login landing order: "/" sends the
@@ -75,14 +91,7 @@ export const MENU_ITEMS: AppShellEntry[] = [
     id: "platform",
     label: "Platform",
     icon: Building2,
-    children: [
-      { label: "Dashboard Platform", href: PLATFORM_HREF },
-      { label: "Daftar toko", href: PLATFORM_SHOPS_HREF },
-      { label: "Paket & harga", href: PLATFORM_PLANS_HREF },
-      { label: "Tagihan toko", href: PLATFORM_BILLING_HREF },
-      { label: "Tema toko", href: PLATFORM_THEMES_HREF },
-      { label: "Add-ons toko", href: PLATFORM_ADDONS_HREF },
-    ],
+    children: PLATFORM_ITEMS.map(({ label, href }) => ({ label, href })),
   },
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Analisis", href: ANALYTICS_HREF, icon: BarChart3 },
@@ -134,7 +143,7 @@ export const MENU_ITEMS: AppShellEntry[] = [
       { label: "Tagihan", href: "/pengaturan/tagihan" },
     ],
   },
-  { label: "Panduan", href: GUIDE_HREF, icon: BookOpen },
+  GUIDE_ITEM,
 ];
 
 /** Mobile bottom-nav tabs: the pages a seller opens every day. */
@@ -143,4 +152,18 @@ export const BOTTOM_NAV_ITEMS: AppShellNavItem[] = [
   { label: "Pesanan", href: "/pesanan", icon: ShoppingBag },
   { label: "Produk", href: "/produk", icon: Package },
   { label: "Pelanggan", href: "/pelanggan", icon: Users },
+];
+
+/**
+ * The sidebar of an operator without a shop: the platform screens as plain entries with icons,
+ * because a single group would only open a second column beside a nearly empty rail.
+ */
+export const OPERATOR_MENU_ITEMS: AppShellEntry[] = [...PLATFORM_ITEMS, GUIDE_ITEM];
+
+/** Mobile bottom-nav tabs of an operator without a shop; the rest sits under Pengaturan. */
+export const OPERATOR_BOTTOM_NAV_ITEMS: AppShellNavItem[] = [
+  { label: "Dashboard", href: PLATFORM_HREF, icon: LayoutDashboard },
+  { label: "Toko", href: PLATFORM_SHOPS_HREF, icon: Store },
+  { label: "Tagihan", href: PLATFORM_BILLING_HREF, icon: ReceiptText },
+  { label: "Add-ons", href: PLATFORM_ADDONS_HREF, icon: Sparkles },
 ];

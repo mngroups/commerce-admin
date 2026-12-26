@@ -1,13 +1,8 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
-import { PlatformOverviewPage } from "@/features/platform-overview/components/platform-overview-page";
-import { isSingleShop } from "@/lib/env";
+import { PLATFORM_HREF } from "@/features/app-shell/constants/menu-items";
 
-export const metadata: Metadata = { title: "Dashboard Platform" };
-
-/** SaaS only: a jual-putus deployment has one shop and no platform to sum up. */
+/** The Dashboard Platform's old address: kept for bookmarks and links. */
 export default function Page() {
-  if (isSingleShop()) notFound();
-  return <PlatformOverviewPage />;
+  redirect(PLATFORM_HREF);
 }

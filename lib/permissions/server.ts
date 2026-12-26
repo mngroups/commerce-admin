@@ -4,11 +4,7 @@ import { isRedirectError } from "@mono/auth";
 import { createPermissionGate } from "@mono/auth/server";
 import { cache } from "react";
 
-import {
-  MENU_ITEMS,
-  PLATFORM_HREF,
-  SAAS_ONLY_HREFS,
-} from "@/features/app-shell/constants/menu-items";
+import { MENU_ITEMS, SAAS_ONLY_HREFS } from "@/features/app-shell/constants/menu-items";
 import { getAuthCheckAction } from "@/features/auth/actions/auth-check.actions";
 import type { Org } from "@/features/auth/schema";
 import { isSingleShop } from "@/lib/env";
@@ -43,7 +39,7 @@ export async function resolveLandingRoute(): Promise<string | null> {
   const singleShop = isSingleShop();
   for (const href of LANDING_ROUTES) {
     if (singleShop && SAAS_ONLY_HREFS.includes(href)) continue;
-    if (unknown && (href === PLATFORM_HREF || href.startsWith(`${PLATFORM_HREF}/`))) continue;
+    if (unknown && href.startsWith("/platform/")) continue;
     if (await canAccessRoute(href)) return href;
   }
   return null;
