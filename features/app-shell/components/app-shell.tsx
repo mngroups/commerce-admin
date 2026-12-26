@@ -18,8 +18,14 @@ import type { SupportConfig } from "@/features/support/message";
 import { SupportProvider } from "@/features/support/support-context";
 import { COOKIES } from "@/lib/app-config";
 
-import { BOTTOM_NAV_ITEMS, MENU_ITEMS } from "../constants/menu-items";
+import {
+  BOTTOM_NAV_ITEMS,
+  MENU_ITEMS,
+  OPERATOR_BOTTOM_NAV_ITEMS,
+  OPERATOR_MENU_ITEMS,
+} from "../constants/menu-items";
 import { useCanOpen } from "../hooks/use-can-open";
+import { useOperatorOnly } from "../hooks/use-operator-only";
 import { OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
@@ -51,8 +57,10 @@ export function AppShell({
   const pathname = usePathname();
   const { logout } = useAuth();
   const canOpen = useCanOpen();
-  const menu = filterAppShellMenu(MENU_ITEMS, canOpen);
-  const bottomNav = BOTTOM_NAV_ITEMS.filter((item) => canOpen(item.href));
+  const operatorOnly = useOperatorOnly();
+  const menu = filterAppShellMenu(operatorOnly ? OPERATOR_MENU_ITEMS : MENU_ITEMS, canOpen);
+  const tabs = operatorOnly ? OPERATOR_BOTTOM_NAV_ITEMS : BOTTOM_NAV_ITEMS;
+  const bottomNav = tabs.filter((item) => canOpen(item.href));
   const activeShopId = useActiveShopId();
   const singleShop = useSingleShop();
   const switcher =
