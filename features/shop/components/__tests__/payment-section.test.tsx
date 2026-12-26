@@ -29,6 +29,14 @@ async function card() {
   return region;
 }
 
+/** A new shop starts on Midtrans: pick Xendit to reach its fields. */
+async function pickXendit(region: HTMLElement) {
+  await userEvent.click(within(region).getByRole("radio", { name: "Xendit" }));
+}
+
+const NEEDS_REFUNDS =
+  "Toko baru perlu gateway yang bisa mengembalikan dana otomatis. Pakai Midtrans dulu.";
+
 describe("PaymentSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -44,10 +52,24 @@ describe("PaymentSection", () => {
     actions.disconnectPaymentAccountAction.mockResolvedValue(ok(null));
   });
 
+  it("starts a shop without a gateway on Midtrans, listed first and recommended", async () => {
+    renderShop(<PaymentSection />);
+    const region = await card();
+    const [first, second] = within(region).getAllByRole("radio");
+    expect(first).toHaveAccessibleName("Midtrans");
+    expect(first).toBeChecked();
+    expect(first).toHaveAccessibleDescription("Disarankan untuk toko baru");
+    expect(second).toHaveAccessibleName("Xendit");
+    expect(second).not.toHaveAccessibleDescription();
+    expect(within(region).getByText("Disarankan untuk toko baru")).toBeVisible();
+    expect(within(region).getByLabelText("Server Key")).toBeInTheDocument();
+  });
+
   it("shows the connect form when no account is connected", async () => {
     renderShop(<PaymentSection />);
     const region = await card();
     expect(within(region).getByText(/QRIS, virtual account, atau e-wallet/)).toBeInTheDocument();
+    await pickXendit(region);
     expect(within(region).getByLabelText("Secret API Key")).toHaveAttribute("type", "password");
     expect(within(region).getByLabelText("Callback Verification Token")).toHaveAttribute(
       "type",
@@ -69,6 +91,7 @@ describe("PaymentSection", () => {
     const consent = await screen.findByRole("region", { name: "Persetujuan pengembalian dana" });
     expect(region.compareDocumentPosition(consent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(scrollIntoView).not.toHaveBeenCalled();
+    await pickXendit(region);
     await userEvent.type(within(region).getByLabelText("Secret API Key"), "xnd_dev_1");
     await userEvent.type(within(region).getByLabelText("Callback Verification Token"), "cb-1");
     await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Xendit" }));
@@ -79,6 +102,7 @@ describe("PaymentSection", () => {
   it("validates both fields", async () => {
     renderShop(<PaymentSection />);
     const region = await card();
+    await pickXendit(region);
     const connect = within(region).getByRole("button", { name: "Hubungkan Xendit" });
     expect(connect).toBeDisabled();
     await userEvent.type(within(region).getByLabelText("Secret API Key"), "x");
@@ -89,6 +113,7 @@ describe("PaymentSection", () => {
   it("connects and shows the webhook url", async () => {
     renderShop(<PaymentSection />);
     const region = await card();
+    await pickXendit(region);
     await userEvent.type(within(region).getByLabelText("Secret API Key"), "xnd_dev_1");
     await userEvent.type(within(region).getByLabelText("Callback Verification Token"), "cb-1");
     await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Xendit" }));
@@ -199,10 +224,25 @@ describe("PaymentSection", () => {
     actions.connectPaymentAccountAction.mockResolvedValue(fail("Kunci API Xendit tidak valid"));
     renderShop(<PaymentSection />);
     const region = await card();
+    await pickXendit(region);
     await userEvent.type(within(region).getByLabelText("Secret API Key"), "xnd_bad");
     await userEvent.type(within(region).getByLabelText("Callback Verification Token"), "cb");
     await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Xendit" }));
     expect(await screen.findByText("Kunci API Xendit tidak valid")).toBeInTheDocument();
+  });
+
+  it("shows why a new shop cannot connect Xendit, and keeps the typed keys", async () => {
+    actions.connectPaymentAccountAction.mockResolvedValue(fail(NEEDS_REFUNDS));
+    renderShop(<PaymentSection />);
+    const region = await card();
+    await pickXendit(region);
+    await userEvent.type(within(region).getByLabelText("Secret API Key"), "xnd_dev_1");
+    await userEvent.type(within(region).getByLabelText("Callback Verification Token"), "cb-1");
+    await userEvent.click(within(region).getByRole("button", { name: "Hubungkan Xendit" }));
+    expect(await screen.findByText(NEEDS_REFUNDS)).toBeInTheDocument();
+    expect(within(region).getByRole("radio", { name: "Xendit" })).toBeChecked();
+    expect(within(region).getByLabelText("Secret API Key")).toHaveValue("xnd_dev_1");
+    expect(within(region).getByLabelText("Callback Verification Token")).toHaveValue("cb-1");
   });
 
   it("shows the connected state and copies the webhook url", async () => {
@@ -259,7 +299,7 @@ describe("PaymentSection", () => {
     expect(await screen.findByRole("dialog", { name: "Putuskan Midtrans?" })).toBeInTheDocument();
   });
 
-  it("replaces the keys with Ganti kunci", async () => {
+  it("replaces the keys with Ganti kunci, keeping Xendit preselected", async () => {
     actions.getPaymentAccountAction.mockResolvedValue({
       available: true,
       account: PAYMENT_ACCOUNT,
@@ -267,6 +307,7 @@ describe("PaymentSection", () => {
     renderShop(<PaymentSection />);
     const region = await card();
     await userEvent.click(within(region).getByRole("button", { name: "Ganti kunci" }));
+    expect(within(region).getByRole("radio", { name: "Xendit" })).toBeChecked();
     expect(within(region).getByLabelText("Secret API Key")).toBeInTheDocument();
     await userEvent.click(within(region).getByRole("button", { name: "Batal" }));
     expect(within(region).queryByLabelText("Secret API Key")).not.toBeInTheDocument();
@@ -290,7 +331,7 @@ describe("PaymentSection", () => {
     await waitFor(() => expect(actions.disconnectPaymentAccountAction).toHaveBeenCalled());
     await waitForModalClosed();
     expect(await screen.findByText("Xendit diputuskan")).toBeInTheDocument();
-    expect(await within(region).findByLabelText("Secret API Key")).toBeInTheDocument();
+    expect(await within(region).findByLabelText("Server Key")).toBeInTheDocument();
   });
 
   it("shows the unavailable state on 503", async () => {
@@ -298,7 +339,7 @@ describe("PaymentSection", () => {
     renderShop(<PaymentSection />);
     const region = await card();
     expect(within(region).getByText("Pembayaran online belum tersedia")).toBeInTheDocument();
-    expect(within(region).queryByLabelText("Secret API Key")).not.toBeInTheDocument();
+    expect(within(region).queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("hides the card without shop.settings:manage", async () => {

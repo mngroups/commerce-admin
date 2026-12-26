@@ -109,7 +109,7 @@ export const storefrontFormSchema = z.object({
   secret: z.string().max(200, "Maksimal 200 karakter"),
 });
 
-export const PAYMENT_PROVIDERS = ["xendit", "midtrans"] as const;
+export const PAYMENT_PROVIDERS = ["midtrans", "xendit"] as const;
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
 export const PROVIDER_NAMES: Record<PaymentProvider, string> = {
   xendit: "Xendit",

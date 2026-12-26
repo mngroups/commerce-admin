@@ -24,7 +24,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         href: "/pengaturan/pembayaran",
       },
       {
-        text: "Opsional: hubungkan “Pembayaran online” (Xendit atau Midtrans) dan Biteship di “Pengiriman & pesanan”. Caranya ada di panduan Pengaturan toko di bawah.",
+        text: "Opsional: hubungkan “Pembayaran online” (Midtrans atau Xendit; toko baru pakai Midtrans dulu karena dananya bisa dikembalikan otomatis) dan Biteship di “Pengiriman & pesanan”. Caranya ada di panduan Pengaturan toko di bawah.",
       },
       { text: "Tambahkan produk pertama di “Katalog & Stok” → “Produk”.", href: "/produk" },
       {
@@ -65,7 +65,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         href: "/pengaturan/pembayaran",
       },
       {
-        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: di “Pembayaran” → “Pembayaran online”, pilih Xendit atau Midtrans, isi kunci dari akun gateway Anda, lalu tekan tombol Hubungkan. Toko di masa awal juga harus menyetujui pengembalian dana otomatis: di “Persetujuan pengembalian dana” pada halaman yang sama, centang “Saya sudah membaca dan menyetujui persetujuan ini”, lalu tekan “Setujui”.",
+        text: "Untuk pembayaran QRIS, virtual account, dan e-wallet: di “Pembayaran” → “Pembayaran online”, pilih Midtrans atau Xendit, isi kunci dari akun gateway Anda, lalu tekan tombol Hubungkan. Toko baru pakai Midtrans dulu karena dananya bisa dikembalikan otomatis. Toko di masa awal juga harus menyetujui pengembalian dana otomatis: di “Persetujuan pengembalian dana” pada halaman yang sama, centang “Saya sudah membaca dan menyetujui persetujuan ini”, lalu tekan “Setujui”.",
         href: "/pengaturan/pembayaran",
       },
       {
@@ -303,7 +303,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       { text: "Tulis catatan tentang pelanggan itu. Catatan hanya terlihat oleh tim toko." },
       { text: "Untuk mengunduh daftar pelanggan, tekan “Ekspor CSV”." },
     ],
-    notes: ["Ekspor tersedia di paket tertentu dan hanya untuk staf yang diberi izin."],
+    notes: ["Ekspor hanya untuk staf yang diberi izin."],
   },
 
   // ── Kelola platform ─────────────────────────────────────────────────────────

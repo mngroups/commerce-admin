@@ -62,9 +62,12 @@ export const KEY_MODE_HINT = {
   live: "Pakai key production; key sandbox hanya untuk toko mode uji.",
 } as const;
 
+/** New shops need a gateway that can refund automatically; the API refuses the others. */
+const RECOMMENDED: PaymentProvider = "midtrans";
+
 /** The shop's own gateway keys: write-only, tested by the API before they are stored. */
 function ConnectForm({
-  initial = "xendit",
+  initial = RECOMMENDED,
   onCancel,
   onDone,
 }: {
@@ -101,12 +104,22 @@ function ConnectForm({
           onValueChange={(next) => form.reset(EMPTY[next as PaymentProvider])}
           className="flex flex-wrap gap-4"
         >
-          {PAYMENT_PROVIDERS.map((p) => (
-            <div key={p} className="flex min-h-10 items-center gap-2">
-              <RadioGroupItem id={`${uid}-${p}`} value={p} />
-              <Label htmlFor={`${uid}-${p}`}>{PROVIDER_NAMES[p]}</Label>
-            </div>
-          ))}
+          {PAYMENT_PROVIDERS.map((p) => {
+            const hintId = p === RECOMMENDED ? `${uid}-${p}-hint` : undefined;
+            return (
+              <div key={p} className="flex min-h-10 min-w-0 items-center gap-2">
+                <RadioGroupItem id={`${uid}-${p}`} value={p} aria-describedby={hintId} />
+                <div className="min-w-0">
+                  <Label htmlFor={`${uid}-${p}`}>{PROVIDER_NAMES[p]}</Label>
+                  {hintId && (
+                    <p id={hintId} className="text-xs text-muted-foreground">
+                      Disarankan untuk toko baru
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </RadioGroup>
       </fieldset>
       <Form {...form}>
