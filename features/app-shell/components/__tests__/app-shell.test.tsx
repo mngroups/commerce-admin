@@ -89,6 +89,7 @@ const ALL = [
   "platform.shop:manage",
   "platform.billing:manage",
   "platform.addon:manage",
+  "platform.plan:manage",
 ];
 
 const SUPPORT = { whatsapp: "6281234567890", hours: null };
@@ -280,6 +281,20 @@ describe("AppShell", () => {
     renderShell(ALL.filter((p) => p !== "platform.addon:manage"));
     expect(group("Platform").getByText("Tema toko")).toBeInTheDocument();
     expect(screen.queryByText("Add-ons toko")).not.toBeInTheDocument();
+  });
+
+  it("shows Paket & harga only with platform.plan:manage, SaaS only", () => {
+    const { unmount } = renderShell(ALL.filter((p) => p !== "platform.plan:manage"));
+    expect(group("Platform").getByText("Daftar toko")).toBeInTheDocument();
+    expect(screen.queryByText("Paket & harga")).not.toBeInTheDocument();
+    unmount();
+    renderShell(ALL);
+    expect(group("Platform").getByText("Paket & harga")).toBeInTheDocument();
+  });
+
+  it("hides Paket & harga in a single-shop deployment", () => {
+    renderShell(["platform.plan:manage"], true);
+    expect(screen.queryByText("Paket & harga")).not.toBeInTheDocument();
   });
 
   it("puts the Platform group first, with only the screens the operator may open", () => {

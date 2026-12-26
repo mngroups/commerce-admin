@@ -37,6 +37,9 @@ export const ADDONS_HREF = "/add-ons";
 /** MN operators' add-on queue and catalog: hidden in a single-shop deployment. */
 export const PLATFORM_ADDONS_HREF = "/platform/add-ons";
 
+/** MN operators' plan prices, limits and features: hidden in a single-shop deployment. */
+export const PLATFORM_PLANS_HREF = "/platform/paket";
+
 /** Visits and sales over 7/30/90 days (growth stage 2). */
 export const ANALYTICS_HREF = "/analisis";
 
@@ -56,6 +59,7 @@ export const SAAS_ONLY_HREFS: readonly string[] = [
   PLAN_HREF,
   ADDONS_HREF,
   PLATFORM_ADDONS_HREF,
+  PLATFORM_PLANS_HREF,
 ];
 
 /**
@@ -74,6 +78,7 @@ export const MENU_ITEMS: AppShellEntry[] = [
     children: [
       { label: "Dashboard Platform", href: PLATFORM_HREF },
       { label: "Daftar toko", href: PLATFORM_SHOPS_HREF },
+      { label: "Paket & harga", href: PLATFORM_PLANS_HREF },
       { label: "Tagihan toko", href: PLATFORM_BILLING_HREF },
       { label: "Tema toko", href: PLATFORM_THEMES_HREF },
       { label: "Add-ons toko", href: PLATFORM_ADDONS_HREF },

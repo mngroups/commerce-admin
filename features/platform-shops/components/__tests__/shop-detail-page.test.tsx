@@ -117,6 +117,9 @@ describe("ShopDetailPage — subscription", () => {
         plan_code: "tumbuh",
         status: "active",
         mall_fee_bps_override: null,
+        agreed_monthly_price: 399000,
+        agreed_annual_price: null,
+        agreed_setup_price: 500000,
       })
     );
     await waitForModalClosed();
@@ -139,7 +142,81 @@ describe("ShopDetailPage — subscription", () => {
         plan_code: "tumbuh",
         status: "active",
         mall_fee_bps_override: 150,
+        agreed_monthly_price: 399000,
+        agreed_annual_price: null,
+        agreed_setup_price: 500000,
       })
+    );
+  });
+
+  it("shows the agreed prices on the card", async () => {
+    renderShop(<ShopDetailPage id="s1" />);
+    const sub = await card();
+    expect(await within(sub).findByText("Rp 179.000")).toBeInTheDocument();
+    expect(within(sub).getByText("Rp 1.790.000")).toBeInTheDocument();
+    expect(within(sub).getByText("Rp 750.000")).toBeInTheDocument();
+  });
+
+  it("prefills the current agreed prices, the chosen plan's, and the agreed ones again", async () => {
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ganti paket" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const prices = () =>
+      ["bulanan", "tahunan", "setup"].map(
+        (name) =>
+          (
+            dialog.getByRole("textbox", {
+              name: new RegExp(`${name}.*disepakati`, "i"),
+            }) as HTMLInputElement
+          ).value
+      );
+    expect(prices()).toEqual(["179.000", "1.790.000", "750.000"]);
+    await user().click(dialog.getByRole("combobox", { name: /^paket/i }));
+    await user().click(await screen.findByRole("option", { name: /Omza Tumbuh/ }));
+    expect(prices()).toEqual(["399.000", "", "500.000"]);
+    await user().click(dialog.getByRole("combobox", { name: /^paket/i }));
+    await user().click(await screen.findByRole("option", { name: /Omza Mulai/ }));
+    expect(prices()).toEqual(["179.000", "1.790.000", "750.000"]);
+    expect(dialog.queryByRole("combobox", { name: /siklus|tagihan/i })).not.toBeInTheDocument();
+  });
+
+  it("sends the agreed prices the operator typed", async () => {
+    actions.startSubscriptionAction.mockResolvedValue(ok(SUBSCRIPTION));
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ganti paket" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const monthly = dialog.getByRole("textbox", { name: "Harga bulanan disepakati" });
+    await user().clear(monthly);
+    await user().type(monthly, "150000");
+    await user().click(dialog.getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.startSubscriptionAction).toHaveBeenCalledWith("s1", {
+        plan_code: "mulai",
+        status: "trial",
+        mall_fee_bps_override: null,
+        agreed_monthly_price: 150000,
+        agreed_annual_price: 1790000,
+        agreed_setup_price: 750000,
+      })
+    );
+  });
+
+  it("works with an older API that has no agreed prices", async () => {
+    const {
+      agreed_monthly_price: _m,
+      agreed_annual_price: _a,
+      agreed_setup_price: _s,
+      ...old
+    } = SUBSCRIPTION;
+    actions.getSubscriptionAction.mockResolvedValue(old);
+    renderShop(<ShopDetailPage id="s1" />);
+    const sub = await card();
+    await within(sub).findByText("Omza Mulai");
+    expect(within(sub).queryByText(/disepakati/)).not.toBeInTheDocument();
+    await user().click(within(sub).getByRole("button", { name: "Ganti paket" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("textbox", { name: "Harga bulanan disepakati" })).toHaveValue(
+      "199.000"
     );
   });
 
