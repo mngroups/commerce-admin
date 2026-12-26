@@ -11,6 +11,13 @@ import { ShopStatusModal } from "./shop-status-modal";
 
 const HAS_TRANSACTIONS =
   "Toko ini sudah punya transaksi, jadi tidak bisa dihapus. Nonaktifkan saja.";
+const IS_DEMO = "Toko etalase tidak bisa dihapus";
+
+/** Why "Hapus toko" is off; null when the shop may be deleted. */
+function deleteBlock(shop: PlatformShop): string | null {
+  if (shop.is_demo) return IS_DEMO;
+  return shop.has_transactions ? HAS_TRANSACTIONS : null;
+}
 
 /** Closing, reopening and deleting a shop. The API refuses what must not happen. */
 export function DangerZoneCard({ shop }: { shop: PlatformShop }) {
@@ -22,6 +29,7 @@ export function DangerZoneCard({ shop }: { shop: PlatformShop }) {
     setConfirming(true);
   };
   const open = shop.status === "active";
+  const blocked = deleteBlock(shop);
 
   return (
     <SettingsCard
@@ -51,16 +59,16 @@ export function DangerZoneCard({ shop }: { shop: PlatformShop }) {
         <Button
           variant="destructive"
           className="min-h-10"
-          disabled={shop.has_transactions}
-          aria-describedby={shop.has_transactions ? "delete-shop-blocked" : undefined}
+          disabled={blocked !== null}
+          aria-describedby={blocked ? "delete-shop-blocked" : undefined}
           onClick={() => setDeleting(true)}
         >
           Hapus toko
         </Button>
       </div>
-      {shop.has_transactions && (
+      {blocked && (
         <p id="delete-shop-blocked" className="mt-3 text-sm text-muted-foreground">
-          {HAS_TRANSACTIONS}
+          {blocked}
         </p>
       )}
       <ShopStatusModal

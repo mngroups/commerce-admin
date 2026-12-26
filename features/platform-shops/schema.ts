@@ -8,6 +8,8 @@ export const platformShopSchema = shopSettingsSchema;
 /** GET /v1/platform/shops/{id} and PUT .../status: the item, plus what deciding a delete needs. */
 export const platformShopDetailSchema = platformShopSchema.extend({
   has_transactions: z.boolean(),
+  /** The showcase shop, which is never deleted. */
+  is_demo: z.boolean(),
 });
 export const platformShopListSchema = z.object({
   items: z.array(platformShopSchema),

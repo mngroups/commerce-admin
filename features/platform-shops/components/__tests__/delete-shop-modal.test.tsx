@@ -119,6 +119,16 @@ describe("DeleteShopModal", () => {
     await waitFor(() => expect(actions.getPlatformShopAction).toHaveBeenCalledTimes(2));
   });
 
+  it("reads the shop again when it is already gone", async () => {
+    actions.deletePlatformShopAction.mockResolvedValue(fail("Toko tidak ditemukan", 404));
+    renderShop(<Harness />);
+    const dialog = await openDialog();
+    // A delete that finished after the client gave up: the second read finds nothing.
+    actions.getPlatformShopAction.mockResolvedValue(null);
+    await confirm(dialog);
+    await waitFor(() => expect(actions.getPlatformShopAction).toHaveBeenCalledTimes(2));
+  });
+
   it("cannot be closed or sent twice while deleting", async () => {
     let resolve: (value: unknown) => void = () => {};
     actions.deletePlatformShopAction.mockReturnValue(new Promise((r) => (resolve = r)));

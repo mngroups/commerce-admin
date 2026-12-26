@@ -29,7 +29,7 @@ export const SETTINGS: ShopSettings = {
 };
 
 /** GET /v1/platform/shops/{id}: a shop that has not sold anything yet. */
-export const PLATFORM_SHOP = { ...SETTINGS, has_transactions: false };
+export const PLATFORM_SHOP = { ...SETTINGS, has_transactions: false, is_demo: false };
 
 export const PAYMENT_ACCOUNT = {
   provider: "xendit" as const,

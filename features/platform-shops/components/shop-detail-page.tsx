@@ -49,8 +49,9 @@ export function ShopDetailPage({ id }: { id: string }) {
     <div className="mx-auto max-w-3xl min-w-0 space-y-6 md:space-y-8">
       <PageHeader
         title={shop.name}
+        // PageHeader truncates its subtitle: this one wraps.
         subtitle={
-          <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="flex min-w-0 flex-wrap items-center gap-2 whitespace-normal">
             <span className="min-w-0 break-all">{`${shop.slug} · Organisasi ${shop.org_id}`}</span>
             <ShopStatusBadge status={shop.status} reason={shop.suspended_reason} />
           </span>

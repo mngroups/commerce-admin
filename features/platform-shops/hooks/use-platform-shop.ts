@@ -24,7 +24,9 @@ import type { PlatformShop } from "../schema";
 import type { ChangeSubscriptionBody, StartSubscriptionBody } from "../subscription-schema";
 import { PLATFORM_SHOPS_KEY } from "./use-platform-shops";
 
-const isConflict = (error: unknown) => error instanceof ApiError && error.status === 409;
+/** A refusal that means the shop is not what the page shows: changed (409) or gone (404). */
+const isOutdated = (error: unknown) =>
+  error instanceof ApiError && (error.status === 404 || error.status === 409);
 
 /** Keys sit under the operator's active org (its permission) and name the shop they describe. */
 export const platformShopKey = (orgId: string, id: string, ...rest: unknown[]) =>
@@ -127,8 +129,8 @@ export function useSetPlatformSandbox(id: string) {
 }
 
 /**
- * Closes or reopens the shop. A refusal is left to the dialog to show (`error`); a 409 also
- * means the shop changed meanwhile, so it is read again.
+ * Closes or reopens the shop. A refusal is left to the dialog to show (`error`); a 404 or 409
+ * also means the page is out of date, so the shop is read again.
  */
 export function useSetPlatformShopStatus(id: string) {
   const orgId = useShopId();
@@ -146,7 +148,7 @@ export function useSetPlatformShopStatus(id: string) {
       toast.success(shop.status === "active" ? "Toko diaktifkan kembali" : "Toko dinonaktifkan");
     },
     onError: (error) => {
-      if (isConflict(error)) void qc.invalidateQueries({ queryKey: key, exact: true });
+      if (isOutdated(error)) void qc.invalidateQueries({ queryKey: key, exact: true });
     },
   });
 }
@@ -177,7 +179,7 @@ export function useDeletePlatformShop(id: string) {
       );
     },
     onError: (error) => {
-      if (isConflict(error)) {
+      if (isOutdated(error)) {
         void qc.invalidateQueries({ queryKey: platformShopKey(orgId, id), exact: true });
       }
     },

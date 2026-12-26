@@ -9,11 +9,15 @@ import { renderShop } from "@/test-utils/render-shop";
 
 import type { PlatformShop } from "../../schema";
 
-const actions = { getPlatformShopAction: vi.fn(), setPlatformShopStatusAction: vi.fn() };
+const actions = {
+  getPlatformShopAction: vi.fn(),
+  getSubscriptionAction: vi.fn(),
+  setPlatformShopStatusAction: vi.fn(),
+};
 vi.mock("../../actions/platform-shops.actions", () => actions);
 
 const { DangerZoneCard } = await import("../danger-zone-card");
-const { usePlatformShop } = await import("../../hooks/use-platform-shop");
+const { usePlatformShop, useSubscription } = await import("../../hooks/use-platform-shop");
 
 const user = () => userEvent.setup({ pointerEventsCheck: 0 });
 const closed = (reason: "operator" | "overdue"): PlatformShop => ({
@@ -63,6 +67,47 @@ describe("DangerZoneCard", () => {
     const remove = within(await card()).getByRole("button", { name: "Hapus toko" });
     expect(remove).toBeDisabled();
     expect(remove).toHaveAccessibleDescription(HAS_TRANSACTIONS);
+  });
+
+  it.each([
+    ["the showcase shop", false],
+    ["the showcase shop, even one with transactions", true],
+  ])("does not let %s be deleted, and says why", async (_name, has_transactions) => {
+    renderShop(<DangerZoneCard shop={{ ...PLATFORM_SHOP, is_demo: true, has_transactions }} />);
+    const region = await card();
+    const remove = within(region).getByRole("button", { name: "Hapus toko" });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAccessibleDescription("Toko etalase tidak bisa dihapus");
+    expect(screen.queryByText(HAS_TRANSACTIONS)).not.toBeInTheDocument();
+    expect(within(region).getByRole("button", { name: "Nonaktifkan toko" })).toBeEnabled();
+  });
+
+  it("marks the list stale and reads the subscription again after a status change", async () => {
+    actions.getSubscriptionAction.mockResolvedValue(null);
+    actions.setPlatformShopStatusAction.mockResolvedValue(ok(closed("operator")));
+    function Subscribed() {
+      useSubscription("s1");
+      return <DangerZoneCard shop={PLATFORM_SHOP} />;
+    }
+    const { qc } = renderShop(<Subscribed />);
+    const list = ["shop", "s1", "platform-shops", { page: 1 }];
+    qc.setQueryData(list, { items: [], total: 0 });
+    await waitFor(() => expect(actions.getSubscriptionAction).toHaveBeenCalledTimes(1));
+    await user().click(await screen.findByRole("button", { name: "Nonaktifkan toko" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user().click(dialog.getByRole("button", { name: "Nonaktifkan" }));
+    await waitFor(() => expect(actions.getSubscriptionAction).toHaveBeenCalledTimes(2));
+    expect(qc.getQueryState(list)?.isInvalidated).toBe(true);
+  });
+
+  it.each([404, 409])("reads the shop again when the API answers %i", async (status) => {
+    actions.getPlatformShopAction.mockResolvedValue(PLATFORM_SHOP);
+    actions.setPlatformShopStatusAction.mockResolvedValue(fail("Ditolak", status));
+    renderShop(<Harness />);
+    await user().click(await screen.findByRole("button", { name: "Nonaktifkan toko" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user().click(dialog.getByRole("button", { name: "Nonaktifkan" }));
+    await waitFor(() => expect(actions.getPlatformShopAction).toHaveBeenCalledTimes(2));
   });
 
   it("closes an open shop after confirming, and shows its new state", async () => {
