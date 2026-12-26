@@ -60,6 +60,16 @@ describe("ShopDetailPage — subscription", () => {
     expect(within(sub).getByText("3 %")).toBeInTheDocument();
   });
 
+  it("says in the header why the shop is closed", async () => {
+    actions.getPlatformShopAction.mockResolvedValue({
+      ...SETTINGS,
+      status: "suspended",
+      suspended_reason: "operator",
+    });
+    renderShop(<ShopDetailPage id="s1" />);
+    expect(await screen.findByText("Nonaktif — operator")).toBeInTheDocument();
+  });
+
   it("shows a fee override against the plan's rate", async () => {
     actions.getSubscriptionAction.mockResolvedValue(OVERRIDE);
     renderShop(<ShopDetailPage id="s1" />);
@@ -223,6 +233,20 @@ describe("ShopDetailPage — mode uji", () => {
     await user().click(toggle);
     expect(actions.setPlatformSandboxAction).toHaveBeenCalledWith("s1", true);
     await waitFor(() => expect(toggle).toBeChecked());
+  });
+
+  it("keeps what only the detail knows after mode uji changes", async () => {
+    actions.getPlatformShopAction.mockResolvedValue({ ...SETTINGS, has_transactions: true });
+    actions.setPlatformSandboxAction.mockResolvedValue(ok({ ...SETTINGS, is_sandbox: true }));
+    const { qc } = renderShop(<ShopDetailPage id="s1" />);
+    const region = await screen.findByRole("region", { name: "Mode uji" });
+    await user().click(within(region).getByRole("switch", { name: "Toko ini mode uji" }));
+    await waitFor(() =>
+      expect(qc.getQueryData(["shop", "s1", "platform-shops", "detail", "s1"])).toMatchObject({
+        is_sandbox: true,
+        has_transactions: true,
+      })
+    );
   });
 
   it("turns it off again", async () => {

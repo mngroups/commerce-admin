@@ -23,19 +23,16 @@ import { PLATFORM_TIMEZONE } from "@/lib/timezone";
 import { readPage, writeParams } from "@/lib/url-params";
 
 import { usePlatformShops } from "../hooks/use-platform-shops";
-import { type PlatformShop, UUID } from "../schema";
+import { type PlatformShopListItem, UUID } from "../schema";
 import { CreateShopModal } from "./create-shop-modal";
+import { ShopStatusBadge } from "./shop-status-badge";
 
 const PAGE_SIZE = 20;
 
-function ShopStatus({ shop }: { shop: PlatformShop }) {
+function ShopStatus({ shop }: { shop: PlatformShopListItem }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
-      {shop.status === "active" ? (
-        <StatusLabel tone="success">Aktif</StatusLabel>
-      ) : (
-        <StatusLabel tone="danger">Ditangguhkan</StatusLabel>
-      )}
+      <ShopStatusBadge status={shop.status} reason={shop.suspended_reason} />
       {shop.orders_frozen && <StatusLabel tone="danger">Dibekukan</StatusLabel>}
       {shop.in_trial && <StatusLabel tone="warning">Masa awal</StatusLabel>}
       {shop.is_sandbox && <StatusLabel tone="warning">Mode uji</StatusLabel>}
@@ -46,9 +43,9 @@ function ShopStatus({ shop }: { shop: PlatformShop }) {
 /** The first block of a uuid keeps the column narrow; the full id is the tooltip. */
 const shortId = (id: string) => (id.length > 12 ? `${id.slice(0, 8)}…` : id);
 
-const detailHref = (s: PlatformShop) => `/platform/toko/${s.id}`;
+const detailHref = (s: PlatformShopListItem) => `/platform/toko/${s.id}`;
 
-const COLUMNS: TableColumn<PlatformShop>[] = [
+const COLUMNS: TableColumn<PlatformShopListItem>[] = [
   {
     id: "name",
     header: "Nama",
@@ -86,7 +83,7 @@ const COLUMNS: TableColumn<PlatformShop>[] = [
   },
 ];
 
-function ShopCard({ shop: s }: { shop: PlatformShop }) {
+function ShopCard({ shop: s }: { shop: PlatformShopListItem }) {
   return (
     <article className="min-w-0 space-y-1.5 rounded-2xl border bg-card p-4 shadow-xs">
       <div className="flex min-w-0 items-start justify-between gap-2">

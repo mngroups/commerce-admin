@@ -1,6 +1,7 @@
 "use server";
 
 import { ApiError, wrapServerAction } from "@mono/auth";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { type ShopLocation, shopLocationSchema } from "@/features/shop/location-schema";
@@ -16,9 +17,11 @@ import {
 import {
   type CreateShopBody,
   createdShopSchema,
+  deletedShopSchema,
   type PlatformShop,
   type PlatformShopList,
   type PlatformShopListParams,
+  platformShopDetailSchema,
   platformShopListSchema,
   platformShopSchema,
 } from "../schema";
@@ -50,7 +53,7 @@ const shopPath = (id: string) => `${SHOPS}/${encodeURIComponent(id)}`;
 /** One shop for its operator page; null when the id is unknown (404), so the page can say so. */
 export async function getPlatformShopAction(id: string): Promise<PlatformShop | null> {
   try {
-    return await apiData(shopPath(id), { method: "GET" }, platformShopSchema);
+    return await apiData(shopPath(id), { method: "GET" }, platformShopDetailSchema);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
@@ -86,6 +89,31 @@ export async function changeSubscriptionAction(id: string, body: ChangeSubscript
       subscriptionSchema
     )
   );
+}
+
+/** Closes the shop, or opens it again; answers the whole shop. */
+export async function setPlatformShopStatusAction(id: string, status: "active" | "suspended") {
+  return wrapServerAction(() =>
+    apiData(
+      `${shopPath(id)}/status`,
+      { method: "PUT", body: JSON.stringify({ status }) },
+      platformShopDetailSchema
+    )
+  );
+}
+
+/** Deletes a shop for good; `confirmSlug` is what the operator typed. */
+export async function deletePlatformShopAction(id: string, confirmSlug: string) {
+  return wrapServerAction(async () => {
+    const deleted = await apiData(
+      shopPath(id),
+      { method: "DELETE", body: JSON.stringify({ confirm_slug: confirmSlug }) },
+      deletedShopSchema
+    );
+    // The top bar's shop list comes from the layout: it must not offer the deleted shop.
+    revalidatePath("/", "layout");
+    return deleted;
+  });
 }
 
 /** Mode uji on or off; answers the whole shop. */

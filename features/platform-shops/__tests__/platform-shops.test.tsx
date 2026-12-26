@@ -10,9 +10,12 @@ vi.mock("@/lib/api", () => ({ apiData }));
 const toastError = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: { error: toastError, success: vi.fn() } }));
 
-const { platformShopSchema, platformOrgListSchema, createShopFormSchema } = await import(
-  "../schema"
-);
+const {
+  platformShopSchema,
+  platformShopDetailSchema,
+  platformOrgListSchema,
+  createShopFormSchema,
+} = await import("../schema");
 const orgActions = await import("../actions/platform-orgs.actions");
 const actions = await import("../actions/platform-shops.actions");
 const hooks = await import("../hooks/use-platform-shops");
@@ -27,6 +30,15 @@ describe("platform shops data", () => {
       contractKeys("/v1/platform/shops", "get", "items")
     );
   });
+
+  it("mirrors the detail of one shop, which alone says whether it has transactions", () => {
+    const keys = Object.keys(platformShopDetailSchema.shape).sort();
+    expect(keys).toEqual(contractKeys("/v1/platform/shops/{id}", "get"));
+    expect(keys).toEqual(contractKeys("/v1/platform/shops/{id}/status", "put"));
+  });
+
+  // TODO(contract): add deletedShopSchema vs DELETE /v1/platform/shops/{id} once the API has it.
+  it.todo("mirrors the answer of deleting a shop");
 
   it("mirrors the org list of the API", () => {
     expect(Object.keys(platformOrgListSchema.shape.items.element.shape).sort()).toEqual(

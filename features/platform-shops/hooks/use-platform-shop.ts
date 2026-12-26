@@ -17,6 +17,7 @@ import {
   startSubscriptionAction,
 } from "../actions/platform-shops.actions";
 
+import type { PlatformShop } from "../schema";
 import type { ChangeSubscriptionBody, StartSubscriptionBody } from "../subscription-schema";
 import { PLATFORM_SHOPS_KEY } from "./use-platform-shops";
 
@@ -104,7 +105,11 @@ export function useSetPlatformSandbox(id: string) {
     mutationFn: async (sandbox: boolean) =>
       unwrapServerAction(await setPlatformSandboxAction(id, sandbox)),
     onSuccess: (shop) => {
-      qc.setQueryData(platformShopKey(orgId, id), shop);
+      // This answer has no `has_transactions`: keep the one the detail read.
+      qc.setQueryData<PlatformShop>(
+        platformShopKey(orgId, id),
+        (old) => old && { ...old, ...shop }
+      );
       // The list shows a "Mode uji" label: stale, refetched when it is opened again.
       void qc.invalidateQueries({
         queryKey: shopKey(orgId, PLATFORM_SHOPS_KEY),

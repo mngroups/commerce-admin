@@ -12,6 +12,7 @@ import { OwnersCard } from "./owners-card";
 import { ProtectionCard } from "./protection-card";
 import { RefundsTable } from "./refunds-table";
 import { SandboxCard } from "./sandbox-card";
+import { ShopStatusBadge } from "./shop-status-badge";
 import { SubscriptionCard } from "./subscription-card";
 
 const BACK = { href: "/platform/toko", label: "Kembali ke daftar toko" };
@@ -47,7 +48,12 @@ export function ShopDetailPage({ id }: { id: string }) {
     <div className="mx-auto max-w-3xl min-w-0 space-y-6 md:space-y-8">
       <PageHeader
         title={shop.name}
-        subtitle={`${shop.slug} · Organisasi ${shop.org_id}`}
+        subtitle={
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="min-w-0 break-all">{`${shop.slug} · Organisasi ${shop.org_id}`}</span>
+            <ShopStatusBadge status={shop.status} reason={shop.suspended_reason} />
+          </span>
+        }
         back={BACK}
         linkComponent={Link}
       />
