@@ -1,0 +1,141 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PLATFORM_SHOP } from "@/test-utils/fixtures/shop";
+import { waitForModalClosed } from "@/test-utils/modal";
+import { fail, ok } from "@/test-utils/query";
+import { renderShop } from "@/test-utils/render-shop";
+
+import type { PlatformShop } from "../../schema";
+
+const actions = { getPlatformShopAction: vi.fn(), setPlatformShopStatusAction: vi.fn() };
+vi.mock("../../actions/platform-shops.actions", () => actions);
+
+const { DangerZoneCard } = await import("../danger-zone-card");
+const { usePlatformShop } = await import("../../hooks/use-platform-shop");
+
+const user = () => userEvent.setup({ pointerEventsCheck: 0 });
+const closed = (reason: "operator" | "overdue"): PlatformShop => ({
+  ...PLATFORM_SHOP,
+  status: "suspended",
+  suspended_reason: reason,
+  suspended_at: "2026-12-20T00:00:00.000Z",
+});
+const HAS_TRANSACTIONS =
+  "Toko ini sudah punya transaksi, jadi tidak bisa dihapus. Nonaktifkan saja.";
+const DEACTIVATE_COPY =
+  "Etalase toko langsung tidak bisa dibuka pembeli. MN berhenti menagih mulai hari ini; hari yang sudah berjalan tetap ditagih. Penjual masih bisa masuk dan melihat riwayat.";
+const ACTIVATE_COPY = "Etalase toko bisa dibuka lagi dan tagihan berjalan lagi mulai hari ini.";
+
+const card = () => screen.findByRole("region", { name: "Zona berbahaya" });
+const names = (region: HTMLElement) =>
+  within(region)
+    .getAllByRole("button")
+    .map((button) => button.textContent);
+
+/** The card as the detail page mounts it: the shop comes from the detail query. */
+function Harness() {
+  const { data } = usePlatformShop("s1");
+  return data ? <DangerZoneCard shop={data} /> : null;
+}
+
+describe("DangerZoneCard", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([
+    ["an open shop", PLATFORM_SHOP, ["Nonaktifkan toko", "Hapus toko"]],
+    ["a shop an operator closed", closed("operator"), ["Aktifkan kembali", "Hapus toko"]],
+    [
+      "a shop closed for not paying",
+      closed("overdue"),
+      ["Aktifkan kembali", "Nonaktifkan (berhenti ditagih)", "Hapus toko"],
+    ],
+  ])("offers the right buttons for %s", async (_name, shop, buttons) => {
+    renderShop(<DangerZoneCard shop={shop} />);
+    expect(names(await card())).toEqual(buttons);
+    expect(screen.getByRole("button", { name: "Hapus toko" })).toBeEnabled();
+    expect(screen.queryByText(HAS_TRANSACTIONS)).not.toBeInTheDocument();
+  });
+
+  it("does not let a shop with transactions be deleted, and says why", async () => {
+    renderShop(<DangerZoneCard shop={{ ...PLATFORM_SHOP, has_transactions: true }} />);
+    const remove = within(await card()).getByRole("button", { name: "Hapus toko" });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAccessibleDescription(HAS_TRANSACTIONS);
+  });
+
+  it("closes an open shop after confirming, and shows its new state", async () => {
+    actions.getPlatformShopAction.mockResolvedValue(PLATFORM_SHOP);
+    actions.setPlatformShopStatusAction.mockResolvedValue(ok(closed("operator")));
+    renderShop(<Harness />);
+    await user().click(await screen.findByRole("button", { name: "Nonaktifkan toko" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(DEACTIVATE_COPY)).toBeInTheDocument();
+    expect(actions.setPlatformShopStatusAction).not.toHaveBeenCalled();
+    await user().click(dialog.getByRole("button", { name: "Nonaktifkan" }));
+    expect(await screen.findByText("Toko dinonaktifkan")).toBeInTheDocument();
+    expect(actions.setPlatformShopStatusAction).toHaveBeenCalledWith("s1", "suspended");
+    await waitForModalClosed();
+    expect(
+      await screen.findByRole("button", { name: "Aktifkan kembali", hidden: true })
+    ).toBeInTheDocument();
+  });
+
+  it("reopens a closed shop", async () => {
+    actions.setPlatformShopStatusAction.mockResolvedValue(ok(PLATFORM_SHOP));
+    renderShop(<DangerZoneCard shop={closed("overdue")} />);
+    await user().click(await screen.findByRole("button", { name: "Aktifkan kembali" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(ACTIVATE_COPY)).toBeInTheDocument();
+    await user().click(dialog.getByRole("button", { name: "Aktifkan" }));
+    await waitFor(() =>
+      expect(actions.setPlatformShopStatusAction).toHaveBeenCalledWith("s1", "active")
+    );
+    expect(await screen.findByText("Toko diaktifkan kembali")).toBeInTheDocument();
+  });
+
+  it("stops billing a shop closed for not paying", async () => {
+    actions.setPlatformShopStatusAction.mockResolvedValue(ok(closed("operator")));
+    renderShop(<DangerZoneCard shop={closed("overdue")} />);
+    await user().click(
+      await screen.findByRole("button", { name: "Nonaktifkan (berhenti ditagih)" })
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(DEACTIVATE_COPY)).toBeInTheDocument();
+    await user().click(dialog.getByRole("button", { name: "Nonaktifkan" }));
+    await waitFor(() =>
+      expect(actions.setPlatformShopStatusAction).toHaveBeenCalledWith("s1", "suspended")
+    );
+  });
+
+  it("keeps the dialog open with the API's message when refused", async () => {
+    actions.setPlatformShopStatusAction.mockResolvedValue(fail("Toko tidak ditemukan", 404));
+    renderShop(<DangerZoneCard shop={PLATFORM_SHOP} />);
+    await user().click(await screen.findByRole("button", { name: "Nonaktifkan toko" }));
+    const dialog = await screen.findByRole("dialog");
+    await user().click(within(dialog).getByRole("button", { name: "Nonaktifkan" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Toko tidak ditemukan");
+    expect(dialog).toHaveAttribute("data-state", "open");
+    // A second look starts without the old refusal.
+    await user().click(within(dialog).getByRole("button", { name: "Batal" }));
+    await waitForModalClosed();
+    await user().click(screen.getByRole("button", { name: "Nonaktifkan toko", hidden: true }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("cannot be closed while saving", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    actions.setPlatformShopStatusAction.mockReturnValue(new Promise((r) => (resolve = r)));
+    renderShop(<DangerZoneCard shop={PLATFORM_SHOP} />);
+    await user().click(await screen.findByRole("button", { name: "Nonaktifkan toko" }));
+    const dialog = await screen.findByRole("dialog");
+    await user().click(within(dialog).getByRole("button", { name: "Nonaktifkan" }));
+    await waitFor(() => expect(actions.setPlatformShopStatusAction).toHaveBeenCalled());
+    await user().click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(within(dialog).getByRole("button", { name: "Batal" })).toBeDisabled();
+    expect(dialog).toHaveAttribute("data-state", "open");
+    resolve(ok(closed("operator")));
+    await waitForModalClosed();
+  });
+});

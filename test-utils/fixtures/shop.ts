@@ -28,6 +28,9 @@ export const SETTINGS: ShopSettings = {
   created_at: "2026-12-01T00:00:00Z",
 };
 
+/** GET /v1/platform/shops/{id}: a shop that has not sold anything yet. */
+export const PLATFORM_SHOP = { ...SETTINGS, has_transactions: false };
+
 export const PAYMENT_ACCOUNT = {
   provider: "xendit" as const,
   status: "active" as const,

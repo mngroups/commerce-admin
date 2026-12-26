@@ -49,6 +49,12 @@ describe("ShopDetailPage — subscription", () => {
     actions.listShopRefundsAction.mockResolvedValue({ items: [], total: 0 });
   });
 
+  it("puts the danger zone last", async () => {
+    renderShop(<ShopDetailPage id="s1" />);
+    const danger = await screen.findByRole("region", { name: "Zona berbahaya" });
+    expect(danger.nextElementSibling).toBeNull();
+  });
+
   it("shows the shop and its subscription", async () => {
     renderShop(<ShopDetailPage id="s1" />);
     expect(await screen.findByRole("heading", { name: "Toko Contoh" })).toBeInTheDocument();

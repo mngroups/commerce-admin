@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ListError } from "@/components/list-states";
 
 import { usePlatformShop } from "../hooks/use-platform-shop";
+import { DangerZoneCard } from "./danger-zone-card";
 import { LocationCard } from "./location-card";
 import { OwnersCard } from "./owners-card";
 import { ProtectionCard } from "./protection-card";
@@ -17,7 +18,7 @@ import { SubscriptionCard } from "./subscription-card";
 
 const BACK = { href: "/platform/toko", label: "Kembali ke daftar toko" };
 
-/** An MN operator's page for one shop: its plan and mall fee, its owners, its location, buyer protection and refunds, then mode uji. */
+/** An MN operator's page for one shop: its plan and mall fee, its owners, its location, buyer protection and refunds, then mode uji and the danger zone. */
 export function ShopDetailPage({ id }: { id: string }) {
   const { data: shop, isLoading, isError, refetch } = usePlatformShop(id);
 
@@ -63,6 +64,7 @@ export function ShopDetailPage({ id }: { id: string }) {
       <ProtectionCard shopId={shop.id} />
       <RefundsTable shopId={shop.id} />
       <SandboxCard shop={shop} />
+      <DangerZoneCard shop={shop} />
     </div>
   );
 }

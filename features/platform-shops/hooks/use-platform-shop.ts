@@ -1,25 +1,30 @@
 "use client";
 
-import { unwrapServerAction } from "@mono/auth";
+import { ApiError, unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import type { ShopLocation } from "@/features/shop/location-schema";
 import { shopKey, useShopId } from "@/features/shop/shop-context";
 import { toast } from "@/lib/toast";
 import {
   changeSubscriptionAction,
+  deletePlatformShopAction,
   getPlatformLocationAction,
   getPlatformShopAction,
   getSubscriptionAction,
   listPlansAction,
   setPlatformLocationAction,
   setPlatformSandboxAction,
+  setPlatformShopStatusAction,
   startSubscriptionAction,
 } from "../actions/platform-shops.actions";
 
 import type { PlatformShop } from "../schema";
 import type { ChangeSubscriptionBody, StartSubscriptionBody } from "../subscription-schema";
 import { PLATFORM_SHOPS_KEY } from "./use-platform-shops";
+
+const isConflict = (error: unknown) => error instanceof ApiError && error.status === 409;
 
 /** Keys sit under the operator's active org (its permission) and name the shop they describe. */
 export const platformShopKey = (orgId: string, id: string, ...rest: unknown[]) =>
@@ -118,5 +123,63 @@ export function useSetPlatformSandbox(id: string) {
       toast.success(shop.is_sandbox ? "Mode uji dinyalakan" : "Mode uji dimatikan");
     },
     onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}
+
+/**
+ * Closes or reopens the shop. A refusal is left to the dialog to show (`error`); a 409 also
+ * means the shop changed meanwhile, so it is read again.
+ */
+export function useSetPlatformShopStatus(id: string) {
+  const orgId = useShopId();
+  const qc = useQueryClient();
+  const key = platformShopKey(orgId, id);
+  return useMutation({
+    mutationFn: async (status: PlatformShop["status"]) =>
+      unwrapServerAction(await setPlatformShopStatusAction(id, status)),
+    onSuccess: (shop) => {
+      // The list and the other operator screens name the status: stale until opened again.
+      void qc.invalidateQueries({ queryKey: shopKey(orgId), refetchType: "none" });
+      qc.setQueryData(key, shop);
+      // Closing a shop stops its billing.
+      void qc.invalidateQueries({ queryKey: platformShopKey(orgId, id, "subscription") });
+      toast.success(shop.status === "active" ? "Toko diaktifkan kembali" : "Toko dinonaktifkan");
+    },
+    onError: (error) => {
+      if (isConflict(error)) void qc.invalidateQueries({ queryKey: key, exact: true });
+    },
+  });
+}
+
+/**
+ * Deletes the shop. Nothing about it is read again while the page is still up (a 404 would flash
+ * "Toko tidak ditemukan"); what was cached about it is dropped when the page goes away.
+ */
+export function useDeletePlatformShop(id: string) {
+  const orgId = useShopId();
+  const qc = useQueryClient();
+  const deleted = useRef(false);
+  useEffect(
+    () => () => {
+      if (deleted.current) qc.removeQueries({ queryKey: platformShopKey(orgId, id) });
+    },
+    [qc, orgId, id]
+  );
+  return useMutation({
+    mutationFn: async (confirmSlug: string) =>
+      unwrapServerAction(await deletePlatformShopAction(id, confirmSlug)),
+    onSuccess: ({ domain }) => {
+      deleted.current = true;
+      void qc.invalidateQueries({ queryKey: shopKey(orgId), refetchType: "none" });
+      toast.success(
+        "Toko dihapus",
+        domain ? { description: `Hapus juga domain ${domain} dari Vercel.` } : undefined
+      );
+    },
+    onError: (error) => {
+      if (isConflict(error)) {
+        void qc.invalidateQueries({ queryKey: platformShopKey(orgId, id), exact: true });
+      }
+    },
   });
 }

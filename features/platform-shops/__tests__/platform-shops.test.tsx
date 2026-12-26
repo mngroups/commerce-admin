@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { contractKeys } from "@/test-utils/contract";
+import { contractKeys, contractNullableKeys, nullableKeys } from "@/test-utils/contract";
 import { SETTINGS } from "@/test-utils/fixtures/shop";
 import { shopQueryWrapper } from "@/test-utils/query";
 
@@ -11,6 +11,7 @@ const toastError = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: { error: toastError, success: vi.fn() } }));
 
 const {
+  deletedShopSchema,
   platformShopSchema,
   platformShopDetailSchema,
   platformOrgListSchema,
@@ -37,8 +38,11 @@ describe("platform shops data", () => {
     expect(keys).toEqual(contractKeys("/v1/platform/shops/{id}/status", "put"));
   });
 
-  // TODO(contract): add deletedShopSchema vs DELETE /v1/platform/shops/{id} once the API has it.
-  it.todo("mirrors the answer of deleting a shop");
+  it("mirrors the answer of deleting a shop", () => {
+    const path = "/v1/platform/shops/{id}";
+    expect(Object.keys(deletedShopSchema.shape).sort()).toEqual(contractKeys(path, "delete"));
+    expect(nullableKeys(deletedShopSchema)).toEqual(contractNullableKeys(path, "delete"));
+  });
 
   it("mirrors the org list of the API", () => {
     expect(Object.keys(platformOrgListSchema.shape.items.element.shape).sort()).toEqual(
