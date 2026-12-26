@@ -5,11 +5,25 @@ import { domainField, shopSettingsSchema } from "@/features/shop/schema";
 
 /** GET /v1/platform/shops item: the same shape as a shop's settings. */
 export const platformShopSchema = shopSettingsSchema;
+/** GET /v1/platform/shops/{id} and PUT .../status: the item, plus what deciding a delete needs. */
+export const platformShopDetailSchema = platformShopSchema.extend({
+  has_transactions: z.boolean(),
+  /** The showcase shop, which is never deleted. */
+  is_demo: z.boolean().default(false),
+});
 export const platformShopListSchema = z.object({
   items: z.array(platformShopSchema),
   total: z.number(),
 });
-export type PlatformShop = z.infer<typeof platformShopSchema>;
+export type PlatformShopListItem = z.infer<typeof platformShopSchema>;
+export type PlatformShop = z.infer<typeof platformShopDetailSchema>;
+/** DELETE /v1/platform/shops/{id}; `domain` is the shop's own one, still to be removed by hand. */
+export const deletedShopSchema = z.object({
+  deleted: z.literal(true),
+  removed_members: z.number(),
+  domain: z.string().nullable(),
+});
+export type DeletedShop = z.infer<typeof deletedShopSchema>;
 export type PlatformShopList = z.infer<typeof platformShopListSchema>;
 export type PlatformShopListParams = { page: number; page_size: number; org_id?: string };
 /** POST /v1/platform/shops: the shop, plus the owner's one-time password when the account is new. */

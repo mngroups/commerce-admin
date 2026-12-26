@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { contractKeys } from "@/test-utils/contract";
+import { contractKeys, contractNullableKeys, nullableKeys } from "@/test-utils/contract";
 import { SETTINGS } from "@/test-utils/fixtures/shop";
 import { shopQueryWrapper } from "@/test-utils/query";
 
@@ -10,9 +10,13 @@ vi.mock("@/lib/api", () => ({ apiData }));
 const toastError = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: { error: toastError, success: vi.fn() } }));
 
-const { platformShopSchema, platformOrgListSchema, createShopFormSchema } = await import(
-  "../schema"
-);
+const {
+  deletedShopSchema,
+  platformShopSchema,
+  platformShopDetailSchema,
+  platformOrgListSchema,
+  createShopFormSchema,
+} = await import("../schema");
 const orgActions = await import("../actions/platform-orgs.actions");
 const actions = await import("../actions/platform-shops.actions");
 const hooks = await import("../hooks/use-platform-shops");
@@ -26,6 +30,27 @@ describe("platform shops data", () => {
     expect(Object.keys(platformShopSchema.shape).sort()).toEqual(
       contractKeys("/v1/platform/shops", "get", "items")
     );
+  });
+
+  it("mirrors the detail of one shop, which alone says whether it has transactions", () => {
+    const keys = Object.keys(platformShopDetailSchema.shape).sort();
+    expect(keys).toEqual(contractKeys("/v1/platform/shops/{id}", "get"));
+    expect(keys).toEqual(contractKeys("/v1/platform/shops/{id}/status", "put"));
+  });
+
+  it("reads a shop detail from an API without the closing and showcase fields", () => {
+    const { suspended_reason, suspended_at, ...older } = SETTINGS;
+    expect(platformShopDetailSchema.parse({ ...older, has_transactions: false })).toMatchObject({
+      suspended_reason: null,
+      suspended_at: null,
+      is_demo: false,
+    });
+  });
+
+  it("mirrors the answer of deleting a shop", () => {
+    const path = "/v1/platform/shops/{id}";
+    expect(Object.keys(deletedShopSchema.shape).sort()).toEqual(contractKeys(path, "delete"));
+    expect(nullableKeys(deletedShopSchema)).toEqual(contractNullableKeys(path, "delete"));
   });
 
   it("mirrors the org list of the API", () => {

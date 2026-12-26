@@ -65,6 +65,17 @@ describe("PlatformShopsPage", () => {
     expect(within(row).getByText("Mode uji")).toBeInTheDocument();
   });
 
+  it("says why a shop is closed", async () => {
+    actions.listPlatformShopsAction.mockResolvedValue({
+      items: [{ ...SETTINGS, status: "suspended", suspended_reason: "overdue" }],
+      total: 1,
+    });
+    renderShop(<PlatformShopsPage />);
+    const row = (await screen.findByText("Toko Contoh")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Nonaktif — telat bayar")).toBeInTheDocument();
+    expect(within(row).queryByText("Aktif")).not.toBeInTheDocument();
+  });
+
   it("badges frozen and masa awal shops", async () => {
     actions.listPlatformShopsAction.mockResolvedValue({
       items: [

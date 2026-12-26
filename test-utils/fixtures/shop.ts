@@ -13,6 +13,8 @@ export const SETTINGS: ShopSettings = {
   name: "Toko Contoh",
   domain: "toko.contoh.id",
   status: "active",
+  suspended_reason: null,
+  suspended_at: null,
   order_expiry_hours: 24,
   bank_transfer: { bank: "BCA", account_number: "1234567890", account_name: "PT Contoh" },
   flat_shipping_cost: 15000,
@@ -25,6 +27,9 @@ export const SETTINGS: ShopSettings = {
   orders_frozen: null,
   created_at: "2026-12-01T00:00:00Z",
 };
+
+/** GET /v1/platform/shops/{id}: a shop that has not sold anything yet. */
+export const PLATFORM_SHOP = { ...SETTINGS, has_transactions: false, is_demo: false };
 
 export const PAYMENT_ACCOUNT = {
   provider: "xendit" as const,
