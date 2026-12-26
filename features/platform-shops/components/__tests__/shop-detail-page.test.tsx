@@ -180,6 +180,77 @@ describe("ShopDetailPage — subscription", () => {
     expect(dialog.queryByRole("combobox", { name: /siklus|tagihan/i })).not.toBeInTheDocument();
   });
 
+  it("keeps the chosen plan's prices through a background refetch", async () => {
+    actions.listPlansAction.mockResolvedValue([PLANS[0], { ...PLANS[1], setup_price: 750000 }]);
+    const { qc } = renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ganti paket" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user().click(dialog.getByRole("combobox", { name: /^paket/i }));
+    await user().click(await screen.findByRole("option", { name: /Omza Tumbuh/ }));
+    actions.getSubscriptionAction.mockResolvedValue({
+      ...SUBSCRIPTION,
+      agreed_setup_price: 800000,
+    });
+    actions.listPlansAction.mockResolvedValue([PLANS[0], { ...PLANS[1], setup_price: 900000 }]);
+    await qc.invalidateQueries();
+    expect(await screen.findByText("Rp 800.000")).toBeInTheDocument();
+    expect(dialog.getByRole("textbox", { name: "Biaya setup disepakati" })).toHaveValue("750.000");
+  });
+
+  const openPlanModal = async () => {
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(await within(await card()).findByRole("button", { name: "Ganti paket" }));
+    return within(await screen.findByRole("dialog"));
+  };
+
+  it("keeps the shop's own plan when it is off sale, and no other one off sale", async () => {
+    actions.listPlansAction.mockResolvedValue([
+      { ...PLANS[0], active: false },
+      PLANS[1],
+      { ...PLANS[1], code: "multichannel", name: "Omza Multi-channel", active: false },
+    ]);
+    const dialog = await openPlanModal();
+    await user().click(dialog.getByRole("combobox", { name: /^paket/i }));
+    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(options).toEqual([
+      expect.stringMatching(/^Omza Mulai .* tidak dijual$/),
+      expect.stringMatching(/^Omza Tumbuh(?!.*tidak dijual)/),
+    ]);
+  });
+
+  const SETUP_NOTE = /Setup hanya ditagih di bulan aktivasi pertama/;
+
+  it("says the setup price is not billed again once the shop was activated", async () => {
+    actions.getSubscriptionAction.mockResolvedValue({
+      ...SUBSCRIPTION,
+      status: "cancelled",
+      activated_at: "2026-12-16T04:00:00.000Z",
+    });
+    renderShop(<ShopDetailPage id="s1" />);
+    await user().click(
+      await within(await card()).findByRole("button", { name: "Mulai langganan" })
+    );
+    expect(within(await screen.findByRole("dialog")).getByText(SETUP_NOTE)).toBeInTheDocument();
+  });
+
+  it("says nothing about the setup of a shop never activated, and warns about drafts", async () => {
+    const dialog = await openPlanModal();
+    expect(dialog.queryByText(SETUP_NOTE)).not.toBeInTheDocument();
+    expect(
+      dialog.getByText(/Draf tagihan yang belum diterbitkan.*terbitkan dulu/)
+    ).toBeInTheDocument();
+  });
+
+  it("shows that the chosen plan stopped being sold", async () => {
+    actions.startSubscriptionAction.mockResolvedValue(fail("Paket ini sudah tidak dijual"));
+    const dialog = await openPlanModal();
+    await user().click(dialog.getByRole("combobox", { name: /^paket/i }));
+    await user().click(await screen.findByRole("option", { name: /Omza Tumbuh/ }));
+    await user().click(dialog.getByRole("button", { name: "Simpan" }));
+    expect(await screen.findByText("Paket ini sudah tidak dijual")).toBeInTheDocument();
+    await waitFor(() => expect(actions.listPlansAction.mock.calls.length).toBeGreaterThan(1));
+  });
+
   it("sends the agreed prices the operator typed", async () => {
     actions.startSubscriptionAction.mockResolvedValue(ok(SUBSCRIPTION));
     renderShop(<ShopDetailPage id="s1" />);

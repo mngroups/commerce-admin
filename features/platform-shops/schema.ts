@@ -56,7 +56,8 @@ export const createShopFormSchema = z
     slug: z.string().trim().regex(SLUG, "Slug 3–40 huruf kecil, angka, dan tanda -"),
     name: z.string().trim().min(1, "Nama toko wajib diisi").max(120, "Maksimal 120 karakter"),
     domain: domainField,
-    plan_code: z.enum(PLAN_CODES).default("mulai"),
+    // Empty until the plans on sale are read: the form never offers a plan from memory.
+    plan_code: z.string().pipe(z.enum(PLAN_CODES, { error: "Pilih paket" })),
     owner_email: z.union([
       z.literal(""),
       z.string().trim().max(254).pipe(z.email("Email tidak valid")),

@@ -62,12 +62,15 @@ export function ChangePlanModal({
   onClose,
   current,
   plans,
+  activated,
 }: {
   shopId: string;
   open: boolean;
   onClose: () => void;
   current: Subscription | null;
   plans: Plan[];
+  /** The shop's setup was billed in the month it was first activated. */
+  activated: boolean;
 }) {
   const start = useStartSubscription(shopId);
   const form = useForm<Input, unknown, Output>({
@@ -76,11 +79,11 @@ export function ChangePlanModal({
     defaultValues: initial(current, plans),
   });
   const plain = form as unknown as UseFormReturn<Input>;
-  // Read `dirtyFields` so `keepDirtyValues` knows what was typed.
-  const { isValid, isDirty, dirtyFields: _tracked } = form.formState;
-  // While open, plans or the subscription arriving late fill only what was not typed.
+  const { isValid, isDirty } = form.formState;
+  // Prices are filled on opening and when a plan is chosen. A refetch may only fill a form
+  // nobody has touched (data that arrived late), never change what is being agreed.
   useEffect(() => {
-    form.reset(initial(current, plans), { keepDirtyValues: open });
+    if (!open || !form.formState.isDirty) form.reset(initial(current, plans));
   }, [open, form, current, plans]);
 
   const submit = form.handleSubmit((v) => {
@@ -105,7 +108,7 @@ export function ChangePlanModal({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={current ? "Ganti paket" : "Mulai langganan"}
-      description="Langganan baru dimulai hari ini; langganan lama dibatalkan. Harga yang disepakati tidak ikut berubah kalau harga paket diubah."
+      description="Langganan baru dimulai hari ini; langganan lama dibatalkan. Harga yang disepakati tidak ikut berubah kalau harga paket diubah. Draf tagihan yang belum diterbitkan ikut memakai harga baru, jadi terbitkan dulu."
       confirmLabel="Simpan"
       cancelLabel="Batal"
       onConfirm={submit}
@@ -128,10 +131,11 @@ export function ChangePlanModal({
               }
             }}
             options={plans
-              .filter((p) => p.active)
+              // The shop's own plan stays choosable after it went off sale.
+              .filter((p) => p.active || p.code === current?.plan_code)
               .map((p) => ({
                 value: p.code,
-                label: `${p.name} · ${formatRupiah(p.monthly_price)}/bln · fee ${formatFeeBps(p.mall_fee_bps)}`,
+                label: `${p.name} · ${formatRupiah(p.monthly_price)}/bln · fee ${formatFeeBps(p.mall_fee_bps)}${p.active ? "" : " · tidak dijual"}`,
               }))}
           />
           <FloatingInput
@@ -153,13 +157,21 @@ export function ChangePlanModal({
               Kosongkan kalau belum ada harga tahunan.
             </p>
           </div>
-          <FloatingInput
-            control={plain.control}
-            name="agreed_setup"
-            label="Biaya setup disepakati"
-            prefix="Rp"
-            thousands
-          />
+          <div className="space-y-1">
+            <FloatingInput
+              control={plain.control}
+              name="agreed_setup"
+              label="Biaya setup disepakati"
+              prefix="Rp"
+              thousands
+            />
+            {activated && (
+              <p className="text-xs text-muted-foreground">
+                Setup hanya ditagih di bulan aktivasi pertama. Untuk upgrade, tambahkan penyesuaian
+                di tagihan.
+              </p>
+            )}
+          </div>
           <FloatingSelect
             control={plain.control}
             name="status"

@@ -114,6 +114,7 @@ describe("PlanDetailPage — review", () => {
     const dialog = await openReview();
     expect(dialog.queryByText(/Berlaku untuk/)).not.toBeInTheDocument();
     expect(dialog.queryByText(/sudah ada tetap/)).not.toBeInTheDocument();
+    expect(dialog.queryByText(/hilang dari situs/)).not.toBeInTheDocument();
   });
 
   it("names the plan that loses the badge", async () => {
@@ -132,6 +133,7 @@ describe("PlanDetailPage — review", () => {
     expect(toggle("Direkomendasikan")).toBeDisabled();
     const dialog = await openReview();
     expect(dialog.getByText(/tetap memakai paket ini/)).toBeInTheDocument();
+    expect(dialog.getByText(/hilang dari situs dalam sekitar satu jam/)).toBeInTheDocument();
     expect(dialog.getByText("Direkomendasikan")).toBeInTheDocument();
   });
 
@@ -181,6 +183,104 @@ describe("PlanDetailPage — review", () => {
         expected_updated_at: newer.updated_at,
       })
     );
+  });
+});
+
+describe("PlanDetailPage — saving and reloading", () => {
+  const newer = { ...MULAI, updated_at: "2026-12-26T09:00:00.000Z" };
+  const save = (dialog: ReturnType<typeof within>) =>
+    dialog.getByRole("button", { name: "Simpan" });
+  const hidden = (role: string, name: string) => screen.getByRole(role, { name, hidden: true });
+
+  it("cannot be closed while saving, and a double click saves once", async () => {
+    let finish: (value: unknown) => void = () => {};
+    actions.updatePlanAction.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderShop(<PlanDetailPage code="mulai" />);
+    await type("Harga bulanan", "200000");
+    const dialog = await openReview();
+    await user().dblClick(save(dialog));
+    await user().click(dialog.getByRole("button", { name: /close|tutup/i }));
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-state", "open");
+    expect(actions.updatePlanAction).toHaveBeenCalledTimes(1);
+    finish(ok({ ...newer, monthly_price: 200000 }));
+    await waitForModalClosed();
+    expect(await screen.findByText("Paket disimpan")).toBeInTheDocument();
+  });
+
+  it("shows a network failure and lets the save be tried again", async () => {
+    actions.updatePlanAction.mockRejectedValueOnce(new Error("Failed to fetch"));
+    actions.updatePlanAction.mockResolvedValue(ok({ ...newer, monthly_price: 200000 }));
+    renderShop(<PlanDetailPage code="mulai" />);
+    await type("Harga bulanan", "200000");
+    const dialog = await openReview();
+    await user().click(save(dialog));
+    expect(await dialog.findByRole("alert")).toBeInTheDocument();
+    await user().click(save(dialog));
+    await waitForModalClosed();
+    expect(actions.updatePlanAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a limit's number with its switch on Muat ulang", async () => {
+    actions.updatePlanAction.mockResolvedValue(fail("x", 409));
+    renderShop(<PlanDetailPage code="mulai" />);
+    await type("Batas produk", "50");
+    const dialog = await openReview();
+    await user().click(save(dialog));
+    actions.getPlanAction.mockResolvedValue({
+      ...newer,
+      limits: { ...MULAI.limits, max_products: null },
+    });
+    await user().click(await dialog.findByRole("button", { name: "Muat ulang" }));
+    await waitForModalClosed();
+    expect(hidden("switch", "Produk tanpa batas")).not.toBeChecked();
+    expect(hidden("textbox", "Batas produk")).toHaveValue("50");
+  });
+
+  it("keeps the dialog open when the reload fails", async () => {
+    actions.updatePlanAction.mockResolvedValue(fail("x", 409));
+    renderShop(<PlanDetailPage code="mulai" />);
+    await type("Harga bulanan", "200000");
+    const dialog = await openReview();
+    await user().click(save(dialog));
+    const reload = await dialog.findByRole("button", { name: "Muat ulang" });
+    actions.getPlanAction.mockRejectedValue(new Error("offline"));
+    await user().click(reload);
+    expect(await dialog.findByText("Gagal memuat ulang. Coba lagi.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-state", "open");
+    actions.getPlanAction.mockResolvedValue(newer);
+    await user().click(reload);
+    await waitForModalClosed();
+  });
+
+  it("counts the shops as they are when the summary opens", async () => {
+    renderShop(<PlanDetailPage code="mulai" />);
+    await type("Batas produk", "50");
+    actions.getPlanAction.mockResolvedValue({ ...MULAI, shop_count: 7 });
+    const dialog = await openReview();
+    expect(await dialog.findByText("Berlaku untuk 7 toko")).toBeInTheDocument();
+  });
+
+  const UNSUBSCRIBED = /Toko tanpa langganan mengikuti/;
+
+  it.each([
+    ["a limit", () => type("Batas produk", "50")],
+    ["a feature", () => user().click(toggle("Voucher"))],
+    ["the monthly price", () => type("Harga bulanan", "200000")],
+    ["the sale status", () => user().click(toggle("Dijual"))],
+  ])("mentions shops without a subscription when %s changes", async (_what, change) => {
+    renderShop(<PlanDetailPage code="mulai" />);
+    await field("Harga bulanan");
+    await change();
+    const dialog = await openReview();
+    expect(dialog.getByText(UNSUBSCRIBED)).toBeInTheDocument();
+  });
+
+  it("leaves them out for a setup or fee change", async () => {
+    renderShop(<PlanDetailPage code="mulai" />);
+    await type("Biaya setup", "900000");
+    await type("Fee mall (%)", "2");
+    const dialog = await openReview();
+    expect(dialog.queryByText(UNSUBSCRIBED)).not.toBeInTheDocument();
   });
 });
 

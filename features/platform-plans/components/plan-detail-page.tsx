@@ -20,7 +20,7 @@ import {
   planFormSchema,
 } from "../form";
 import { usePlan, useUpdatePlan } from "../hooks/use-platform-plans";
-import type { PlanView } from "../schema";
+import { COUNT_LIMITS, type PlanView } from "../schema";
 import { LimitField, ToggleRow, YearlyHelp } from "./plan-fields";
 import { PlanHistory } from "./plan-history";
 import { ReviewChangesModal } from "./review-changes-modal";
@@ -34,6 +34,7 @@ const BACK = { href: "/platform/paket", label: "Kembali ke daftar paket" };
 function PlanForm({ plan, reload }: { plan: PlanView; reload: () => Promise<PlanView | null> }) {
   const [base, setBase] = useState(plan);
   const [reviewing, setReviewing] = useState(false);
+  const [reloadFailed, setReloadFailed] = useState(false);
   const save = useUpdatePlan(plan.code);
   const plans = usePlans();
   const form = useForm<PlanFormInput, unknown, PlanFormOutput>({
@@ -43,12 +44,20 @@ function PlanForm({ plan, reload }: { plan: PlanView; reload: () => Promise<Plan
   });
   const plain = form as unknown as UseFormReturn<PlanFormInput>;
   // Read `dirtyFields` so `keepDirtyValues` knows what was typed.
-  const { dirtyFields: _tracked } = form.formState;
+  const { dirtyFields } = form.formState;
 
   /** Loads `next` under the form; what the operator changed stays. */
   const rebase = (next: PlanView) => {
+    // A limit's number and its "Tanpa batas" switch are one answer: keep both or neither.
+    const limits = COUNT_LIMITS.filter(
+      (key) => dirtyFields[key]?.value || dirtyFields[key]?.unlimited
+    ).map((key) => [key, { ...form.getValues(key) }] as const);
     setBase(next);
     form.reset(formValuesOf(next), { keepDirtyValues: true });
+    for (const [key, typed] of limits) {
+      form.setValue(`${key}.unlimited`, typed.unlimited, { shouldDirty: true });
+      form.setValue(`${key}.value`, typed.value, { shouldDirty: true });
+    }
   };
 
   // An untouched form follows a newer plan from a background refetch.
@@ -66,9 +75,19 @@ function PlanForm({ plan, reload }: { plan: PlanView; reload: () => Promise<Plan
   const active = form.watch("active");
   const holder = plans.data?.find((p) => p.recommended && p.code !== plan.code);
 
-  const close = () => {
+  const dismiss = () => {
     setReviewing(false);
+    setReloadFailed(false);
     save.reset();
+  };
+  // A save in flight keeps its dialog: its outcome must reach the operator and the form.
+  const close = () => {
+    if (!save.isPending) dismiss();
+  };
+  const review = () => {
+    setReviewing(true);
+    // For the shop count as it is now; the baseline of the edit stays.
+    void reload();
   };
   const confirm = () =>
     save.mutate(
@@ -83,10 +102,11 @@ function PlanForm({ plan, reload }: { plan: PlanView; reload: () => Promise<Plan
       }
     );
   const reloadUnder = async () => {
+    setReloadFailed(false);
     const next = await reload();
-    if (!next) return;
+    if (!next) return setReloadFailed(true);
     rebase(next);
-    close();
+    dismiss();
   };
 
   return (
@@ -97,7 +117,7 @@ function PlanForm({ plan, reload }: { plan: PlanView; reload: () => Promise<Plan
           className="space-y-6"
           onSubmit={(event) => {
             event.preventDefault();
-            if (changed) setReviewing(true);
+            if (changed) review();
           }}
         >
           <SettingsCard id="plan-price" title="Harga">
@@ -205,6 +225,8 @@ function PlanForm({ plan, reload }: { plan: PlanView; reload: () => Promise<Plan
         onConfirm={confirm}
         onReload={() => void reloadUnder()}
         plan={base}
+        shopCount={plan.shop_count}
+        reloadFailed={reloadFailed}
         patch={patch}
         badgeFrom={holder?.name}
         saving={save.isPending}
@@ -227,7 +249,15 @@ export function PlanDetailPage({ code }: { code: string }) {
   else
     body = (
       <>
-        <PlanForm key={plan.code} plan={plan} reload={async () => (await refetch()).data ?? null} />
+        <PlanForm
+          key={plan.code}
+          plan={plan}
+          reload={async () => {
+            // A failed refetch still carries the old plan.
+            const result = await refetch();
+            return result.isError ? null : (result.data ?? null);
+          }}
+        />
         <PlanHistory code={plan.code} />
       </>
     );

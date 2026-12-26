@@ -24,6 +24,8 @@ export function ReviewChangesModal({
   onConfirm,
   onReload,
   plan,
+  shopCount,
+  reloadFailed,
   patch,
   badgeFrom,
   saving,
@@ -34,6 +36,9 @@ export function ReviewChangesModal({
   onConfirm: () => void;
   onReload: () => void;
   plan: PlanView;
+  /** The shops on the plan now. */
+  shopCount: number;
+  reloadFailed: boolean;
   patch: PlanValues;
   /** The plan that now holds the badge, when this save takes it. */
   badgeFrom: string | undefined;
@@ -43,16 +48,21 @@ export function ReviewChangesModal({
   const lines = changeLines(beforeOf(plan, patch), patch);
   const stale = error instanceof ApiError && error.status === 409;
 
+  // They follow the cheapest plan on sale, which these changes can alter.
+  const reachesUnsubscribed =
+    patch.limits !== undefined || patch.monthly_price !== undefined || patch.active !== undefined;
+
   const notes: Record<ChangeGroup, ReactNode[]> = {
     price: ["Hanya langganan baru"],
     shops: [
-      `Berlaku untuk ${plan.shop_count} toko`,
+      `Berlaku untuk ${shopCount} toko`,
       patch.mall_fee_bps !== undefined && "Toko yang punya fee mall sendiri tetap memakai fee-nya.",
       lowersLimit(plan, patch) &&
         "Produk dan staf yang sudah ada tetap; hanya penambahan baru yang diblokir.",
     ],
     sale: [
       patch.active === false && "Toko yang sudah ada tetap memakai paket ini.",
+      patch.active === false && "Kartu paket ini hilang dari situs dalam sekitar satu jam.",
       patch.recommended && badgeFrom && `Tanda “Direkomendasikan” pindah dari ${badgeFrom}.`,
     ],
   };
@@ -85,10 +95,21 @@ export function ReviewChangesModal({
             </section>
           );
         })}
+        {reachesUnsubscribed && (
+          <p className="text-sm text-muted-foreground">
+            Toko tanpa langganan mengikuti batas dan fitur paket dijual yang termurah, dan tidak
+            termasuk hitungan toko di sini.
+          </p>
+        )}
         <MutationError error={error} />
         {stale && (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">Isian yang Anda ubah tetap ada.</p>
+            {reloadFailed && (
+              <p role="alert" className="text-sm text-destructive">
+                Gagal memuat ulang. Coba lagi.
+              </p>
+            )}
             <Button type="button" variant="outline" className="min-h-10" onClick={onReload}>
               Muat ulang
             </Button>

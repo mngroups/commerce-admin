@@ -186,12 +186,19 @@ describe("guide content", () => {
     ).not.toContain("“Akhiri”");
   });
 
-  it("starts a new shop on online payment, with bank transfer later", () => {
-    const steps = topic("mulai").steps.map((s) => s.text);
-    const payment = steps.find((s) => s.includes("“Pembayaran”"));
-    expect(payment).toMatch(/“Pembayaran online”.*Midtrans \(disarankan\)/);
-    expect(payment).toMatch(/Transfer bank menyusul/);
-    expect(steps.join(" ")).not.toContain("“Rekening transfer”");
+  it("says how a new shop can be paid and shipped, with and without a masa awal", () => {
+    const { steps } = topic("mulai");
+    const shown = (singleShop: boolean) =>
+      steps
+        .filter((s) => !(singleShop && s.saasOnly))
+        .map((s) => s.text)
+        .join("\n");
+    for (const text of [shown(true), shown(false)]) {
+      expect(text).toMatch(/“Pembayaran online” \(Midtrans disarankan.*“Rekening transfer”/);
+      expect(text).toMatch(/Biteship.*[Ww]ajib.*masa awal/);
+    }
+    expect(shown(false)).toMatch(/masa awal tidak bisa memakai transfer bank.*“Setujui”/);
+    expect(shown(true)).not.toContain("“Setujui”");
   });
 
   it("uploads product photos after the product is saved", () => {

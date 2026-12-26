@@ -121,6 +121,7 @@ export function SubscriptionCard({ shopId }: { shopId: string }) {
         onClose={closeModal}
         current={live ? sub : null}
         plans={plans.data ?? NO_PLANS}
+        activated={Boolean(sub?.activated_at)}
       />
       {live && (
         <FeeOverrideModal
