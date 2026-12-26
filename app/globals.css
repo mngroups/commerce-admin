@@ -13,3 +13,9 @@
 .dark {
   color-scheme: dark;
 }
+
+/* An open modal sets `pointer-events: none` on <body>. The Midtrans Snap popup is an iframe
+   appended to <body>, so it inherits that and ignores every click unless it opts back in. */
+#snap-midtrans {
+  pointer-events: auto;
+}
