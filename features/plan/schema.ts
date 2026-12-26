@@ -40,7 +40,7 @@ export const shopPlanSchema = z.object({
   status: z.enum(SUBSCRIPTION_STATUSES).nullable(),
   current_period_end: z.string().nullable(),
   /** Yearly billing and ending; defaults for an API without them. */
-  billing_cycle: z.enum(BILLING_CYCLES).default("monthly"),
+  billing_cycle: z.enum(BILLING_CYCLES).nullable().default("monthly"), // null: no subscription
   agreed_annual_price: z.number().nullable().default(null),
   prepaid_until: z.string().nullable().default(null),
   ends_at: z.string().nullable().default(null),
