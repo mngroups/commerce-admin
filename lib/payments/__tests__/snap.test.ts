@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { loadSnap, payWithSnap, type SnapPopup, snapPopupSchema, snapScriptUrl } from "../snap";
@@ -96,5 +97,11 @@ describe("Snap.js", () => {
   it("the schema reads a missing popup as null", () => {
     expect(snapPopupSchema.parse(undefined)).toBeNull();
     expect(snapPopupSchema.parse(POPUP)).toEqual(POPUP);
+  });
+
+  // An open DynamicModal sets `pointer-events: none` on <body>, which the popup would inherit.
+  it("keeps the popup clickable when it opens over a modal", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toMatch(/#snap-midtrans\s*\{[^}]*pointer-events:\s*auto/);
   });
 });
