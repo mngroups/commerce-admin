@@ -63,7 +63,8 @@ function CurrentPlan({ data }: { data: ShopPlan }) {
             <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
           </Row>
         )}
-        {data.current_period_end && (
+        {/* A shop being prepared has no period yet. */}
+        {status !== "setup" && data.current_period_end && (
           <Row label="Periode berakhir">
             <LocalDate iso={data.current_period_end} />
           </Row>

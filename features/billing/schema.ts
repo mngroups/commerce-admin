@@ -5,8 +5,8 @@ import { snapPopupSchema } from "@/lib/payments/snap";
 
 export const INVOICE_STATUSES = ["draft", "issued", "paid", "void"] as const;
 export const LINE_KINDS = ["subscription", "setup", "mall_fee", "adjustment", "addon"] as const;
-/** `monthly`: the period bill; `addon`: one add-on purchase, paid up front. */
-export const INVOICE_KINDS = ["monthly", "addon"] as const;
+/** `monthly`: the period bill; `addon`: one add-on purchase; `upfront`: setup, paid up front. */
+export const INVOICE_KINDS = ["monthly", "addon", "upfront"] as const;
 
 /** One charge on an invoice. */
 export const invoiceLineSchema = z.object({
@@ -56,6 +56,12 @@ export const LINE_KIND_LABELS: Record<InvoiceLine["kind"], string> = {
   addon: "Add-on",
 };
 
+export const INVOICE_KIND_LABELS: Record<Invoice["kind"], string> = {
+  monthly: "Bulanan",
+  addon: "Add-on",
+  upfront: "Di muka",
+};
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 /** "2026-12" → "Des 2026". */
@@ -64,10 +70,13 @@ export function periodText(period: string): string {
   return `${MONTHS[Number(month) - 1]} ${year}`;
 }
 
-/** What the invoice is for: its month, or the add-on it pays for. */
+/** What the invoice is for: its month, or the add-on or setup it pays for. */
 export function subjectText(inv: Pick<Invoice, "kind" | "period" | "lines">): string {
   if (inv.kind === "addon") {
     return inv.lines.find((l) => l.kind === "addon")?.description ?? LINE_KIND_LABELS.addon;
+  }
+  if (inv.kind === "upfront") {
+    return inv.lines.find((l) => l.kind === "setup")?.description ?? "Tagihan di muka";
   }
   return periodText(inv.period);
 }

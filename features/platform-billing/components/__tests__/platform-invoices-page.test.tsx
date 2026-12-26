@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ADDON_INVOICE, INVOICE } from "@/test-utils/fixtures/invoice";
+import { ADDON_INVOICE, INVOICE, UPFRONT_INVOICE } from "@/test-utils/fixtures/invoice";
 import { ATTENTION } from "@/test-utils/fixtures/platform-billing";
 import { ok } from "@/test-utils/query";
 import { renderShop } from "@/test-utils/render-shop";
@@ -117,6 +117,24 @@ describe("PlatformInvoicesPage", () => {
       })
     );
     expect(window.location.search).toBe("?kind=addon");
+  });
+
+  it("filters by the upfront kind and names the invoice by its setup line", async () => {
+    actions.listPlatformInvoicesAction.mockResolvedValue({ items: [UPFRONT_INVOICE], total: 1 });
+    renderShop(<PlatformInvoicesPage />);
+    const row = (await screen.findByText("OMZ/2612/0010")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Biaya setup Omza Mulai")).toBeInTheDocument();
+    expect(within(row).getByText("Di muka")).toBeInTheDocument();
+    await user().click(screen.getByRole("combobox", { name: /jenis/i }));
+    await user().click(await screen.findByRole("option", { name: "Di muka" }));
+    await waitFor(() =>
+      expect(actions.listPlatformInvoicesAction).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 20,
+        kind: "upfront",
+      })
+    );
+    expect(window.location.search).toBe("?kind=upfront");
   });
 
   it("builds this month's drafts and reports the counts", async () => {

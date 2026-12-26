@@ -45,3 +45,29 @@ export const ADDON_INVOICE: Invoice = {
     },
   ],
 };
+
+export const UPFRONT_INVOICE: Invoice = {
+  ...INVOICE,
+  id: "inv10",
+  kind: "upfront",
+  number: "OMZ/2612/0010",
+  total: 1100000,
+  lines: [
+    {
+      id: "line10a",
+      kind: "adjustment",
+      description: "Foto produk",
+      quantity: 1,
+      amount: 100000,
+      created_by: "Operator MN",
+    },
+    {
+      id: "line10b",
+      kind: "setup",
+      description: "Biaya setup Omza Mulai",
+      quantity: 1,
+      amount: 1000000,
+      created_by: "Operator MN",
+    },
+  ],
+};

@@ -20,7 +20,7 @@ import { formatRupiah } from "@/lib/money";
 import { readPage, writeParams } from "@/lib/url-params";
 
 import { useInvoices } from "../hooks/use-invoices";
-import { type Invoice, invoiceStatus, subjectText } from "../schema";
+import { INVOICE_KIND_LABELS, type Invoice, invoiceStatus, subjectText } from "../schema";
 import { InvoiceDetailModal } from "./invoice-detail-modal";
 
 const PAGE_SIZE = 20;
@@ -28,12 +28,12 @@ const MODES = ["detail"] as const;
 
 const dueText = (inv: Invoice) => (inv.due_at ? <LocalDate iso={inv.due_at} /> : "–");
 
-/** The invoice's month, or its add-on with an "Add-on" badge. */
+/** The invoice's month, or what an add-on or upfront invoice pays for, with a badge. */
 export function InvoiceSubject({ invoice }: { invoice: Invoice }) {
-  if (invoice.kind !== "addon") return <>{subjectText(invoice)}</>;
+  if (invoice.kind === "monthly") return <>{subjectText(invoice)}</>;
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <StatusLabel tone="info">Add-on</StatusLabel>
+      <StatusLabel tone="info">{INVOICE_KIND_LABELS[invoice.kind]}</StatusLabel>
       <span>{subjectText(invoice)}</span>
     </span>
   );

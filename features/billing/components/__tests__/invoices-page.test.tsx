@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ADDON_INVOICE, INVOICE } from "@/test-utils/fixtures/invoice";
+import { ADDON_INVOICE, INVOICE, UPFRONT_INVOICE } from "@/test-utils/fixtures/invoice";
 import { waitForModalClosed } from "@/test-utils/modal";
 import { renderShop } from "@/test-utils/render-shop";
 
@@ -208,5 +208,18 @@ describe("InvoicesPage", () => {
       "href",
       "/add-ons/pembelian/p1"
     );
+  });
+
+  it("shows an upfront invoice by its setup line, badged and titled Di muka", async () => {
+    actions.listInvoicesAction.mockResolvedValue({ items: [UPFRONT_INVOICE], total: 1 });
+    actions.getInvoiceAction.mockResolvedValue(UPFRONT_INVOICE);
+    renderShop(<InvoicesPage />);
+    const row = (await screen.findByText("OMZ/2612/0010")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Biaya setup Omza Mulai")).toBeInTheDocument();
+    expect(within(row).getByText("Di muka")).toBeInTheDocument();
+    await user().click(within(row).getByRole("button", { name: "Lihat detail OMZ/2612/0010" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText("Di muka")).toBeInTheDocument();
+    expect(dialog.queryByText("Periode")).not.toBeInTheDocument();
   });
 });

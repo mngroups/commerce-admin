@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contractKeys } from "@/test-utils/contract";
-import { ADDON_INVOICE, INVOICE } from "@/test-utils/fixtures/invoice";
+import { ADDON_INVOICE, INVOICE, UPFRONT_INVOICE } from "@/test-utils/fixtures/invoice";
 
 import {
   canPay,
@@ -95,6 +95,19 @@ describe("subjectText", () => {
     expect(subjectText(INVOICE)).toBe("Des 2026");
     expect(subjectText(ADDON_INVOICE)).toBe("Setup Iklan Meta");
     expect(LINE_KIND_LABELS.addon).toBe("Add-on");
+  });
+});
+
+describe("upfront invoices", () => {
+  it("parses the kind", () => {
+    expect(invoiceSchema.parse(UPFRONT_INVOICE)).toEqual(UPFRONT_INVOICE);
+  });
+
+  it("is named by its first setup line, else as an upfront invoice", () => {
+    expect(subjectText(UPFRONT_INVOICE)).toBe("Biaya setup Omza Mulai");
+    expect(subjectText({ ...UPFRONT_INVOICE, lines: [UPFRONT_INVOICE.lines[0]] })).toBe(
+      "Tagihan di muka"
+    );
   });
 });
 

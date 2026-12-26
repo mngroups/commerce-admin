@@ -104,16 +104,23 @@ function ShopList<T extends ShopRef>({
 }
 
 function PlanBreakdown({ rows }: { rows: PlatformOverview["shops_by_plan"] }) {
-  const count = (plan: PlanCode, status: "active" | "trial") =>
-    formatCount(rows.find((r) => r.plan_code === plan && r.status === status)?.count ?? 0);
+  const count = (plan: PlanCode, status: "setup" | "active" | "trial") =>
+    rows.find((r) => r.plan_code === plan && r.status === status)?.count ?? 0;
+  const text = (plan: PlanCode) => {
+    const parts = [
+      `${formatCount(count(plan, "active"))} aktif`,
+      `${formatCount(count(plan, "trial"))} trial`,
+    ];
+    const setup = count(plan, "setup");
+    if (setup > 0) parts.push(`${formatCount(setup)} penyiapan`);
+    return parts.join(" · ");
+  };
   return (
     <ul className="space-y-1 text-sm">
       {PLAN_CODES.map((plan) => (
         <li key={plan} className="flex flex-wrap justify-between gap-x-3">
           <span className="font-medium">{PLAN_LABELS[plan]}</span>
-          <span className="text-muted-foreground tabular-nums">
-            {`${count(plan, "active")} aktif · ${count(plan, "trial")} trial`}
-          </span>
+          <span className="text-muted-foreground tabular-nums">{text(plan)}</span>
         </li>
       ))}
     </ul>

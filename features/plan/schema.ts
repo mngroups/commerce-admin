@@ -2,7 +2,7 @@ import { shopPlanFeatureSchema } from "@mono/commerce";
 import { z } from "zod";
 
 export const PLAN_CODES = ["mulai", "tumbuh", "multichannel"] as const;
-export const SUBSCRIPTION_STATUSES = ["trial", "active", "past_due", "cancelled"] as const;
+export const SUBSCRIPTION_STATUSES = ["setup", "trial", "active", "past_due", "cancelled"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 

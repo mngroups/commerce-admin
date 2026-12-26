@@ -7,6 +7,7 @@ export const SUBSCRIPTION_STATUS_LABELS: Record<
   SubscriptionStatus,
   { label: string; tone: StatusTone }
 > = {
+  setup: { label: "Penyiapan", tone: "info" },
   trial: { label: "Uji coba", tone: "info" },
   active: { label: "Aktif", tone: "success" },
   past_due: { label: "Menunggak", tone: "warning" },

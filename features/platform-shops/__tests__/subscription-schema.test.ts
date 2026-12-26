@@ -14,6 +14,10 @@ describe("subscription and plan schemas mirror the API", () => {
     expect(subscriptionSchema.parse(SUBSCRIPTION)).toEqual(SUBSCRIPTION);
   });
 
+  it("accepts a subscription being prepared", () => {
+    expect(subscriptionSchema.parse({ ...SUBSCRIPTION, status: "setup" }).status).toBe("setup");
+  });
+
   it("plans", () => {
     expect(Object.keys(planSchema.shape).sort()).toEqual(
       contractKeys("/v1/platform/plans", "get", "items")

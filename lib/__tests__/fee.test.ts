@@ -32,6 +32,7 @@ describe("feePercentField", () => {
 describe("SUBSCRIPTION_STATUS_LABELS", () => {
   it("labels every status", () => {
     expect(SUBSCRIPTION_STATUS_LABELS).toEqual({
+      setup: { label: "Penyiapan", tone: "info" },
       trial: { label: "Uji coba", tone: "info" },
       active: { label: "Aktif", tone: "success" },
       past_due: { label: "Menunggak", tone: "warning" },
