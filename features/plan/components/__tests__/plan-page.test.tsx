@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OPEN_PLAN, planFeatures, SHOP_PLAN } from "@/test-utils/fixtures/plan";
 import { renderShop } from "@/test-utils/render-shop";
 
+import { shopPlanSchema } from "../../schema";
+
 const getShopPlanAction = vi.fn();
 const getStaffUsageAction = vi.fn();
 vi.mock("../../actions/plan.actions", () => ({ getShopPlanAction, getStaffUsageAction }));
@@ -45,6 +47,37 @@ describe("PlanPage", () => {
     expect(
       screen.getByText("Toko sedang disiapkan. Gratis 1 bulan dimulai saat toko dibuka.")
     ).toBeInTheDocument();
+  });
+
+  it("shows an active subscription without a period end", async () => {
+    getShopPlanAction.mockResolvedValue({
+      ...SHOP_PLAN,
+      status: "active",
+      current_period_end: null,
+    });
+    renderShop(<PlanPage />);
+    const plan = await section("Paket kamu");
+    expect(within(plan).getByText("Omza Mulai")).toBeInTheDocument();
+    expect(within(plan).queryByText("Periode berakhir")).not.toBeInTheDocument();
+  });
+
+  it("renders a shop without a subscription as the API will send it", async () => {
+    getShopPlanAction.mockResolvedValue(
+      shopPlanSchema.parse({
+        ...SHOP_PLAN,
+        plan: null,
+        status: null,
+        current_period_end: null,
+        billing_cycle: null,
+        agreed_annual_price: null,
+        prepaid_until: null,
+        ends_at: null,
+      })
+    );
+    renderShop(<PlanPage />);
+    const plan = await section("Paket kamu");
+    expect(within(plan).getByText(/Toko belum punya paket/)).toBeInTheDocument();
+    expect(await section("Batas paket")).toBeInTheDocument();
   });
 
   it("says nothing about preparing for a shop that is open", async () => {

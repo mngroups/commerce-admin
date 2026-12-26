@@ -8,7 +8,13 @@ import { planLimitsSchema, shopPlanSchema, staffUsageSchema } from "../schema";
 
 describe("shop plan schema mirrors the API", () => {
   it("top level, limits and unlocks", () => {
-    expect(Object.keys(shopPlanSchema.shape).sort()).toEqual(contractKeys("/v1/shop/plan", "get"));
+    // Read before the API sends them: not in the contract yet.
+    const ahead = ["agreed_annual_price", "billing_cycle", "ends_at", "prepaid_until"];
+    expect(
+      Object.keys(shopPlanSchema.shape)
+        .filter((key) => !ahead.includes(key))
+        .sort()
+    ).toEqual(contractKeys("/v1/shop/plan", "get"));
     expect(Object.keys(planLimitsSchema.shape).sort()).toEqual([
       "ads_report",
       "ai_visibility",
@@ -26,6 +32,40 @@ describe("shop plan schema mirrors the API", () => {
       "vouchers",
     ]);
     expect(shopPlanSchema.parse(SHOP_PLAN)).toEqual(SHOP_PLAN);
+  });
+
+  it("reads today's API, which has nothing about yearly billing or ending", () => {
+    const { billing_cycle, agreed_annual_price, prepaid_until, ends_at, ...old } = SHOP_PLAN;
+    expect(shopPlanSchema.parse(old)).toMatchObject({
+      billing_cycle: "monthly",
+      agreed_annual_price: null,
+      prepaid_until: null,
+      ends_at: null,
+    });
+  });
+
+  it("reads a yearly subscription that is ending", () => {
+    const next = {
+      status: "active",
+      current_period_end: null,
+      billing_cycle: "annual",
+      agreed_annual_price: 1790000,
+      prepaid_until: "2027-12-31T16:59:59.000Z",
+      ends_at: "2027-12-31T16:59:59.000Z",
+    };
+    expect(shopPlanSchema.parse({ ...SHOP_PLAN, ...next })).toMatchObject(next);
+  });
+
+  it("reads a shop without a subscription, where every one of them is null", () => {
+    const none = {
+      plan: null,
+      status: null,
+      billing_cycle: null,
+      agreed_annual_price: null,
+      prepaid_until: null,
+      ends_at: null,
+    };
+    expect(shopPlanSchema.parse({ ...SHOP_PLAN, ...none })).toMatchObject(none);
   });
 
   it("features mirror the contract's item keys and catalog", () => {
